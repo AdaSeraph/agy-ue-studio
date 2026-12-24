@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "agy-ue-studio",
+  "displayName": "AGY UE Studio",
+  "version": "1.0.0",
+  "tag": "v1.0.0",
+  "channel": "canary",
+  "publishedAt": "2026-12-24T08:00:57.847Z",
+  "minNodeVersion": "20.0.0",
+  "repository": "https://github.com/AdaSeraph/agy-ue-studio",
+  "tarballUrl": "https://github.com/AdaSeraph/agy-ue-studio/releases/download/canary-latest/agy-ue-studio-v1.0.0.tar.gz",
+  "zipUrl": "https://github.com/AdaSeraph/agy-ue-studio/releases/download/canary-latest/agy-ue-studio-v1.0.0.zip",
+  "manifestUrl": "https://raw.githubusercontent.com/AdaSeraph/agy-ue-studio/update-feed/manifest.json",
+  "sha256": {
+    "tarball": "1cf6a549627ad558e0eda233abd435be5e85655f14ab9d91fc242ebd762ccfe1",
+    "zip": "dcbbeab22e99440a3efccbb42b81ef4a1cab0e37c76bce4ba884ebcda7558018",
+    "manifest": "88c404c3ffb3cc35a4a267894d32d461931abb4160becc008b44590b42c5e8c4"
+  },
+  "counts": {
+    "agents": 52,
+    "skills": 172,
+    "workflows": 84,
+    "rules": 13,
+    "legacyHooks": 19,
+    "mcpChannels": 8
+  },
+  "commit": "484df98b9ae36d42901cd7291ce37f472102ce2d"
+}

@@ -1,0 +1,96 @@
+name: CI (Build & Verify)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate JSON files
+        run: |
+          node -e '
+            const fs = require("fs");
+            const files = ["plugin.json","package.json","mcp_config.json","hooks.json"];
+            for (const f of files) { JSON.parse(fs.readFileSync(f, "utf8")); console.log("OK:", f); }
+            for (const f of fs.readdirSync("studio/catalog").filter(x => x.endsWith(".json"))) {
+              JSON.parse(fs.readFileSync("studio/catalog/" + f, "utf8"));
+              console.log("OK: studio/catalog/" + f);
+            }
+          '
+
+      - name: Run plugin doctor (--strict)
+        run: node cli/agy-ue-studio.mjs doctor --strict
+
+      - name: Run CLI, Hooks, and MCP tests
+        run: node --test tests/test-cli.mjs tests/test-hooks.mjs tests/test-mcp.mjs
+
+      - name: Compile-check bundled Python scripts
+        run: |
+          python -c "
+          import os, py_compile, sys
+          bad = []
+          for root, dirs, files in os.walk('tools'):
+              dirs[:] = [d for d in dirs if d not in ('node_modules','__pycache__','Binaries','Intermediate','Saved')]
+              for f in files:
+                  if f.endswith('.py'):
+                      fp = os.path.join(root, f)
+                      try:
+                          py_compile.compile(fp, doraise=True)
+                      except Exception as e:
+                          bad.append((fp, str(e)))
+          print(f'Checked Python files, errors={len(bad)}')
+          for fp, err in bad:
+              print('PY_ERR:', fp, err)
+          sys.exit(1 if bad else 0)
+          "
+
+      - name: Check shell script syntax (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          set -e
+          for f in scripts/install.sh scripts/ship.sh bin/agy-ue-studio tools/mcp/setup-mcp.sh tools/mcp/install-studio-mcp.sh; do
+            bash -n "$f"
+            echo "OK bash -n: $f"
+          done
+
+      - name: Build release package & verify checksums
+        run: node scripts/package.mjs --out dist
+
+      - name: Verify SHA256SUMS (Ubuntu)
+        if: runner.os == 'Linux'
+        run: cd dist && sha256sum -c SHA256SUMS.txt
+
+      - name: Upload built dist artifact
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agy-ue-studio-dist
+          path: dist/
+          retention-days: 14

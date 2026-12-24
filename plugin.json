@@ -1,0 +1,21 @@
+{
+  "name": "agy-ue-studio",
+  "displayName": "AGY UE Studio",
+  "version": "1.0.0",
+  "description": "Full Unreal Engine 5 game development studio plugin for Antigravity: 52 role agents, 172 skills (84 workflows + 85 UE5 knowledge + 3 AGY ops), 13 rules, native lifecycle hooks, unified CLI, built-in stdio MCP server (19 tools), 8 UE MCP channels, and 130 AnimLoco tools.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Run studio doctor and summarize available UE5 agents, skills, and MCP channels",
+    "Route a new GAS combat ability feature through the studio workflow and verify UE5 APIs",
+    "Inspect my Unreal project's AnimLoco/MCP setup and generate an anim-architect plan"
+  ],
+  "author": {
+    "name": "AdaSeraph",
+    "url": "https://github.com/AdaSeraph"
+  },
+  "homepage": "https://github.com/AdaSeraph/agy-ue-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AdaSeraph/agy-ue-studio.git"
+  }
+}

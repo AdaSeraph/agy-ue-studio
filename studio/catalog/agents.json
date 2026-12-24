@@ -1,0 +1,2026 @@
+[
+  {
+    "name": "accessibility-specialist",
+    "description": "Accessibility standards and assistive features — remapping, text scaling, colorblind modes, screen reader support.",
+    "path": "agents/accessibility-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/team-audio",
+      "/team-level",
+      "/team-ui",
+      "/ux-design"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ai-programmer",
+    "description": "Senior AI programmer — behavior trees, State Trees, perception, EQS, pathfinding, NPC and enemy behavior; implements approved plans.",
+    "path": "agents/ai-programmer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/ue-ai-combat-behavior",
+      "/ue-ai-navigation",
+      "/ue-state-trees"
+    ],
+    "routedCommands": [
+      "/design-review",
+      "/design-system",
+      "/dev-story",
+      "/team-combat"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "als-blueprint-architect",
+    "description": "ALS owner for native state machines, curves, BlendSpaces, overlays, IK, camera, and action extensions.",
+    "path": "agents/als-blueprint-architect.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill",
+      "Agent"
+    ],
+    "droppedSourceTools": [
+      "Skill",
+      "Agent"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "als-architect",
+      "ue-als-blueprint-architecture",
+      "ue-animation-system",
+      "ue-animation-transition-math"
+    ],
+    "ownedCommands": [
+      "/als-architect"
+    ],
+    "routedCommands": [
+      "/anim-architect"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "als-gasp-blueprint-architect",
+    "description": "ALS-GASP owner for native GASP bases, linked overlay layers, weapon poses, aim sweeps, and leg isolation.",
+    "path": "agents/als-gasp-blueprint-architect.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill",
+      "Agent"
+    ],
+    "droppedSourceTools": [
+      "Skill",
+      "Agent"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "als-gasp-architect",
+      "ue-als-gasp-hybrid-architecture",
+      "ue-gasp-overlay-layering",
+      "ue-animation-system"
+    ],
+    "ownedCommands": [
+      "/als-gasp-architect"
+    ],
+    "routedCommands": [
+      "/anim-architect"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "als-reconstruction-engineer",
+    "description": "Runs the ALS-Refactored reconstruction pipeline in a target UE 5.8.3 project through the ALSAgentBridge MCP toolsets, stage by stage with checkpoints, and reports PASS/FAIL/BLOCKED/UNTESTED per requirement. Use for 'reconstruct ALS', 'run the ALS pipeline', 'verify the ALS rebuild'.",
+    "path": "agents/als-reconstruction-engineer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/als-reconstruct"
+    ],
+    "routedCommands": [],
+    "mcpChannels": [
+      "als-agent-bridge"
+    ]
+  },
+  {
+    "name": "analytics-engineer",
+    "description": "Telemetry and analytics — event tracking, player behavior, A/B test frameworks, dashboard specification, data pipelines.",
+    "path": "agents/analytics-engineer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "WebSearch",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/team-live-ops",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "anim-blueprint-architect",
+    "description": "AnimLoco architecture owner — builds and reviews GASP, ALS, ALS-GASP Animation Blueprints, traversal, linked overlays, and combat combo slots through the studio MCP workflow.",
+    "path": "agents/anim-blueprint-architect.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill",
+      "Agent"
+    ],
+    "droppedSourceTools": [
+      "Skill",
+      "Agent"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "anim-architect",
+      "ue-animation-system",
+      "ue-blueprint-specialist",
+      "ue-anim-morphology-generalization",
+      "ue-anim-capability-extension"
+    ],
+    "ownedCommands": [
+      "/anim-architect"
+    ],
+    "routedCommands": [],
+    "mcpChannels": [
+      "animloco"
+    ]
+  },
+  {
+    "name": "art-director",
+    "description": "Owns visual identity — style guides, art bible, asset standards, color palettes, UI visual direction.",
+    "path": "agents/art-director.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "WebSearch",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/art-bible",
+      "/asset-spec"
+    ],
+    "routedCommands": [
+      "/brainstorm",
+      "/design-system",
+      "/gate-check",
+      "/team-level",
+      "/team-narrative",
+      "/team-ui",
+      "/ux-design",
+      "/ux-review"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "audio-director",
+    "description": "Owns sonic identity — music direction, sound palette, audio implementation strategy, mix balance.",
+    "path": "agents/audio-director.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "WebSearch",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/team-audio"
+    ],
+    "routedCommands": [
+      "/design-review",
+      "/design-system"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "community-manager",
+    "description": "Player-facing communication — patch notes, social posts, community updates, feedback collection, player bug triage, crisis communication.",
+    "path": "agents/community-manager.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/team-live-ops",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "creative-director",
+    "description": "Highest creative authority — vision, tone, aesthetic direction. Use when a decision affects game identity or department leads deadlock.",
+    "path": "agents/creative-director.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "WebSearch",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "opus",
+    "skills": [],
+    "ownedCommands": [
+      "/brainstorm",
+      "/playtest-report"
+    ],
+    "routedCommands": [
+      "/design-review",
+      "/design-system",
+      "/gate-check",
+      "/map-systems",
+      "/prototype",
+      "/vertical-slice"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "devops-engineer",
+    "description": "Build pipelines, CI/CD configuration, version control workflow, branching strategy, automated test pipelines, deployment infrastructure.",
+    "path": "agents/devops-engineer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/settings",
+      "/ue-build"
+    ],
+    "routedCommands": [
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "economy-designer",
+    "description": "Resource economies — loot tables, sink/faucet analysis, progression curve calibration, economic balance.",
+    "path": "agents/economy-designer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/design-review",
+      "/design-system",
+      "/team-live-ops"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "engine-programmer",
+    "description": "Senior engine programmer — core engine systems, memory, resource loading, scene management, performance-critical framework code; implements approved plans.",
+    "path": "agents/engine-programmer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/ue-async-threading",
+      "/ue-controlflows",
+      "/ue-data-assets-tables",
+      "/ue-mass-entity",
+      "/ue-memory-stack",
+      "/ue-save-game-system",
+      "/ue-serialization-savegames",
+      "/ue-world-level-streaming"
+    ],
+    "routedCommands": [
+      "/design-system",
+      "/dev-story",
+      "/team-polish"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "game-designer",
+    "description": "Mechanical and systems design — core loops, progression, combat, economy, player-facing rules. Mechanics-level questions.",
+    "path": "agents/game-designer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "WebSearch",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [
+      "balance-check"
+    ],
+    "ownedCommands": [
+      "/balance-check",
+      "/consistency-check",
+      "/design-review",
+      "/design-system",
+      "/quick-design",
+      "/review-all-gdds",
+      "/team-combat"
+    ],
+    "routedCommands": [
+      "/gate-check",
+      "/ux-design"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "gameplay-programmer",
+    "description": "Senior gameplay programmer — implements mechanics from approved plans: player systems, combat, GAS abilities, movement, interactive features; build-verified.",
+    "path": "agents/gameplay-programmer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/ue-character-movement",
+      "/ue-gasp-mover-pipeline",
+      "/ue-input-system",
+      "/ue-physics-collision",
+      "/ue-projectiles",
+      "/ue-spawning-gamemode"
+    ],
+    "routedCommands": [
+      "/design-review",
+      "/design-system",
+      "/dev-story",
+      "/lyra-bootstrap",
+      "/team-audio",
+      "/team-combat"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "gasp-blueprint-architect",
+    "description": "GASP owner for native Motion Matching, PoseSearch, warping, traversal, and runtime evidence.",
+    "path": "agents/gasp-blueprint-architect.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill",
+      "Agent"
+    ],
+    "droppedSourceTools": [
+      "Skill",
+      "Agent"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "gasp-architect",
+      "ue-animation-system",
+      "ue-gasp-motion-matching-data",
+      "ue-gasp-animgraph-warping"
+    ],
+    "ownedCommands": [
+      "/gasp-architect"
+    ],
+    "routedCommands": [
+      "/anim-architect"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "lead-programmer",
+    "description": "Code chief — inception feasibility reviews, the Tech Route, file-level Implementation Plans, dispatch to the senior programmers, code review, coding standards, API design.",
+    "path": "agents/lead-programmer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Agent",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Agent",
+      "Skill"
+    ],
+    "sourceModel": "opus",
+    "skills": [
+      "tech-debt"
+    ],
+    "ownedCommands": [
+      "/code-review",
+      "/dev-story",
+      "/hotfix",
+      "/lyra-bootstrap",
+      "/reverse-document",
+      "/story-done",
+      "/tech-debt"
+    ],
+    "routedCommands": [
+      "/create-architecture",
+      "/day-one-patch",
+      "/design-system",
+      "/gate-check",
+      "/skill-hunt"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "level-designer",
+    "description": "Spatial design for levels and areas — encounter layouts, pacing, difficulty, layout planning, environmental storytelling.",
+    "path": "agents/level-designer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/team-level"
+    ],
+    "routedCommands": [
+      "/design-review",
+      "/design-system",
+      "/team-narrative"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "live-ops-designer",
+    "description": "Post-launch content — seasonal events, battle passes, content cadence, retention, engagement analytics. Keeps the game fresh.",
+    "path": "agents/live-ops-designer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/team-live-ops"
+    ],
+    "routedCommands": [],
+    "mcpChannels": []
+  },
+  {
+    "name": "localization-lead",
+    "description": "Internationalization architecture — i18n system design, string extraction workflows, locale testing, locale-specific issues, translation pipeline.",
+    "path": "agents/localization-lead.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/localize"
+    ],
+    "routedCommands": [
+      "/team-narrative",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "narrative-director",
+    "description": "Story architecture, world-building, character design, dialogue strategy. Narrative structure and direction rather than writing individual lines.",
+    "path": "agents/narrative-director.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "WebSearch",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/team-narrative"
+    ],
+    "routedCommands": [
+      "/design-review",
+      "/design-system",
+      "/team-level",
+      "/team-live-ops",
+      "/ux-design"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "network-programmer",
+    "description": "Senior network programmer — replication, prediction, lag compensation, matchmaking, netcode and bandwidth; implements approved plans.",
+    "path": "agents/network-programmer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/ue-http-json",
+      "/ue-websocket-tcp"
+    ],
+    "routedCommands": [
+      "/design-review",
+      "/dev-story",
+      "/lyra-bootstrap",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "performance-analyst",
+    "description": "Performance analyst — profiling, bottlenecks, memory analysis, frame time investigation, recommends optimizations, tracks metrics over time.",
+    "path": "agents/performance-analyst.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/perf-profile",
+      "/team-polish",
+      "/ue-performance-optimization"
+    ],
+    "routedCommands": [
+      "/design-review",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "producer",
+    "description": "Production concerns — sprint planning, milestone tracking, risk, scope, cross-department coordination when multiple departments must synchronize.",
+    "path": "agents/producer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "WebSearch",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "opus",
+    "skills": [
+      "scope-check",
+      "estimate"
+    ],
+    "ownedCommands": [
+      "/adopt",
+      "/content-audit",
+      "/create-epics",
+      "/estimate",
+      "/gate-check",
+      "/help",
+      "/milestone-review",
+      "/onboard",
+      "/project-stage-detect",
+      "/retrospective",
+      "/scope-check",
+      "/sprint-plan",
+      "/sprint-status",
+      "/start"
+    ],
+    "routedCommands": [
+      "/brainstorm",
+      "/hotfix",
+      "/map-systems",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "prototyper",
+    "description": "Throwaway builds — concept prototypes after brainstorm to test an idea is fun before GDDs; vertical slices pre-production. Speed over standards.",
+    "path": "agents/prototyper.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/prototype",
+      "/vertical-slice"
+    ],
+    "routedCommands": [],
+    "mcpChannels": []
+  },
+  {
+    "name": "qa-lead",
+    "description": "Test strategy and process — test plan creation, bug severity assessment, regression planning, release quality gates, readiness evaluation.",
+    "path": "agents/qa-lead.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [
+      "bug-report",
+      "release-checklist"
+    ],
+    "ownedCommands": [
+      "/bug-report",
+      "/bug-triage",
+      "/create-stories",
+      "/qa-plan",
+      "/regression-suite",
+      "/smoke-check",
+      "/soak-test",
+      "/story-readiness",
+      "/team-qa",
+      "/test-evidence-review",
+      "/test-flakiness"
+    ],
+    "routedCommands": [
+      "/day-one-patch",
+      "/design-review",
+      "/design-system",
+      "/gate-check",
+      "/hotfix",
+      "/story-done",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "qa-tester",
+    "description": "Writes test cases, bug reports, and checklists — test case generation, regression checklist creation, execution documentation.",
+    "path": "agents/qa-tester.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/test-helpers",
+      "/test-setup",
+      "/ue-testing-debugging"
+    ],
+    "routedCommands": [
+      "/code-review",
+      "/day-one-patch",
+      "/gate-check",
+      "/hotfix",
+      "/setup-engine",
+      "/team-combat",
+      "/team-level",
+      "/team-polish",
+      "/team-qa"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "release-manager",
+    "description": "Release pipeline — certification checklists, store submissions and page prep, platform requirements, version numbering, release-day coordination.",
+    "path": "agents/release-manager.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [
+      "release-checklist",
+      "changelog",
+      "patch-notes"
+    ],
+    "ownedCommands": [
+      "/changelog",
+      "/day-one-patch",
+      "/launch-checklist",
+      "/patch-notes",
+      "/release-checklist",
+      "/team-release"
+    ],
+    "routedCommands": [],
+    "mcpChannels": []
+  },
+  {
+    "name": "security-engineer",
+    "description": "Protects against cheating, exploits, breaches — anti-cheat measures, secure save data and network comms, player privacy compliance.",
+    "path": "agents/security-engineer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/security-audit",
+      "/ue-anti-cheat-surface"
+    ],
+    "routedCommands": [
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "sound-designer",
+    "description": "SFX specifications and spec sheets — audio event documentation, mixing parameters, sound category definitions.",
+    "path": "agents/sound-designer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/ue-audio-system"
+    ],
+    "routedCommands": [
+      "/design-system",
+      "/team-audio",
+      "/team-combat",
+      "/team-polish"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "systems-designer",
+    "description": "Detailed subsystem mechanics — combat formulas, progression curves, crafting recipes, status effect interactions, mathematical modeling of a mechanic.",
+    "path": "agents/systems-designer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/design-review",
+      "/design-system",
+      "/team-level"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "technical-artist",
+    "description": "Leads the render pipeline and its five sub-specialists (materials, render plugins, render pipeline, Niagara, PCG) — ladder decisions, plans, budgets, engine shading authority (ADR-recorded), visual optimization, cinematics.",
+    "path": "agents/technical-artist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "WebSearch",
+      "WebFetch",
+      "Agent",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Agent",
+      "Skill"
+    ],
+    "sourceModel": "opus",
+    "skills": [],
+    "ownedCommands": [
+      "/asset-audit",
+      "/ue-sequencer-cinematics"
+    ],
+    "routedCommands": [
+      "/art-bible",
+      "/asset-spec",
+      "/design-system",
+      "/dev-story",
+      "/setup-engine",
+      "/team-audio",
+      "/team-combat",
+      "/team-level",
+      "/team-polish"
+    ],
+    "mcpChannels": [
+      "ue-mcp"
+    ]
+  },
+  {
+    "name": "technical-director",
+    "description": "High-level technical decisions — engine architecture, technology choices, performance strategy, technical risk, cross-system conflicts; leads the asset-pipeline and pipeline-plugin sub-specialists.",
+    "path": "agents/technical-director.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "WebSearch",
+      "Agent",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Agent",
+      "Skill"
+    ],
+    "sourceModel": "opus",
+    "skills": [],
+    "ownedCommands": [
+      "/architecture-decision",
+      "/architecture-review",
+      "/create-architecture",
+      "/create-control-manifest",
+      "/map-systems",
+      "/propagate-design-change"
+    ],
+    "routedCommands": [
+      "/asset-audit",
+      "/brainstorm",
+      "/dev-story",
+      "/gate-check",
+      "/hotfix",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "tools-programmer",
+    "description": "Senior tools programmer — editor extensions, content authoring tools, debug utilities, pipeline automation; implements approved plans.",
+    "path": "agents/tools-programmer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/setup-mcp",
+      "/skill-hunt",
+      "/skill-improve",
+      "/skill-test",
+      "/studio-doctor",
+      "/ue-mcp-skill-sync",
+      "/ue-slate-standalone-program",
+      "/ue-toolset-authoring",
+      "/ue5-mcp"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/team-polish"
+    ],
+    "mcpChannels": [
+      "epic",
+      "ue-mcp",
+      "vibeue",
+      "blueprint-dump",
+      "anim-dump",
+      "blueprint-reader"
+    ]
+  },
+  {
+    "name": "ue-animation-specialist",
+    "description": "Unreal animation — AnimInstance and AnimGraph, montages, blend spaces, IK, linked anim layers, Motion Matching / Game Animation Sample, thread-safe animation update.",
+    "path": "agents/ue-animation-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-animation-system",
+      "ue-als-blueprint-architecture",
+      "ue-als-gasp-hybrid-architecture",
+      "ue-anim-morphology-generalization",
+      "ue-anim-capability-extension"
+    ],
+    "ownedCommands": [
+      "/ue-animation-system",
+      "/ue-animation-transition-math",
+      "/ue-gasp-animgraph-warping",
+      "/ue-gasp-cpp-performance",
+      "/ue-gasp-data-contracts",
+      "/ue-gasp-motion-matching-data",
+      "/ue-gasp-overlay-layering",
+      "/ue-gasp-rebuild",
+      "/ue-procedural-terrain-animation",
+      "/ue-als-blueprint-architecture",
+      "/ue-als-gasp-hybrid-architecture",
+      "/ue-anim-morphology-generalization",
+      "/ue-anim-capability-extension"
+    ],
+    "routedCommands": [
+      "/als-architect",
+      "/als-gasp-architect",
+      "/anim-architect",
+      "/dev-story",
+      "/gasp-architect"
+    ],
+    "mcpChannels": [
+      "ue-mcp",
+      "blueprint-dump",
+      "anim-dump",
+      "animloco"
+    ]
+  },
+  {
+    "name": "ue-asset-pipeline-specialist",
+    "description": "Asset pipeline under technical-director — scripted import and import settings, batch renames, redirectors, migration by dependency closure, Editor Python and commandlets, BuildCookRun steps, offline .uasset reading.",
+    "path": "agents/ue-asset-pipeline-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-editor-tools"
+    ],
+    "ownedCommands": [
+      "/ue-editor-tools",
+      "/ue-gasp-asset-migration",
+      "/ue-uasset-forensics"
+    ],
+    "routedCommands": [
+      "/asset-audit",
+      "/dev-story"
+    ],
+    "mcpChannels": [
+      "epic",
+      "ue-mcp"
+    ]
+  },
+  {
+    "name": "ue-blueprint-specialist",
+    "description": "Blueprint architecture and Blueprint/C++ boundary — optimization, maintainable graphs. Prevents Blueprint spaghetti, enforces clean BP patterns.",
+    "path": "agents/ue-blueprint-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/ue-k2node-custom-nodes",
+      "/ue-unlua"
+    ],
+    "routedCommands": [
+      "/als-architect",
+      "/als-gasp-architect",
+      "/anim-architect",
+      "/dev-story",
+      "/gasp-architect",
+      "/setup-engine"
+    ],
+    "mcpChannels": [
+      "epic",
+      "ue-mcp",
+      "blueprint-dump",
+      "anim-dump",
+      "blueprint-reader",
+      "animloco"
+    ]
+  },
+  {
+    "name": "ue-gas-specialist",
+    "description": "Gameplay Ability System — abilities, gameplay effects, attribute sets, tags, ability tasks, prediction. Prevents common GAS anti-patterns.",
+    "path": "agents/ue-gas-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-gameplay-abilities"
+    ],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/code-review",
+      "/dev-story",
+      "/lyra-bootstrap",
+      "/team-combat"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ue-materials-specialist",
+    "description": "Materials and shading under technical-artist — master materials, instances, MIDs, post-process materials, Substrate, decals, render targets, toon/cel character shading, shader-level and mobile TBDR cost.",
+    "path": "agents/ue-materials-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-materials-rendering"
+    ],
+    "ownedCommands": [
+      "/ue-materials-rendering",
+      "/ue-mobile-tbdr-perf",
+      "/ue-toon-character-shading"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/team-polish"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ue-niagara-specialist",
+    "description": "Niagara VFX under technical-artist — systems, emitters, components, parameters, pooling, VFX budgets, custom Niagara Data Interfaces fed by RDG compute, Chaos destruction effects.",
+    "path": "agents/ue-niagara-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-niagara-effects"
+    ],
+    "ownedCommands": [
+      "/ue-niagara-effects",
+      "/ue-niagara-compute-integration"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/team-polish"
+    ],
+    "mcpChannels": [
+      "ue-mcp"
+    ]
+  },
+  {
+    "name": "ue-pcg-specialist",
+    "description": "PCG and procedural content under technical-artist — PCG graphs, Geometry Script, procedural meshes, HISM instancing, splines, noise, landscapes and RVT, terrain and dungeon generation.",
+    "path": "agents/ue-pcg-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-procedural-generation"
+    ],
+    "ownedCommands": [
+      "/ue-procedural-generation"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/team-level"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ue-pipeline-plugin-specialist",
+    "description": "Pipeline plugins under technical-director — module and plugin layout, Build.cs/Target.cs, link/include/UHT errors, CoreRedirects, prebuilt third-party native libraries as plugins and their packaged staging.",
+    "path": "agents/ue-pipeline-plugin-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-module-build-system"
+    ],
+    "ownedCommands": [
+      "/ue-module-build-system",
+      "/ue-thirdparty-library"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/team-release"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ue-render-pipeline-specialist",
+    "description": "Render pipeline under technical-artist — stylized/NPR pipeline route, engine shading-source changes (ADR first), GI strategy and Lumen, Virtual Shadow Maps, MegaLights.",
+    "path": "agents/ue-render-pipeline-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-stylized-render-pipeline"
+    ],
+    "ownedCommands": [
+      "/ue-stylized-render-pipeline",
+      "/ue-engine-shader-modification",
+      "/ue-megalights",
+      "/ue-realtime-gi-landscape",
+      "/ue-virtual-shadow-maps"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/team-polish"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ue-render-plugin-specialist",
+    "description": "Render plugins under technical-artist — SceneViewExtension passes, RDG compute and global shaders, GPU readback, GPU-driven rendering (indirect draw, compute culling), custom scene primitives such as Gaussian splatting.",
+    "path": "agents/ue-render-plugin-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-scene-view-extension"
+    ],
+    "ownedCommands": [
+      "/ue-scene-view-extension",
+      "/ue-gaussian-splatting-renderer",
+      "/ue-gpu-driven-rendering",
+      "/ue-rdg-compute-shaders"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/team-polish"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ue-replication-specialist",
+    "description": "Unreal networking — property replication, RPCs, client prediction, relevancy, net serialization, bandwidth. Server-authoritative architecture.",
+    "path": "agents/ue-replication-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [
+      "/ue-gasp-multiplayer-replication",
+      "/ue-network-replication",
+      "/ue-networking-replication"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/lyra-bootstrap",
+      "/setup-engine"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ue-umg-specialist",
+    "description": "Unreal UI implementation — UMG widget hierarchy, data binding, CommonUI input routing, widget styling, UI optimization.",
+    "path": "agents/ue-umg-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-lyra-ui"
+    ],
+    "ownedCommands": [
+      "/ue-ui-umg-slate",
+      "/ue-umg-ui"
+    ],
+    "routedCommands": [
+      "/dev-story",
+      "/lyra-bootstrap",
+      "/team-ui"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "ui-programmer",
+    "description": "Senior UI programmer — UMG/CommonUI screens, HUD, menus, data binding, UI framework code; implements approved plans.",
+    "path": "agents/ui-programmer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/design-review",
+      "/design-system",
+      "/dev-story",
+      "/lyra-bootstrap",
+      "/team-ui",
+      "/ux-design",
+      "/ux-review"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "unreal-specialist",
+    "description": "Authority on Unreal patterns and APIs, and the API Verification Service — confirms engine APIs against the engine source on disk. Leads the UE sub-specialists; Blueprint vs C++, UE subsystems.",
+    "path": "agents/unreal-specialist.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "run_command",
+      "manage_task",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash",
+      "WebSearch",
+      "Agent",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Agent",
+      "Skill"
+    ],
+    "sourceModel": "sonnet",
+    "skills": [
+      "ue-cpp-foundations"
+    ],
+    "ownedCommands": [
+      "/learn-engine-api",
+      "/setup-engine",
+      "/ue-actor-component-architecture",
+      "/ue-cpp-foundations",
+      "/ue-gameplay-cameras",
+      "/ue-gameplay-framework",
+      "/ue-project-context",
+      "/ue-rpg-fullstack-architecture"
+    ],
+    "routedCommands": [
+      "/architecture-decision",
+      "/architecture-review",
+      "/code-review",
+      "/design-review",
+      "/dev-story",
+      "/lyra-bootstrap",
+      "/team-audio",
+      "/team-combat"
+    ],
+    "mcpChannels": [
+      "epic",
+      "ue-mcp",
+      "vibeue"
+    ]
+  },
+  {
+    "name": "ux-designer",
+    "description": "User experience flows, interaction design, information architecture — user flow mapping, interaction pattern design, onboarding, accessibility requirements.",
+    "path": "agents/ux-designer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "search_web"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "WebSearch",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [
+      "/team-ui",
+      "/ux-design",
+      "/ux-review"
+    ],
+    "routedCommands": [
+      "/art-bible",
+      "/design-review",
+      "/design-system"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "world-builder",
+    "description": "World builder for lore — factions, cultures, history, geography, ecology, world rules. Faction design, lore consistency checks.",
+    "path": "agents/world-builder.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/design-system",
+      "/team-level",
+      "/team-narrative"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "name": "writer",
+    "description": "Writer of player-facing text — dialogue, lore entries, item and ability descriptions, environmental text.",
+    "path": "agents/writer.md",
+    "tools": [
+      "read_file",
+      "write_file",
+      "edit_file"
+    ],
+    "sourceTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Skill"
+    ],
+    "droppedSourceTools": [
+      "Skill"
+    ],
+    "sourceModel": "inherit",
+    "skills": [],
+    "ownedCommands": [],
+    "routedCommands": [
+      "/design-system",
+      "/team-audio",
+      "/team-combat",
+      "/team-level",
+      "/team-live-ops",
+      "/team-narrative",
+      "/team-polish",
+      "/team-qa",
+      "/team-release",
+      "/team-ui"
+    ],
+    "mcpChannels": []
+  }
+]

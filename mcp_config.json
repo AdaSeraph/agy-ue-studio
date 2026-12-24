@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agy-ue-studio": {
+      "command": "node",
+      "args": ["mcp/agy-ue-studio-mcp.mjs"]
+    }
+  }
+}

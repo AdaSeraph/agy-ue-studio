@@ -1,0 +1,48 @@
+{
+  "name": "agy-ue-studio",
+  "version": "1.0.0",
+  "description": "Full Unreal Engine 5 game development studio plugin for Google Antigravity (AGY): 52 agents, 172 skills, 84 workflows, 13 rules, native lifecycle hooks, unified CLI, built-in stdio MCP server, 8 UE MCP channels, and 130 AnimLoco tools.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "agy-ue-studio": "cli/agy-ue-studio.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AdaSeraph/agy-ue-studio.git"
+  },
+  "homepage": "https://github.com/AdaSeraph/agy-ue-studio",
+  "bugs": {
+    "url": "https://github.com/AdaSeraph/agy-ue-studio/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "agy",
+    "plugin",
+    "unreal-engine",
+    "ue5",
+    "mcp",
+    "game-studio",
+    "animloco",
+    "gasp",
+    "als",
+    "lyra"
+  ],
+  "scripts": {
+    "doctor": "node cli/agy-ue-studio.mjs doctor --strict",
+    "status": "node cli/agy-ue-studio.mjs status",
+    "catalogs": "node scripts/generate-catalogs.mjs",
+    "test:cli": "node --test tests/test-cli.mjs",
+    "test:hooks": "node --test tests/test-hooks.mjs",
+    "test:mcp": "node --test tests/test-mcp.mjs",
+    "test": "npm run test:cli && npm run test:hooks && npm run test:mcp",
+    "mcp": "node mcp/agy-ue-studio-mcp.mjs",
+    "package": "node scripts/package.mjs",
+    "update:check": "node scripts/hot-update.mjs --check",
+    "update": "node scripts/hot-update.mjs",
+    "ship": "node scripts/auto-push-package.mjs"
+  }
+}

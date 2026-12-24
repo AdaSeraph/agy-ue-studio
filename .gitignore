@@ -1,0 +1,39 @@
+# Build & packaging outputs
+dist/
+*.tar.gz
+*.zip
+
+# Dependencies & caches
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Unreal Engine build outputs
+**/Binaries/
+**/Intermediate/
+**/Saved/
+**/DerivedDataCache/
+*.pdb
+*.obj
+*.exp
+*.lib
+*.ilk
+
+# Local machine & secrets
+project.local.yaml
+.mcp.json
+.studio-mcp/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS junk
+.DS_Store
+Thumbs.db

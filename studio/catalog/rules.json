@@ -1,0 +1,161 @@
+[
+  {
+    "name": "agent-memory",
+    "title": "Agent Memory Rules",
+    "path": "studio/rules/agent-memory.md",
+    "bytes": 3072,
+    "globs": [
+      ".claude/agent-memory/**"
+    ]
+  },
+  {
+    "name": "ai-code",
+    "title": "AI Code Rules",
+    "path": "studio/rules/ai-code.md",
+    "bytes": 830,
+    "globs": [
+      "Source/**/AI/**",
+      "Plugins/*/Source/**/AI/**",
+      "Source/**/Behavior/**",
+      "Plugins/*/Source/**/Behavior/**"
+    ]
+  },
+  {
+    "name": "data-files",
+    "title": "Data File Rules",
+    "path": "studio/rules/data-files.md",
+    "bytes": 2120,
+    "globs": [
+      "assets/data/**/*.json",
+      "Content/**/{Data,data}/**/*.json"
+    ]
+  },
+  {
+    "name": "design-docs",
+    "title": "Design Document Rules",
+    "path": "studio/rules/design-docs.md",
+    "bytes": 2201,
+    "globs": [
+      "design/gdd/**"
+    ]
+  },
+  {
+    "name": "engine-code",
+    "title": "Engine Code Rules",
+    "path": "studio/rules/engine-code.md",
+    "bytes": 1660,
+    "globs": [
+      "Source/**/Core/**",
+      "Plugins/*/Source/**/Core/**",
+      "Source/**/*.Build.cs",
+      "Source/**/*.Target.cs",
+      "Plugins/*/Source/**/*.Build.cs"
+    ]
+  },
+  {
+    "name": "gameplay-code",
+    "title": "Gameplay Code Rules",
+    "path": "studio/rules/gameplay-code.md",
+    "bytes": 1776,
+    "globs": [
+      "Source/**/Gameplay/**",
+      "Source/**/Abilities/**",
+      "Source/**/Attributes/**",
+      "Source/**/GameplayEffects/**",
+      "Source/**/GameplayTags/**",
+      "Source/**/Characters/**",
+      "Source/**/Player/**",
+      "Source/**/Weapons/**",
+      "Source/**/Movement/**",
+      "Source/**/AnimNotifies/**",
+      "Plugins/*/Source/**/Gameplay/**",
+      "Plugins/*/Source/**/Abilities/**",
+      "Plugins/*/Source/**/Attributes/**",
+      "Plugins/*/Source/**/GameplayEffects/**",
+      "Plugins/*/Source/**/GameplayTags/**",
+      "Plugins/*/Source/**/Characters/**",
+      "Plugins/*/Source/**/Player/**",
+      "Plugins/*/Source/**/Weapons/**",
+      "Plugins/*/Source/**/Movement/**",
+      "Plugins/*/Source/**/AnimNotifies/**"
+    ]
+  },
+  {
+    "name": "narrative",
+    "title": "Narrative Rules",
+    "path": "studio/rules/narrative.md",
+    "bytes": 755,
+    "globs": [
+      "design/narrative/**"
+    ]
+  },
+  {
+    "name": "network-code",
+    "title": "Network Code Rules",
+    "path": "studio/rules/network-code.md",
+    "bytes": 920,
+    "globs": [
+      "Source/**/Net/**",
+      "Source/**/Networking/**",
+      "Source/**/Online/**",
+      "Plugins/*/Source/**/Networking/**",
+      "Source/**/Replication/**",
+      "Plugins/*/Source/**/Replication/**"
+    ]
+  },
+  {
+    "name": "prototype-code",
+    "title": "Prototype Code Standards (Relaxed)",
+    "path": "studio/rules/prototype-code.md",
+    "bytes": 1551,
+    "globs": [
+      "prototypes/**"
+    ]
+  },
+  {
+    "name": "shader-code",
+    "title": "Shader Code Standards",
+    "path": "studio/rules/shader-code.md",
+    "bytes": 2447,
+    "globs": [
+      "assets/shaders/**",
+      "Shaders/**",
+      "Plugins/*/Shaders/**",
+      "**/*.{usf,ush}"
+    ]
+  },
+  {
+    "name": "skill-authoring",
+    "title": "Skill and Gate Authoring",
+    "path": "studio/rules/skill-authoring.md",
+    "bytes": 4292,
+    "globs": [
+      "skills/**",
+      "agents/**"
+    ]
+  },
+  {
+    "name": "test-standards",
+    "title": "Test Standards",
+    "path": "studio/rules/test-standards.md",
+    "bytes": 3245,
+    "globs": [
+      "tests/**",
+      "Source/*Tests/**"
+    ]
+  },
+  {
+    "name": "ui-code",
+    "title": "UI Code Rules",
+    "path": "studio/rules/ui-code.md",
+    "bytes": 837,
+    "globs": [
+      "Source/**/UI/**",
+      "Plugins/*/Source/**/UI/**",
+      "Source/**/Widgets/**",
+      "Plugins/*/Source/**/Widgets/**",
+      "Source/**/HUD/**",
+      "Plugins/*/Source/**/HUD/**"
+    ]
+  }
+]

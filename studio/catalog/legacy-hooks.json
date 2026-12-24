@@ -1,0 +1,97 @@
+[
+  {
+    "name": "detect-gaps",
+    "file": "hooks/legacy-bash/detect-gaps.sh",
+    "bytes": 28278
+  },
+  {
+    "name": "log-agent-stop",
+    "file": "hooks/legacy-bash/log-agent-stop.sh",
+    "bytes": 4397
+  },
+  {
+    "name": "log-agent",
+    "file": "hooks/legacy-bash/log-agent.sh",
+    "bytes": 4683
+  },
+  {
+    "name": "log-instructions",
+    "file": "hooks/legacy-bash/log-instructions.sh",
+    "bytes": 6585
+  },
+  {
+    "name": "notify",
+    "file": "hooks/legacy-bash/notify.sh",
+    "bytes": 3729
+  },
+  {
+    "name": "pre-compact",
+    "file": "hooks/legacy-bash/pre-compact.sh",
+    "bytes": 2785
+  },
+  {
+    "name": "session-start",
+    "file": "hooks/legacy-bash/session-start.sh",
+    "bytes": 18586
+  },
+  {
+    "name": "session-stop",
+    "file": "hooks/legacy-bash/session-stop.sh",
+    "bytes": 8496
+  },
+  {
+    "name": "update-check",
+    "file": "hooks/legacy-bash/update-check.sh",
+    "bytes": 8616
+  },
+  {
+    "name": "validate-agent-artifact",
+    "file": "hooks/legacy-bash/validate-agent-artifact.sh",
+    "bytes": 5875
+  },
+  {
+    "name": "validate-animloco-mcp",
+    "file": "hooks/legacy-bash/validate-animloco-mcp.sh",
+    "bytes": 2185
+  },
+  {
+    "name": "validate-assets",
+    "file": "hooks/legacy-bash/validate-assets.sh",
+    "bytes": 8464
+  },
+  {
+    "name": "validate-commit",
+    "file": "hooks/legacy-bash/validate-commit.sh",
+    "bytes": 46170
+  },
+  {
+    "name": "validate-push",
+    "file": "hooks/legacy-bash/validate-push.sh",
+    "bytes": 16974
+  },
+  {
+    "name": "validate-read",
+    "file": "hooks/legacy-bash/validate-read.sh",
+    "bytes": 5659
+  },
+  {
+    "name": "validate-registry",
+    "file": "hooks/legacy-bash/validate-registry.sh",
+    "bytes": 6675
+  },
+  {
+    "name": "validate-skill-change",
+    "file": "hooks/legacy-bash/validate-skill-change.sh",
+    "bytes": 4947
+  },
+  {
+    "name": "validate-write",
+    "file": "hooks/legacy-bash/validate-write.sh",
+    "bytes": 8388
+  },
+  {
+    "name": "yaml-helper",
+    "file": "hooks/legacy-bash/yaml-helper.sh",
+    "bytes": 94705
+  }
+]

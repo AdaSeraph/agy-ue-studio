@@ -1,0 +1,1033 @@
+[
+  {
+    "command": "adopt",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "help",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "lyra-bootstrap",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "lead-programmer",
+    "agents": [
+      "gameplay-programmer",
+      "lead-programmer",
+      "network-programmer",
+      "ue-gas-specialist",
+      "ue-replication-specialist",
+      "ue-umg-specialist",
+      "ui-programmer",
+      "unreal-specialist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "onboard",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "project-stage-detect",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "settings",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "devops-engineer",
+    "agents": [
+      "devops-engineer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "setup-mcp",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "tools-programmer",
+    "agents": [
+      "tools-programmer"
+    ],
+    "mcpChannels": [
+      "epic",
+      "ue-mcp",
+      "vibeue",
+      "blueprint-dump",
+      "anim-dump"
+    ]
+  },
+  {
+    "command": "setup-engine",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "unreal-specialist",
+    "agents": [
+      "qa-tester",
+      "technical-artist",
+      "ue-blueprint-specialist",
+      "ue-replication-specialist",
+      "unreal-specialist"
+    ],
+    "mcpChannels": [
+      "ue-mcp"
+    ]
+  },
+  {
+    "command": "start",
+    "group": "Onboarding & Navigation",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "balance-check",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "game-designer",
+    "agents": [
+      "game-designer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "brainstorm",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "creative-director",
+    "agents": [
+      "art-director",
+      "creative-director",
+      "producer",
+      "technical-director"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "consistency-check",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "game-designer",
+    "agents": [
+      "game-designer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "design-review",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "game-designer",
+    "agents": [
+      "ai-programmer",
+      "audio-director",
+      "creative-director",
+      "economy-designer",
+      "game-designer",
+      "gameplay-programmer",
+      "level-designer",
+      "narrative-director",
+      "network-programmer",
+      "performance-analyst",
+      "qa-lead",
+      "systems-designer",
+      "ui-programmer",
+      "unreal-specialist",
+      "ux-designer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "design-system",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "game-designer",
+    "agents": [
+      "ai-programmer",
+      "art-director",
+      "audio-director",
+      "creative-director",
+      "economy-designer",
+      "engine-programmer",
+      "game-designer",
+      "gameplay-programmer",
+      "lead-programmer",
+      "level-designer",
+      "narrative-director",
+      "qa-lead",
+      "sound-designer",
+      "systems-designer",
+      "technical-artist",
+      "ui-programmer",
+      "ux-designer",
+      "world-builder",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "map-systems",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "technical-director",
+    "agents": [
+      "creative-director",
+      "producer",
+      "technical-director"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "propagate-design-change",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "technical-director",
+    "agents": [
+      "technical-director"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "quick-design",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "game-designer",
+    "agents": [
+      "game-designer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "review-all-gdds",
+    "group": "Game Design",
+    "tier": "studio",
+    "owner": "game-designer",
+    "agents": [
+      "game-designer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "art-bible",
+    "group": "Art & Assets",
+    "tier": "studio",
+    "owner": "art-director",
+    "agents": [
+      "art-director",
+      "technical-artist",
+      "ux-designer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "asset-audit",
+    "group": "Art & Assets",
+    "tier": "studio",
+    "owner": "technical-artist",
+    "agents": [
+      "technical-artist",
+      "technical-director",
+      "ue-asset-pipeline-specialist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "asset-spec",
+    "group": "Art & Assets",
+    "tier": "studio",
+    "owner": "art-director",
+    "agents": [
+      "art-director",
+      "technical-artist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "ux-design",
+    "group": "UX & Interface",
+    "tier": "studio",
+    "owner": "ux-designer",
+    "agents": [
+      "accessibility-specialist",
+      "art-director",
+      "game-designer",
+      "narrative-director",
+      "ui-programmer",
+      "ux-designer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "ux-review",
+    "group": "UX & Interface",
+    "tier": "studio",
+    "owner": "ux-designer",
+    "agents": [
+      "art-director",
+      "ui-programmer",
+      "ux-designer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "architecture-decision",
+    "group": "Architecture",
+    "tier": "studio",
+    "owner": "technical-director",
+    "agents": [
+      "technical-director",
+      "unreal-specialist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "architecture-review",
+    "group": "Architecture",
+    "tier": "studio",
+    "owner": "technical-director",
+    "agents": [
+      "technical-director",
+      "unreal-specialist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "create-architecture",
+    "group": "Architecture",
+    "tier": "studio",
+    "owner": "technical-director",
+    "agents": [
+      "lead-programmer",
+      "technical-director"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "create-control-manifest",
+    "group": "Architecture",
+    "tier": "studio",
+    "owner": "technical-director",
+    "agents": [
+      "technical-director"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "anim-architect",
+    "group": "Architecture",
+    "tier": "studio",
+    "owner": "anim-blueprint-architect",
+    "agents": [
+      "als-blueprint-architect",
+      "als-gasp-blueprint-architect",
+      "anim-blueprint-architect",
+      "gasp-blueprint-architect",
+      "ue-animation-specialist",
+      "ue-blueprint-specialist"
+    ],
+    "mcpChannels": [
+      "animloco"
+    ]
+  },
+  {
+    "command": "gasp-architect",
+    "group": "Architecture",
+    "tier": "studio",
+    "owner": "gasp-blueprint-architect",
+    "agents": [
+      "gasp-blueprint-architect",
+      "ue-animation-specialist",
+      "ue-blueprint-specialist"
+    ],
+    "mcpChannels": [
+      "animloco"
+    ]
+  },
+  {
+    "command": "als-architect",
+    "group": "Architecture",
+    "tier": "studio",
+    "owner": "als-blueprint-architect",
+    "agents": [
+      "als-blueprint-architect",
+      "ue-animation-specialist",
+      "ue-blueprint-specialist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "als-gasp-architect",
+    "group": "Architecture",
+    "tier": "studio",
+    "owner": "als-gasp-blueprint-architect",
+    "agents": [
+      "als-gasp-blueprint-architect",
+      "ue-animation-specialist",
+      "ue-blueprint-specialist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "content-audit",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "create-epics",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "create-stories",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "dev-story",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "lead-programmer",
+    "agents": [
+      "ai-programmer",
+      "engine-programmer",
+      "gameplay-programmer",
+      "lead-programmer",
+      "network-programmer",
+      "technical-artist",
+      "technical-director",
+      "tools-programmer",
+      "ue-animation-specialist",
+      "ue-asset-pipeline-specialist",
+      "ue-blueprint-specialist",
+      "ue-gas-specialist",
+      "ue-materials-specialist",
+      "ue-niagara-specialist",
+      "ue-pcg-specialist",
+      "ue-pipeline-plugin-specialist",
+      "ue-render-pipeline-specialist",
+      "ue-render-plugin-specialist",
+      "ue-replication-specialist",
+      "ue-umg-specialist",
+      "ui-programmer",
+      "unreal-specialist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "estimate",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "gate-check",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "art-director",
+      "creative-director",
+      "game-designer",
+      "lead-programmer",
+      "producer",
+      "qa-lead",
+      "qa-tester",
+      "technical-director"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "milestone-review",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "retrospective",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "scope-check",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "sprint-plan",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "sprint-status",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "producer",
+    "agents": [
+      "producer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "story-done",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "lead-programmer",
+    "agents": [
+      "lead-programmer",
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "story-readiness",
+    "group": "Stories & Sprints",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "code-review",
+    "group": "Code Quality",
+    "tier": "studio",
+    "owner": "lead-programmer",
+    "agents": [
+      "lead-programmer",
+      "qa-tester",
+      "ue-gas-specialist",
+      "unreal-specialist"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "perf-profile",
+    "group": "Code Quality",
+    "tier": "studio",
+    "owner": "performance-analyst",
+    "agents": [
+      "performance-analyst"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "reverse-document",
+    "group": "Code Quality",
+    "tier": "studio",
+    "owner": "lead-programmer",
+    "agents": [
+      "lead-programmer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "security-audit",
+    "group": "Code Quality",
+    "tier": "studio",
+    "owner": "security-engineer",
+    "agents": [
+      "security-engineer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "tech-debt",
+    "group": "Code Quality",
+    "tier": "studio",
+    "owner": "lead-programmer",
+    "agents": [
+      "lead-programmer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "bug-report",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "bug-triage",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "playtest-report",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "creative-director",
+    "agents": [
+      "creative-director"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "qa-plan",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "regression-suite",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "smoke-check",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "soak-test",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "test-evidence-review",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "test-flakiness",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "test-helpers",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-tester",
+    "agents": [
+      "qa-tester"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "test-setup",
+    "group": "QA & Testing",
+    "tier": "studio",
+    "owner": "qa-tester",
+    "agents": [
+      "qa-tester"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "changelog",
+    "group": "Release & Live",
+    "tier": "studio",
+    "owner": "release-manager",
+    "agents": [
+      "release-manager"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "day-one-patch",
+    "group": "Release & Live",
+    "tier": "studio",
+    "owner": "release-manager",
+    "agents": [
+      "lead-programmer",
+      "qa-lead",
+      "qa-tester",
+      "release-manager"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "hotfix",
+    "group": "Release & Live",
+    "tier": "studio",
+    "owner": "lead-programmer",
+    "agents": [
+      "lead-programmer",
+      "producer",
+      "qa-lead",
+      "qa-tester",
+      "technical-director"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "launch-checklist",
+    "group": "Release & Live",
+    "tier": "studio",
+    "owner": "release-manager",
+    "agents": [
+      "release-manager"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "localize",
+    "group": "Release & Live",
+    "tier": "studio",
+    "owner": "localization-lead",
+    "agents": [
+      "localization-lead"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "patch-notes",
+    "group": "Release & Live",
+    "tier": "studio",
+    "owner": "release-manager",
+    "agents": [
+      "release-manager"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "release-checklist",
+    "group": "Release & Live",
+    "tier": "studio",
+    "owner": "release-manager",
+    "agents": [
+      "release-manager"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "prototype",
+    "group": "Prototyping",
+    "tier": "studio",
+    "owner": "prototyper",
+    "agents": [
+      "creative-director",
+      "prototyper"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "vertical-slice",
+    "group": "Prototyping",
+    "tier": "studio",
+    "owner": "prototyper",
+    "agents": [
+      "creative-director",
+      "prototyper"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-audio",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "audio-director",
+    "agents": [
+      "accessibility-specialist",
+      "audio-director",
+      "gameplay-programmer",
+      "sound-designer",
+      "technical-artist",
+      "unreal-specialist",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-combat",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "game-designer",
+    "agents": [
+      "ai-programmer",
+      "game-designer",
+      "gameplay-programmer",
+      "qa-tester",
+      "sound-designer",
+      "technical-artist",
+      "ue-gas-specialist",
+      "unreal-specialist",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-level",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "level-designer",
+    "agents": [
+      "accessibility-specialist",
+      "art-director",
+      "level-designer",
+      "narrative-director",
+      "qa-tester",
+      "systems-designer",
+      "technical-artist",
+      "ue-pcg-specialist",
+      "world-builder",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-live-ops",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "live-ops-designer",
+    "agents": [
+      "analytics-engineer",
+      "community-manager",
+      "economy-designer",
+      "live-ops-designer",
+      "narrative-director",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-narrative",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "narrative-director",
+    "agents": [
+      "art-director",
+      "level-designer",
+      "localization-lead",
+      "narrative-director",
+      "world-builder",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-polish",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "performance-analyst",
+    "agents": [
+      "engine-programmer",
+      "performance-analyst",
+      "qa-tester",
+      "sound-designer",
+      "technical-artist",
+      "tools-programmer",
+      "ue-materials-specialist",
+      "ue-niagara-specialist",
+      "ue-render-pipeline-specialist",
+      "ue-render-plugin-specialist",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-qa",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "qa-lead",
+    "agents": [
+      "qa-lead",
+      "qa-tester",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-release",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "release-manager",
+    "agents": [
+      "analytics-engineer",
+      "community-manager",
+      "devops-engineer",
+      "localization-lead",
+      "network-programmer",
+      "performance-analyst",
+      "producer",
+      "qa-lead",
+      "release-manager",
+      "security-engineer",
+      "technical-director",
+      "ue-pipeline-plugin-specialist",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "team-ui",
+    "group": "Team Orchestration",
+    "tier": "studio",
+    "owner": "ux-designer",
+    "agents": [
+      "accessibility-specialist",
+      "art-director",
+      "ue-umg-specialist",
+      "ui-programmer",
+      "ux-designer",
+      "writer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "als-reconstruct",
+    "group": "Engine & Framework Tooling",
+    "tier": "pipeline",
+    "owner": "als-reconstruction-engineer",
+    "agents": [],
+    "mcpChannels": [
+      "als-agent-bridge"
+    ]
+  },
+  {
+    "command": "learn-engine-api",
+    "group": "Engine & Framework Tooling",
+    "tier": "pipeline",
+    "owner": "unreal-specialist",
+    "agents": [],
+    "mcpChannels": []
+  },
+  {
+    "command": "skill-hunt",
+    "group": "Engine & Framework Tooling",
+    "tier": "studio",
+    "owner": "tools-programmer",
+    "agents": [
+      "lead-programmer",
+      "tools-programmer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "skill-improve",
+    "group": "Engine & Framework Tooling",
+    "tier": "studio",
+    "owner": "tools-programmer",
+    "agents": [
+      "tools-programmer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "skill-test",
+    "group": "Engine & Framework Tooling",
+    "tier": "studio",
+    "owner": "tools-programmer",
+    "agents": [
+      "tools-programmer"
+    ],
+    "mcpChannels": []
+  },
+  {
+    "command": "studio-doctor",
+    "group": "Engine & Framework Tooling",
+    "tier": "studio",
+    "owner": "tools-programmer",
+    "agents": [
+      "tools-programmer"
+    ],
+    "mcpChannels": [
+      "ue-mcp",
+      "anim-dump"
+    ]
+  }
+]

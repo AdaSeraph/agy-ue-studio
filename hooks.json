@@ -1,0 +1,71 @@
+{
+  "agy-ue-studio-session": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node hooks/agy-hook-router.mjs session-start",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node hooks/agy-hook-router.mjs pre-invocation",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node hooks/agy-hook-router.mjs stop",
+        "timeout": 5
+      }
+    ]
+  },
+  "agy-ue-studio-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/agy-hook-router.mjs pre-command",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/agy-hook-router.mjs pre-write",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/agy-hook-router.mjs pre-read",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/agy-hook-router.mjs post-write",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

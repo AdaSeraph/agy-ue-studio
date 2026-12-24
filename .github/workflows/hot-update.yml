@@ -1,0 +1,90 @@
+name: Hot-Update Feed (Canary)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-feed-branch
+  cancel-in-progress: false
+
+jobs:
+  publish-feed:
+    name: Build & Publish Canary Hot-Update Feed
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify plugin health & tests
+        run: |
+          node cli/agy-ue-studio.mjs doctor --strict
+          node --test tests/test-cli.mjs tests/test-hooks.mjs tests/test-mcp.mjs
+
+      - name: Build canary archive & feed
+        run: |
+          node scripts/package.mjs --out dist --channel canary --repo "${{ github.repository }}"
+          node -e '
+            const fs = require("fs");
+            const feed = JSON.parse(fs.readFileSync("dist/update-feed.json", "utf8"));
+            feed.channel = "canary";
+            feed.commit = process.env.GITHUB_SHA;
+            feed.tarballUrl = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/canary-latest/agy-ue-studio-${feed.tag}.tar.gz`;
+            feed.zipUrl = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/canary-latest/agy-ue-studio-${feed.tag}.zip`;
+            feed.manifestUrl = `https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY}/update-feed/manifest.json`;
+            fs.writeFileSync("dist/update-feed.json", JSON.stringify(feed, null, 2) + "\n");
+          '
+
+      - name: Publish rolling canary-latest prerelease assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view canary-latest >/dev/null 2>&1; then
+            gh release upload canary-latest dist/* --clobber
+          else
+            gh release create canary-latest dist/* \
+              --title "AGY UE Studio Canary (Rolling Hot-Update)" \
+              --notes "Automated rolling hot-update build from \`${GITHUB_SHA}\`." \
+              --prerelease
+          fi
+
+      - name: Update update-feed branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp dist/update-feed.json /tmp/update-feed.json
+          cp dist/manifest.json /tmp/manifest.json
+          cp dist/SHA256SUMS.txt /tmp/SHA256SUMS.txt
+          if git ls-remote --exit-code --heads origin update-feed >/dev/null 2>&1; then
+            git fetch origin update-feed:update-feed
+            git checkout update-feed
+          else
+            git checkout --orphan update-feed
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          cp /tmp/update-feed.json update-feed.json
+          cp /tmp/manifest.json manifest.json
+          cp /tmp/SHA256SUMS.txt SHA256SUMS.txt
+          git add update-feed.json manifest.json SHA256SUMS.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(hot-update): refresh canary feed for ${GITHUB_SHA::7}"
+            git push origin update-feed
+          fi

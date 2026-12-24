@@ -1,0 +1,120 @@
+name: Auto Package & Ship
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Automatically bump patch version, tag, and publish GitHub Release"
+        required: false
+        default: false
+        type: boolean
+      bump:
+        description: "Semver bump when create_release=true"
+        required: false
+        default: patch
+        type: choice
+        options: [patch, minor, major]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  auto-package:
+    name: Automated Verify, Package & Optional Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Determine whether to cut a release
+        id: mode
+        run: |
+          MSG="$(git log -1 --pretty=%B)"
+          DO_REL="false"
+          if [ "${{ inputs.create_release }}" = "true" ]; then
+            DO_REL="true"
+          elif echo "$MSG" | grep -qE '\[release\]'; then
+            DO_REL="true"
+          fi
+          echo "release=$DO_REL" >> "$GITHUB_OUTPUT"
+          echo "Should auto-release: $DO_REL"
+
+      - name: Regenerate catalogs & verify
+        run: |
+          node scripts/generate-catalogs.mjs
+          node cli/agy-ue-studio.mjs doctor --strict
+          node --test tests/test-cli.mjs tests/test-hooks.mjs tests/test-mcp.mjs
+
+      - name: Bump version & push tag (when [release] or dispatched)
+        if: steps.mode.outputs.release == 'true'
+        id: bump
+        run: |
+          BUMP="${{ inputs.bump || 'patch' }}"
+          NEW_VER="$(node -e "
+            const fs = require('fs');
+            const pj = JSON.parse(fs.readFileSync('plugin.json','utf8'));
+            const parts = pj.version.split('.').map(Number);
+            if ('$BUMP' === 'major') { parts[0]++; parts[1]=0; parts[2]=0; }
+            else if ('$BUMP' === 'minor') { parts[1]++; parts[2]=0; }
+            else { parts[2]++; }
+            const next = parts.join('.');
+            for (const f of ['plugin.json','package.json']) {
+              const j = JSON.parse(fs.readFileSync(f,'utf8'));
+              j.version = next;
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+            }
+            console.log(next);
+          ")"
+          echo "version=$NEW_VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NEW_VER" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugin.json package.json studio/catalog/skills.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): v$NEW_VER [skip ci]"
+            git push origin HEAD:main
+          fi
+          git tag -a "v$NEW_VER" -m "AGY UE Studio v$NEW_VER"
+          git push origin "v$NEW_VER"
+
+      - name: Package dist/ archives
+        run: |
+          node scripts/package.mjs --out dist --channel stable --repo "${{ github.repository }}"
+          cd dist && sha256sum -c SHA256SUMS.txt
+
+      - name: Upload packaged artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agy-ue-studio-package-${{ github.run_number }}
+          path: dist/
+          retention-days: 30
+
+      - name: Create GitHub Release when triggered
+        if: steps.mode.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.bump.outputs.tag }}"
+          gh release create "$TAG" dist/* \
+            --title "AGY UE Studio $TAG" \
+            --generate-notes \
+            --latest

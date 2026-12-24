@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "name": "agy-ue-studio",
+  "displayName": "AGY UE Studio",
+  "version": "1.0.0",
+  "tag": "v1.0.0",
+  "channel": "stable",
+  "publishedAt": "2026-12-24T08:02:25.242Z",
+  "minNodeVersion": "20.0.0",
+  "repository": "https://github.com/AdaSeraph/agy-ue-studio",
+  "tarballUrl": "https://github.com/AdaSeraph/agy-ue-studio/releases/download/v1.0.0/agy-ue-studio-v1.0.0.tar.gz",
+  "zipUrl": "https://github.com/AdaSeraph/agy-ue-studio/releases/download/v1.0.0/agy-ue-studio-v1.0.0.zip",
+  "manifestUrl": "https://github.com/AdaSeraph/agy-ue-studio/releases/download/v1.0.0/manifest.json",
+  "sha256": {
+    "tarball": "6a21cba1bea09b3b3ad58b26a726b5c7b027b9d7774c1db7b05b9f62449452f7",
+    "zip": "903cda6297b8e8593576eb1a88c7a00bf1cda1f463293e05d82b534190870097",
+    "manifest": "a4546498dc277e3b9da82cfbbf4b0f84963f79c5c7a15ed09e2ac04602d70043"
+  },
+  "counts": {
+    "agents": 52,
+    "skills": 172,
+    "workflows": 84,
+    "rules": 13,
+    "legacyHooks": 19,
+    "mcpChannels": 8
+  }
+}

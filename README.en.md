@@ -30,7 +30,6 @@
 - **8 Unreal MCP channels** & **151 AST-extracted AnimLoco `@tool_call` decorators** across **16 modules / 18 classes** (`149` per-module unique, `148` global unique, incl. `clean_room_toolset`)
 - **11 source-only UE tool suites** (`tools/`), including opt-in `AnimLoco`, `BlueprintDumpTool`, `VibeUE`, `ALSAgentBridge`, and updated Snapshot v4 `animloco_cli.py` subcommands (`export-raw`, `import-raw`, `build-clean-hub`, `audit-clean-hub`, `report-final`, `--force`, `snapshot-v4`)
 - **Unified CLI** (`cli/agy-ue-studio.mjs`, incl. `config resolve|get|validate|code-root`)
-- **GitHub CI, Release, Rolling Hot-Update & Full-Auto Package/Ship workflows**
 
 ## Quick Install
 
@@ -50,7 +49,7 @@ irm https://raw.githubusercontent.com/AdaSeraph/agy-ue-studio/main/scripts/insta
 curl -fsSL https://raw.githubusercontent.com/AdaSeraph/agy-ue-studio/main/scripts/install.sh | bash
 ```
 
-## Verify, Update & Ship
+## CLI Guide & Verify
 
 > For the complete step-by-step end-to-end CLI workflow guide, per-command trigger matrix, and exhaustive zero-omission mapping tables (covering all 172 skills, 52 agents, 87 workflows, 20 built-in MCP tools, 8 MCP channels, 151 AnimLoco decorators, 1 + 13 rules, and 7 hooks), see **[`cli/README.md`](cli/README.md)** (Chinese).
 
@@ -58,16 +57,6 @@ curl -fsSL https://raw.githubusercontent.com/AdaSeraph/agy-ue-studio/main/script
 # Health check & tests
 npm run doctor
 npm test
-
-# Hot-update (SHA-256 verified, auto backup & rollback)
-node cli/agy-ue-studio.mjs update --check
-node cli/agy-ue-studio.mjs update --channel stable
-node cli/agy-ue-studio.mjs update --rollback
-
-# Package & full-auto ship
-npm run package
-npm run ship -- --bump patch --dry-run
-npm run ship -- --bump patch
 ```
 
 ## Feedback & Issues

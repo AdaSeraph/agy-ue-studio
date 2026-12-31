@@ -5,7 +5,7 @@
 # MCP plugins in the .uproject. Running this is how a developer turns a channel on,
 # locally. It asks before every write, prints what it changed, and names every step
 # it skipped. Background: /ue5-mcp §0 (Epic's server) and §0b (ue-mcp),
-# .claude/skills/ue5-mcp/references/{epic-server-setup,ue-mcp-server}.md.
+# skills/ue5-mcp/references/{epic-server-setup,ue-mcp-server}.md.
 #
 # Usage: bash tools/mcp/setup-mcp.sh [command] [options]
 #   (no command)       interactive menu (status first)
@@ -63,7 +63,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 JSONTOOL="$HERE/lib/mcp-json.mjs"
-TEMPLATE="$ROOT/.claude/docs/templates/ue-mcp.yml"
+TEMPLATE="$ROOT/studio/docs/templates/ue-mcp.yml"
 MCPJSON="$ROOT/.mcp.json"
 UEMCP_PIN="1.4.11"
 EPIC_SECTION="[/Script/ModelContextProtocolEngine.ModelContextProtocolSettings]"
@@ -254,7 +254,7 @@ cmd_status() {
   if have_node; then say "  node:        $(node --version)$(command -v npx >/dev/null 2>&1 && printf ', npx available')"
   else say "  node:        not found (needed for the JSON edits and for ue-mcp)"; fi
 
-  if [ ! -f "$MCPJSON" ]; then say "  .mcp.json:   none — no MCP server configured for Claude Code here"
+  if [ ! -f "$MCPJSON" ]; then say "  .mcp.json:   none — no MCP server configured for AGY here"
   elif have_node; then
     local lines; lines=$(json mcp-list "$(native_path "$MCPJSON")")
     if [ -z "$lines" ]; then say "  .mcp.json:   present, no servers"
@@ -286,9 +286,9 @@ cmd_status() {
   fi
   say "  host clone:  $(host_state)"
   say "  engine:      $( m=$(resolve_minor 2>/dev/null); [ -n "$m" ] && printf 'UE 5.%s → install would set up: %s' "$m" "$(default_channels "$m" | tr ' ' ',')" || printf 'unknown (EngineAssociation not 5.x) — install needs --ue 5.N')"
-  local s stray=""; for s in $UEMCP_SKILLS; do [ -d "$ROOT/.claude/skills/$s" ] && stray="$stray $s"; done
-  [ -n "$stray" ] && say "  leftover:    ue-mcp skill copies in .claude/skills/:$stray (re-run init with --no-skills, delete the copies)"
-  grep -l 'ue-mcp hook' "$ROOT/.claude/settings.json" "$ROOT/.claude/settings.local.json" 2>/dev/null \
+  local s stray=""; for s in $UEMCP_SKILLS; do [ -d "$ROOT/skills/$s" ] && stray="$stray $s"; done
+  [ -n "$stray" ] && say "  leftover:    ue-mcp skill copies in skills/:$stray (re-run init with --no-skills, delete the copies)"
+  grep -l 'ue-mcp hook' "$ROOT/hooks.json" 2>/dev/null \
     | while read -r f; do say "  leftover:    ue-mcp feedback hook in ${f#$ROOT/} — npx ue-mcp uninstall-hooks"; done
   if command -v git >/dev/null 2>&1 && git -C "$ROOT" rev-parse >/dev/null 2>&1; then
     local g; g=$(git -C "$ROOT" status --porcelain -- .mcp.json ue-mcp.yml Plugins/UE_MCP_Bridge Plugins/VibeUE Plugins/BlueprintDumpTool Plugins/UnrealMCP '*.uproject' 2>/dev/null)
@@ -343,7 +343,7 @@ cmd_epic() {
     fi
   else skip "auto-start off — run ModelContextProtocol.StartServer in the editor console each session"; fi
 
-  step "3/3 Claude Code connection (.mcp.json at the repo root)"
+  step "3/3 AGY MCP connection (.mcp.json at the repo root)"
   if [ -n "$(mcp_entry unreal-mcp-proxy)" ]; then
     say "   unreal-mcp-proxy is configured — leaving it (never configure the proxy and a direct entry together)"
   else
@@ -353,7 +353,7 @@ cmd_epic() {
     elif [ "$(printf "%s" "$mplan" | cut -f2)" = "unchanged" ]; then say "   unreal-mcp unchanged → http://127.0.0.1:$PORT/mcp"
     elif say "   unreal-mcp $(printf "%s" "$mplan" | cut -f2) → http://127.0.0.1:$PORT/mcp"; confirm "Write the unreal-mcp entry to .mcp.json (gitignored)?"; then
       [ "$DRY" -eq 1 ] || { json mcp-set "$(native_path "$MCPJSON")" unreal-mcp "$entry" >/dev/null && changed ".mcp.json" || bad "could not write .mcp.json"; }
-    else skip "no .mcp.json entry — Claude Code will not connect"; fi
+    else skip "no .mcp.json entry — AGY will not connect"; fi
   fi
 
   if [ "$PROXY" -eq 1 ]; then
@@ -361,7 +361,7 @@ cmd_epic() {
     epic_proxy
   fi
 
-  finish "Next: start the editor (the Output Log shows the MCP server starting), run /mcp in Claude Code
+  finish "Next: start the editor (the Output Log shows the MCP server starting), reload MCP servers in AGY
       and approve unreal-mcp, then make one read-only call (list_toolsets). Contract: /ue5-mcp §0.
       Proxy later: re-run with --proxy. Port clash: re-run with --port <n>."
 }
@@ -391,7 +391,7 @@ cmd_uemcp() {
   command -v npx >/dev/null 2>&1 || die "npx not found — it ships with Node.js 20+."
   say "ue-mcp $VERSION for $(basename "$UPROJECT") (UE 5.4–5.8; bridge plugin compiles in the editor)."
   [ "$DRY" -eq 1 ] && say "(dry run — ue-mcp's own init runs with --dry-run and writes nothing)"
-  [ "$PROJDIR" != "$ROOT" ] && say "NOTE: ue-mcp writes .mcp.json next to the .uproject ($PROJDIR); Claude Code reads it from where it starts ($ROOT)."
+  [ "$PROJDIR" != "$ROOT" ] && say "NOTE: ue-mcp writes .mcp.json next to the .uproject ($PROJDIR); AGY reads workspace `.mcp.json` from its workspace root ($ROOT)."
   if editor_running; then
     say "WARNING: an Unreal Editor is running. ue-mcp asks for it to be closed during init."
     confirm "Continue anyway?" || die "stopped: close the editor and re-run"
@@ -413,7 +413,7 @@ cmd_uemcp() {
 
   step "2/3 ue-mcp init (bridge plugin, .uproject plugins, .mcp.json entry)"
   local args=(-y --min-release-age=0 "ue-mcp@$VERSION" init --yes "--project=$(native_path "$UPROJECT")"
-              --clients=claude-code --pin --no-feedback --no-hook --no-skills)
+              --clients=claude-code --pin --no-feedback --no-hook --no-skills)  # Required literal in ue-mcp@1.4.11: init-core.js CLIENT_IDS has no agy/generic id
   [ "$DRY" -eq 1 ] && args+=(--dry-run)
   say "   (cd $(native_path "$PROJDIR") && npx ${args[*]})"
   say "   It deploys Plugins/UE_MCP_Bridge/, enables UE_MCP_Bridge, PythonScriptPlugin and the"
@@ -431,11 +431,11 @@ cmd_uemcp() {
     elif [ -z "$pinned" ]; then bad "no ue-mcp entry in .mcp.json"
     else case "$pinned" in *"ue-mcp@$VERSION"*) say "   .mcp.json → $pinned" ;; *) say "   WARNING: entry not pinned to $VERSION: $pinned" ;; esac; fi
     feedback_off "$PROJDIR/ue-mcp.yml" && say "   ue-mcp.yml: feedback disabled" || bad "ue-mcp.yml does not disable 'feedback' — add it to ue-mcp.disable"
-    local s; for s in $UEMCP_SKILLS; do [ -d "$ROOT/.claude/skills/$s" ] && bad "skill copy .claude/skills/$s — delete it (merged into the studio skills)"; done
-    grep -q 'ue-mcp hook' "$ROOT/.claude/settings.json" "$ROOT/.claude/settings.local.json" 2>/dev/null && bad "feedback hook in .claude/settings*.json — run: npx ue-mcp uninstall-hooks"
+    local s; for s in $UEMCP_SKILLS; do [ -d "$ROOT/skills/$s" ] && bad "skill copy skills/$s — delete it (merged into the studio skills)"; done
+    grep -q 'ue-mcp hook' "$ROOT/hooks.json" 2>/dev/null && bad "feedback hook in hooks.json — run: npx ue-mcp uninstall-hooks"
   fi
 
-  finish "Next: open the editor once so the bridge compiles and loads, run /mcp in Claude Code and
+  finish "Next: open the editor once so the bridge compiles and loads, reload MCP servers in AGY and
       approve ue-mcp, then call project(get_status) — it must name this project. Contract: /ue5-mcp §0b."
 }
 
@@ -489,7 +489,7 @@ cmd_vibeue() {
 
   finish "Next: build the editor target (/ue-build) and restart the editor; list_toolsets then shows the
       *Service toolsets and ListSkills VibeUE's skills. Do NOT run VibeUE.GenerateAgentConfig (it writes
-      into CLAUDE.md). Network tools (deep_research, terrain_data, Fab) only on the user's request.
+      into host instruction files / AGENTS.md). Network tools (deep_research, terrain_data, Fab) only on the user's request.
       Plugins/VibeUE is a copy: commit it only if the team should carry it in the project."
 }
 
@@ -663,7 +663,7 @@ cmd_anim_dump() {
   if [ "$ready" -eq 1 ]; then enable_plugins UnrealMCP $extra
   else skip "UnrealMCP not enabled — Plugins/UnrealMCP is not in place"; fi
 
-  step "4/4 Claude Code connection (.mcp.json at the repo root): anim-dump"
+  step "4/4 AGY MCP connection (.mcp.json at the repo root): anim-dump"
   if [ "$ready" -eq 0 ]; then
     skip "no .mcp.json entry — the plugin is not in place, so the server would have nothing to talk to"
     finish "Fix the step that failed above and re-run; nothing after it was written."
@@ -675,7 +675,7 @@ cmd_anim_dump() {
   elif [ "$(printf '%s' "$mplan" | cut -f2)" = "unchanged" ]; then say "   anim-dump unchanged → uv --directory $hp run unreal_mcp_server.py"
   elif say "   anim-dump $(printf '%s' "$mplan" | cut -f2) → uv --directory $hp run unreal_mcp_server.py"; confirm "Write the anim-dump entry to .mcp.json (gitignored)?"; then
     [ "$DRY" -eq 1 ] || { json mcp-set "$(native_path "$MCPJSON")" anim-dump "$entry" >/dev/null && changed ".mcp.json" || bad "could not write .mcp.json"; }
-  else skip "no .mcp.json entry — Claude Code will not connect"; fi
+  else skip "no .mcp.json entry — AGY will not connect"; fi
 
   finish "Next: build the editor target (/ue-build) — the extension has never been compiled — restart the
       editor (the Output Log shows 'UnrealMCPBridge: Server started on 127.0.0.1:55557'), run /mcp and
@@ -723,7 +723,7 @@ cmd_install() {
   elif [ "$ok" -eq "$n" ]; then say "Result: DONE — $n channel(s)."
   else say "Result: NOT DONE — $((n - ok)) of $n channel(s) did not complete (named above)."; FAILED=$((n - ok)); fi
   say "Then: build (/ue-build), restart the editor, run /mcp and approve each server. Which to drive
-      for what: /ue5-mcp; the full set: .claude/docs/workflow-skill-map.md § MCP channels."
+      for what: /ue5-mcp; the full set: studio/docs/workflow-skill-map.md § MCP channels."
 }
 
 # ── remove ─────────────────────────────────────────────────────────────────────
@@ -752,7 +752,7 @@ cmd_remove() {
       if json mcp-remove "$(native_path "$MCPJSON")" ue-mcp --dry-run | grep -q 'removed$' && confirm "Remove ue-mcp from .mcp.json?"; then
         [ "$DRY" -eq 1 ] || { json mcp-remove "$(native_path "$MCPJSON")" ue-mcp >/dev/null && changed ".mcp.json"; }
       fi
-      if grep -q 'ue-mcp hook' "$ROOT/.claude/settings.json" "$ROOT/.claude/settings.local.json" 2>/dev/null; then
+      if grep -q 'ue-mcp hook' "$ROOT/hooks.json" 2>/dev/null; then
         if confirm "Run npx ue-mcp uninstall-hooks?"; then
           [ "$DRY" -eq 1 ] || { (cd "$ROOT" && npx -y --min-release-age=0 "ue-mcp@$VERSION" uninstall-hooks) && changed "hooks" || bad "uninstall-hooks failed"; }
         fi

@@ -3,13 +3,13 @@ name: learn-engine-api
 description: "Learn, fix and reconcile engine APIs against the installed engine source: LEARN distills a version-pinned snapshot from headers, FIX corrects code from deprecation/API errors, DOCTOR reconciles engine path and version. Triggers on verify engine API, API changed, deprecation warning. 中文触发：核实引擎 API/读引擎源码/API 变了/弃用警告。"
 ---
 
-> **AGY Skill Meta** — Arguments: `learn <engine-path> [plugin-or-class] (default) | fix [paste build warnings/errors] | doctor. Engine path is per-machine — asked, or read from a local gitignored hint.` | Portability: `pipeline` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Bash, AskUserQuestion`
+> **AGY Skill Meta** — Arguments: `learn <engine-path> [plugin-or-class] (default) | fix [paste build warnings/errors] | doctor. Engine path is per-machine — asked, or read from a local gitignored hint.` | Portability: `pipeline`
 
 When this skill is invoked:
 
 This skill confirms and maintains a post-cutoff engine API by **reading the installed engine source**,
 then caches findings into the version-pinned `docs/engine-reference/` library. It is the source-reading
-sibling of `/setup-engine` (which uses WebSearch). Prefer this skill whenever a source-built engine is
+sibling of `/setup-engine` (which uses `search_web`). Prefer this skill whenever a source-built engine is
 available — actual headers beat web docs (which often serve a *newer* version's page) and beat the
 model's pre-cutoff memory.
 
@@ -64,7 +64,7 @@ The engine path differs per machine and must never be committed.
   from `Build.version` + the commit, and point the user to `/setup-engine unreal <that version>` —
   never write the pin yourself.
 
-**Engine source is READ-ONLY.** Never Write/Edit anything under the engine path.
+**Engine source is READ-ONLY.** Never modify (`write_file`/`edit_file`) anything under the engine path.
 
 ---
 
@@ -137,7 +137,7 @@ For each diagnostic in the pasted build output:
    For renames/signature changes, read the current declaration in the header. Confirm the new include
    path from the declaring file's location.
 4. **Propose the project-code fix** grounded in what the source now says (the new name/signature/include).
-   Apply via Edit **only after asking** (collaboration protocol). Note the engine version the API
+   Apply via `edit_file` **only after asking** (collaboration protocol). Note the engine version the API
    changed in.
 5. **Update the snapshot:** flip the affected `[V]` entry in
    `docs/engine-reference/unreal/plugins/<plugin>.md` to the new signature and add a one-line
@@ -185,7 +185,7 @@ confirms engine-API calls in reviewed code against the snapshot or source:
 
 ## 9. Collaboration protocol & guardrails
 
-- Follow the project Collaboration Protocol: present findings/draft and **ask before Write/Edit** to
+- Follow the project Collaboration Protocol: present findings/draft and **ask before `write_file`/`edit_file`** to
   project files. Bundle the snapshot + PLUGINS.md row into one approval; in fix mode, confirm each set
   of code edits.
 - **Read-only engine:** never modify files under the engine path.

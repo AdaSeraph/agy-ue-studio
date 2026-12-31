@@ -3,7 +3,7 @@ name: ue-gasp-asset-migration
 description: "Migrate GASP's animation stack by Asset Registry dependency closure and prove it complete. Triggers on migrate GASP, dependency closure, missing references after migrate, SandboxCharacter_Mover_ABP, headless validation. 中文触发：迁移 GASP/搬资产/依赖闭包/迁移后引用丢失/资产红叉。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[GASP migration question]` | Portability: `pipeline` | Source model hint: `sonnet` | Version: `1.0.0` | Risk: `caution` | Source tool scope: `Read, Glob, Grep, Bash`
+> **AGY Skill Meta** — Arguments: `[GASP migration question]` | Portability: `pipeline` | Version: `1.0.0` | Risk: `caution`
 
 # GASP 资产迁移：依赖闭包与验收
 

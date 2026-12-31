@@ -3,7 +3,7 @@ name: team-ui
 description: "Orchestrate the UI team through the UX pipeline — authoring, visual design, implementation, review, polish. Uses /ux-design, /ux-review, studio templates."
 ---
 
-> **AGY Skill Meta** — Arguments: `[UI feature description] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, TaskCreate, TaskGet, TaskList, TaskUpdate, Bash(bash "*/.claude/skills/team-ui/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[UI feature description] [--review full | lean | solo]` | Portability: `studio`
 
 # Team UI
 
@@ -24,7 +24,7 @@ in `autonomous` mode it runs end to end, recording each phase outcome via
 
 ## Phase 0: Resolve Config
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,team.size`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,team.size` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,team.size`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.
@@ -89,11 +89,11 @@ enforced.**
 ## How to Delegate
 
 Use the `invoke_subagent` tool to spawn each team member as a subagent:
-- `subagent_type: ux-designer` — User flows, wireframes, accessibility, input handling
-- `subagent_type: ui-programmer` — UI framework, screens, widgets, data binding
-- `subagent_type: art-director` — Visual style, layout polish, art bible consistency
-- `subagent_type: [UI engine specialist]` — Engine-specific UI pattern validation (`ue-umg-specialist`, briefed with `/ue-lyra-ui` when the project uses CommonUI)
-- `subagent_type: accessibility-specialist` — Accessibility compliance audit
+- `ux-designer` — User flows, wireframes, accessibility, input handling
+- `ui-programmer` — UI framework, screens, widgets, data binding
+- `art-director` — Visual style, layout polish, art bible consistency
+- `[UI engine specialist]` — Engine-specific UI pattern validation (`ue-umg-specialist`, briefed with `/ue-lyra-ui` when the project uses CommonUI)
+- `accessibility-specialist` — Accessibility compliance audit
 
 **Brief each agent — do not dump context.** Read the shared inputs **once** and pass a distilled brief inline: the lines each agent actually needs, never a file path for a document you have already read (an agent handed a path re-reads the whole file). Pass a path only for a document you have not read and only that agent needs.
 
@@ -113,7 +113,7 @@ uses. One file per agent, so the parallel Phase 4 reviews never share one:
 The UX spec itself (Phase 1b) and any pattern-library update are under `design/`,
 outside the bounded exception: `/ux-design` or the agent asks before writing them.
 
-> **Why this does not violate the Collaboration Protocol.** `rules/AGENTS.md` requires an agent to ask "May I write this to [filepath]?" before Write/Edit. A subagent spawned here writes **without** asking, and that is a deliberate, bounded exception rather than an oversight — the same call already made for `consistency-check` appending to `active.md`. The exception holds only when all three are true: (1) the path is one **you** named in the prompt, so the user approved the destination when they approved the phase; (2) it is a new artifact under `production/`, `docs/` or `tests/`, never an edit to existing source or config; (3) the phase that produced it is itself gated by an `ask_question` before the pipeline advances. Outside those three, the agent must ask. **Do not "fix" this by asking per subagent** — a prompt per agent per phase makes an orchestrator unusable, which is why the exception exists.
+> **Why this does not violate the Collaboration Protocol.** `rules/AGENTS.md` requires an agent to ask "May I write this to [filepath]?" before `write_file`/`edit_file`. A subagent spawned here writes **without** asking, and that is a deliberate, bounded exception rather than an oversight — the same call already made for `consistency-check` appending to `active.md`. The exception holds only when all three are true: (1) the path is one **you** named in the prompt, so the user approved the destination when they approved the phase; (2) it is a new artifact under `production/`, `docs/` or `tests/`, never an edit to existing source or config; (3) the phase that produced it is itself gated by an `ask_question` before the pipeline advances. Outside those three, the agent must ask. **Do not "fix" this by asking per subagent** — a prompt per agent per phase makes an orchestrator unusable, which is why the exception exists.
 
 Launch independent agents in parallel where the pipeline allows it (e.g., Phase 4 review agents can run simultaneously).
 
@@ -122,8 +122,8 @@ Launch independent agents in parallel where the pipeline allows it (e.g., Phase 
 ### Phase 1a: Context Gathering
 
 Before designing anything, read and synthesize. Read each GDD by section: find the
-headings you need with the Grep tool (pattern `^#`, content mode) and Read those
-ranges with offset and limit.
+headings you need with `rg` / `grep_search` (pattern `^#`) and read those
+ranges with `view_file` (`StartLine`/`EndLine`).
 - `design/gdd/game-concept.md` — platform targets and intended audience (or
   `design/game-brief.md`, the one-page brief that replaces it at `rigor: minimal` —
   its "Who it's for" line gives the audience; it names no platform)

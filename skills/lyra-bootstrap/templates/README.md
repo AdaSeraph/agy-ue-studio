@@ -1,4 +1,4 @@
-# CCGS minimal Lyra template
+# AGY UE Studio minimal Lyra template
 
 The Lyra architecture as code this studio ships itself, so a project can be put on Lyra with
 nothing downloaded: no Launcher sample, no Fab content, no engine source checkout.

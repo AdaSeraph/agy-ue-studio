@@ -61,8 +61,7 @@ If no engine is configured, stop and prompt:
 ### 0b. Design Context + Technical Requirements Extraction
 
 Load the approved design documents and extract technical requirements from each.
-Read each one by section: find the headings you need with the Grep tool (pattern
-`^#`, content mode) and Read those ranges with offset and limit.
+Read each one by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 
 1. `design/gdd/game-concept.md` — game pillars, genre, core loop
 2. `design/gdd/systems-index.md` — all systems, dependencies, priority tiers
@@ -94,7 +93,7 @@ everything downstream rather than re-checked.
    sections that carry them, **not from whole files**. Establish the denominator
    first (glob `design/gdd/*.md`, count **N**), then:
    ```
-   Grep pattern="^## (Detailed Rules|Detailed Design|Formulas|Dependencies|Tuning Knobs|Acceptance Criteria)" glob="design/gdd/*.md" output_mode="content" -A 40
+   rg -A 40 -g 'design/gdd/*.md' '^## (Detailed Rules|Detailed Design|Formulas|Dependencies|Tuning Knobs|Acceptance Criteria)'
    ```
    Overview and Player Fantasy are narrative and imply no architecture; the
    scanned set is where rules, numbers, and cross-system contracts live. Accept
@@ -158,16 +157,16 @@ left without an architectural decision to support it by the end of this session.
 To learn **what has already been decided and in which domain**, scan the ADR
 headers — do not full-read every ADR to produce a list of numbers and domains:
 ```
-Grep pattern="^## (Status|Summary)" glob="docs/architecture/adr-*.md" output_mode="content" -A 4
-Grep pattern="\*\*Domain\*\*" glob="docs/architecture/adr-*.md" output_mode="content"
+rg -A 4 -g 'docs/architecture/adr-*.md' '^## (Status|Summary)'
+rg -g 'docs/architecture/adr-*.md' '\*\*Domain\*\*'
 ```
 `## Summary` (a 2-sentence what-and-why) plus `## Status` and the Engine
 Compatibility `Domain` field are exactly "what was decided and its domain". List
 the ADRs found, their status, and their domains from the scan. Full-read a
 specific ADR only when a new decision this session would collide with it and you
 need its reasoning — not to build the inventory. Read it by section: find the
-headings with the Grep tool (pattern `^#`, content mode) and Read those
-ranges with offset and limit.
+headings with `rg` / `grep_search` (pattern `^#`) and read those
+ranges with `view_file` (`StartLine`/`EndLine`).
 
 ### 0d. Generate Knowledge Gap Inventory
 

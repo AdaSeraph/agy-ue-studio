@@ -3,7 +3,7 @@ name: ue-engine-shader-modification
 description: "Modify UE's own deferred shading source (engine fork). Triggers on ShadingModels.ush, BRDF.ush, custom shading model, GBuffer CustomData, custom material output pins, toon/NPR in the deferred renderer, Lumen/VSM compatibility. 中文触发：修改引擎源码/自定义着色模型/延迟渲染/引擎魔改。Needs an ADR."
 ---
 
-> **AGY Skill Meta** — Arguments: `[shading model or engine shader question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[shading model or engine shader question]` | Portability: `universal`
 
 # Modifying Unreal Engine's own shading source
 

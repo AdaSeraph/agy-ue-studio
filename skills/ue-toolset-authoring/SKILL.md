@@ -3,7 +3,7 @@ name: ue-toolset-authoring
 description: "Turn UE's MCP into an asset-authoring channel: toolset plugins, AICallable UFUNCTIONs, Python tool_call tools, Epic's toolset conventions and tests. Triggers on MCP cannot create assets, add MCP tools, AICallable, ToolsetDefinition, ToolCallTestCase. 中文触发：MCP 建不了资产/怎么加 MCP 工具/自定义 toolset/toolset 规范。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[MCP toolset question]` | Portability: `pipeline` | Source model hint: `sonnet` | Version: `1.2.0` | Risk: `caution` | Source tool scope: `Read, Glob, Grep, Bash`
+> **AGY Skill Meta** — Arguments: `[MCP toolset question]` | Portability: `pipeline` | Version: `1.2.0` | Risk: `caution`
 
 # 让 MCP 具备施工能力
 

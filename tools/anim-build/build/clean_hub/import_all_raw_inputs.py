@@ -38,7 +38,7 @@ FORBIDDEN_RAW_CLASSES = {
     "AnimMontage", "IKRigDefinition", "IKRetargeter",
 }
 
-results = {"human_als": {}, "human_uefn": {}, "human_overlays": {}, "dog": {}, "fish": {}}
+results = {"human_als": {}, "human_uefn": {}, "human_overlays": {}, "human_ragdoll": {}, "dog": {}, "fish": {}}
 
 
 def assert_clean_dest(dest_path: str):
@@ -289,6 +289,32 @@ if (not P.get("skip_uefn")) and os.path.isfile(uefn_man_file):
             dest_p = (f"/Game/RawInputs/Human/UEFN_Overlays/{a['folder']}/{a['name']}" if a["folder"] else f"/Game/RawInputs/Human/UEFN_Overlays/{a['name']}")
             set_anim_rm_by_kinematics(dest_p, False)
         results["human_overlays"] = {"skeleton": uefn_skel, "anims": ov_imp}
+
+# --- 2b. Human / UEFN GetUp & Flail (pure GASPALS Ragdoll AnimSequences onto SKM_UEFN_Mannequin skeleton)
+rag_man_file = os.path.join(STAGING, "gaspals_ragdoll", "export_manifest.json")
+if (not P.get("skip_ragdoll")) and os.path.isfile(rag_man_file) and uefn_skel:
+    rag_m = json.load(open(rag_man_file, encoding="utf-8"))
+    only_missing_rag = bool(P.get("only_missing_ragdoll", P.get("only_missing_uefn", False)))
+    rag_targets = [
+        a for a in rag_m["anims"]
+        if (not only_missing_rag) or (not EA.does_asset_exist(f"/Game/RawInputs/Human/UEFN/{a['subfolder']}/{a['name']}"))
+    ]
+    rag_items = [
+        {
+            "fbx_path": a["fbx"],
+            "dest_path": f"/Game/RawInputs/Human/UEFN/{a['subfolder']}",
+            "dest_name": a["name"],
+            "kind": "anim",
+            "skeleton_path": uefn_skel,
+        }
+        for a in rag_targets
+    ]
+    rag_imp = batch_import(rag_items, chunk_size=20)
+    for a in rag_targets:
+        dest_p = f"/Game/RawInputs/Human/UEFN/{a['subfolder']}/{a['name']}"
+        rm = True if a["subfolder"] == "GetUp" else bool(a.get("root_motion", False))
+        set_anim_rm_by_kinematics(dest_p, rm)
+    results["human_ragdoll"] = {"skeleton": uefn_skel, "imported_count": len(rag_targets), "anims": rag_imp}
 
 # --- 3. Human / ALS (with IK-Retargeted Slide onto SKM_AnimMan!)
 als_man_file = os.path.join(STAGING, "als", "export_manifest.json")

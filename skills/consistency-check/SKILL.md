@@ -3,9 +3,9 @@ name: consistency-check
 description: "Scan GDDs against the entity registry for cross-document conflicts. Grep-first approach targets conflicting sections, different stats."
 ---
 
-> **AGY Skill Meta** — Arguments: `[full | since-last-review | entity:<name> | item:<name>]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/consistency-check/../../hooks/yaml-helper.sh" resolve_config *), Bash(git log *), Bash(bash .claude/scripts/registry.sh validate*)`
+> **AGY Skill Meta** — Arguments: `[full | since-last-review | entity:<name> | item:<name>]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,system_overrides`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,system_overrides` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,system_overrides`).
 
 
 
@@ -85,8 +85,8 @@ nothing, and that is not a PASS.
 
 ## Phase 2: Locate In-Scope GDDs
 
-```
-Glob pattern="design/gdd/*.md"
+```bash
+rg --files --max-depth 1 -g "*.md" design/gdd  # (or find_by_name in AGY)
 ```
 
 Exclude the docs that live in `design/gdd/` but are not system GDDs:
@@ -136,7 +136,7 @@ list each one that states a value (name, GDD, section) on the report's
 For each entity in entity_map:
 
 ```
-Grep pattern="[entity_name]" glob="design/gdd/*.md" output_mode="content" -C 3
+rg -C 3 -g 'design/gdd/*.md' '[entity_name]'
 ```
 
 For each GDD hit, extract the values mentioned near the entity name:
@@ -190,10 +190,9 @@ conflicting GDD to get precise context:
 ```
 Read path="design/gdd/[conflicting_gdd].md"
 ```
-(Or use Grep with wider context if the file is large)
+(Or use `rg` with wider context if the file is large)
 
-Read it by section: find the conflicting section's heading with the Grep tool
-(pattern `^#`, content mode) and Read that range with offset and limit.
+Read it by section: find the conflicting section's heading with `rg` / `grep_search` (pattern `^#`) and read that range with `view_file` (`StartLine`/`EndLine`).
 
 Confirm the conflict with full context. Determine:
 1. **Which GDD is correct?** Check the `source:` field in the registry — the
@@ -275,7 +274,7 @@ Verdict: PASS | CONFLICTS FOUND | NOT ASSESSED
 **Re-read before you write.** Phase 1 read the registry before the scans, and
 another skill or session may have changed it since. Before each Edit, read the
 current `design/registry/entities.yaml`, find the entry in its section, and
-anchor the Edit on the entry's current text, never on what Phase 1 saw. Append
+anchor `edit_file` on the entry's current text, never on what Phase 1 saw. Append
 a new entry after the last existing entry of its section.
 
 If stale registry entries were found, ask:

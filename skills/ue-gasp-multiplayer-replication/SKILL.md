@@ -3,7 +3,7 @@ name: ue-gasp-multiplayer-replication
 description: "Make GASP / Motion Matching work in multiplayer. Triggers on replicated motion matching, simulated proxy animation wrong, traversal not replicating, rubber-banding, aim offset wrong on clients, montage stuck on proxies. 中文触发：GASP 联机/动画不同步/客户端抖动/翻越不同步。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[GASP networking question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[GASP networking question]` | Portability: `universal` | Version: `1.1.0`
 
 # GASP Multiplayer Replication
 

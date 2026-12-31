@@ -9,7 +9,7 @@ After completing the review and writing approved files, present:
 
 1. **Immediate actions**: List the top 3 ADRs to create (highest-impact gaps first,
    Foundation layer before Feature layer)
-2. **Pre-gate checklist**: Check whether these exist via Glob and mark each ✅ or ❌:
+2. **Pre-gate checklist**: Check whether these exist via `find_by_name` and mark each ✅ or ❌:
    - the test module — `Source/*Tests/Private/Unit/` and `Source/*Tests/Private/Integration/` — if ❌: run `/test-setup`
    - `.github/workflows/tests.yml` — if ❌: run `/test-setup`
    - `design/accessibility-requirements.md` — if ❌: run `/ux-design`

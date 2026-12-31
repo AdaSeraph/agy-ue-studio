@@ -10,6 +10,58 @@ This folder holds the tooling for its stages.
 | D build | `build/` | procedural branch (Locomotor + PBIK); motion-matching branch (PoseSearch + Chooser + MM ABP + L4); ALS-GASP upper-body overlay (v1): built and PIE-accepted on GASP assets; ALS branch (state machine + cycle blending, `build_als.py`): built from ALS's pack and PIE-accepted against ALS-Community's character |
 | E accept (PIE) | `build/pie_test.py` | drives the pawn, judges the gait from recorded bone positions, keeps a screenshot |
 
+## Unified `animloco_cli.py` Entrypoints (Port `8017`, Engine-Native `--force` Clean-Hub Rebuilds & `P0-1..P0-31` Gates)
+
+Always use `D:\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe` (or `py -X utf8`) on Windows and isolate `AnimLoco` editors to `--port 8011..8029` (default `8017`; never `8000`):
+
+```bash
+# 1. Stage pure clean-room RawInputs (0 BPs / 0 ABPs / 0 PoseSearch / 0 Choosers / 0 BlendSpaces)
+python tools/anim-build/animloco_cli.py export-raw --source uefn --port 8011
+python tools/anim-build/animloco_cli.py export-raw --source als --port 8012
+python tools/anim-build/animloco_cli.py export-raw --source gaspals-overlays --port 8013
+python tools/anim-build/animloco_cli.py export-raw --source gaspals-ragdoll --port 8013
+python tools/anim-build/animloco_cli.py import-raw --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --port 8017
+
+# 2. One-click clean-room build across Human/Dog/Fish x GASP/ALS/ALS-GASP + L_CleanDistillHub + WBP_CleanDistillHub (--force)
+python tools/anim-build/animloco_cli.py build-clean-hub --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --port 8017 --target all --arch all --force
+
+# Or single recipe / extension targets with --force & --params:
+python tools/anim-build/animloco_cli.py reconstruct --arch gasp --project <UPROJECT> --recipe <RECIPE.json> --pairing <PAIRING.json> --target-root /Game/_AnimBuild/Human_GASP --script <BUILDER.py> --force --port 8017
+python tools/anim-build/animloco_cli.py extend --arch als --project <UPROJECT> --target-root /Game/_AnimBuild/Human_ALS --spec tools/anim-build/recipes/extensions/als-slide.ext.json --script <EXT_BUILDER.py> --force --port 8017
+
+# 3. Execute live >=30Hz PIE Matrix (S01-S12 + S03d Mouse Sway + 4-view visual sheets), Gate 2/3/4 Audit, and Final P0-1..P0-31 Report
+python tools/anim-build/animloco_cli.py verify --run --mode clean-matrix --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --port 8017
+python tools/anim-build/animloco_cli.py audit-clean-hub --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --port 8017 --require-cold-boot
+python tools/anim-build/animloco_cli.py report-final --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --doctor-rc 0
+# Or run all verification gates end-to-end:
+python tools/anim-build/animloco_cli.py verify --run --mode full-gate --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --port 8017
+```
+
+### Snapshot v4 Focused Remediation Workflow (`P0-28..31`, `S03d`, & Grounded Slide-Cancel Override)
+
+- **`P0-28` (`Gate P0-G28`, `Human_GASP` mouse sway & VSM/bounds)**: Fixes `FootPlacement.PlantSettings.MaxExtensionRatio = 0.98`, removes the false `ActorYaw` teleport trigger (`gt_dy_tele`), re-enables `Enable_OrientationWarping` / `Enable_TurnInPlaceSteering` curve baking + dynamic `OrientationWarping.Alpha`/`WarpingSpace`, drives `DesiredFacing` from rate-limited `GetTransformTrajectorySampleAtTime(Trajectory, 0.50, false).Facing`, binds `CurrentAnimAsset`/`CurrentAnimAssetTime`/`AnimatedTargetTime = 0.5` on both `BlendStack` `Steering` nodes, restricts `bMMForceInterrupt` strictly to ground mode/state/gait transitions, restores `0.03s` override blend + `FastFeet+Root_Weight`, and verifies skeletal mesh bounds scale.
+- **`P0-29` (`Gate P0-G29`, `Human_ALS` smooth `Slide -> Stand` + Zero-Regression `ALS` Guard)**: Replaces the 1-frame `40.5 cm` `CapsuleHalfHeight`/`Mesh.Z` snap in `als_native/stage4_extend_slide.py::StopSlide` with smooth `~0.20s` capsule/mesh/slope interpolation in `TickSlide` + `~0.26–0.28s` `Slide -> Moving/Idle` blend while keeping all existing `ALS` locomotion, TurnInPlace, traversal, overlays/IK, and ragdoll/getup untouched.
+- **`P0-30` (`Gate P0-G30` / updated `Gate P0-G15`, Overrides `P0-15`)**: Pressing `SpaceBar` while `bIsSliding == true` on **`Human_GASP`**, **`Human_ALS`**, and **`Human_ALS-GASP`** cancels Slide cleanly into grounded **`Stand/Move`** (or `Crouch` if ceiling-blocked) **without** calling `Jump()`, entering `InAir`, or playing jump animations (`air == False`, `slide_canceled == True`, `jump_frames == 0`).
+- **`P0-31` (`Gate P0-G31`, `S03d_Mouse_Sway_Small_And_Large`)**: Applies all `P0-28` fixes to both `gasp_native` and `als_gasp_native`, and evaluates Walk & Run with small (`±15°–35°`) and large (`±90°–180°`) mouse sway vs Round A (`8011`/`8013`) alongside 4-view visual PNG review.
+- **R4 `MotionMatching` `BoundGraph` `IsNodeRootSet()` & Subgraph Shadowing Rules**:
+  - **Subgraph Shadowing**: Before building `bs_graph` inside `AnimGraphNode_MotionMatching_*`, rename stale `AnimGraphNode_MotionMatching_*.AnimationBlendStackGraph_0` subgraphs and delete non-default nodes so UE does not bind a shadowed empty subgraph.
+  - **Mandatory `disconnect_pin` (`IsNodeRootSet()`)**: You **MUST** call `disconnect_pin` on `BlendStackResult.Result` and `BlendStackInput.Pose` before wiring `OrientationWarping -> ResetRoot -> Steering -> ComponentToLocal -> Result`; otherwise `UAnimGraphNode_BlendStackResult::IsNodeRootSet()` returns `false` and UE silently discards the entire `BoundGraph` at compile time, locking `WorldRootYaw == 0.0°`.
+  - **Wildcard & Array Pin Resolution**: Use `FUNC KismetArrayLibrary::Array_Contains` (`K2Node_CallArrayFunction`) + `Cast To AnimSequenceBase` + `connect_nodes` (`TryCreateConnection` with `NodeGuid`s) so wildcard pins resolve cleanly without K2 compile warnings.
+- **R4 Recipe/Builder/Verifier Parameterization**:
+  - `PoseSearch` biases: `Stand_Walk_Loops`, `Stand_Run_Loops`, `Stand_Sprint_Loops`, `Crouch_Walk_Loops` `continuing_pose_cost_bias = -0.12`; `Slide_Exit_*` `-0.50`.
+  - `BlendStack` warping/steering: `OrientationWarping.TargetTime = 0.8`; `Steering_Moving` (`ProceduralTargetTime = 0.2`, `AnimatedTargetTime = 2.0`, `DisableSteeringBelowSpeed = 10.0`, `BlendOption = Linear`).
+  - `ALS` Slide exit recovery: `InterpSpeed = 10.5` (`~0.18–0.22s` `CapsuleHalfHeight` / `Mesh.Z` / `SlideSlopeAlpha` interpolation).
+  - Verifier shader pre-warm: `class_prewarm_overlays` (`12` steps before `S02_`) to pre-compile prop shaders before `S11`.
+
+```bash
+# Focused Snapshot v4 human rebuild + verification (--only / --mode snapshot-v4):
+python tools/anim-build/animloco_cli.py build-clean-hub --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --port 8017 --target human --arch all --force
+python tools/anim-build/animloco_cli.py verify --run --mode snapshot-v4 --only Human_GASP,Human_ALS,Human_ALS-GASP --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --port 8017
+python tools/anim-build/animloco_cli.py report-final --mode snapshot-v4 --project D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject --doctor-rc 0
+```
+
+Use `--dry-run` on any of the above commands to inspect the exact resolved `PARAMS`, `--may-write` scope, and script invocation order offline without launching Unreal Editor.
+
 ## build/ — procedural branch (no locomotion clips, any number of legs)
 
 ```bash

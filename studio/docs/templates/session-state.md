@@ -6,7 +6,7 @@
   This file has TWO regions and they are not interchangeable:
 
     1. The CHECKPOINT region below (STATUS + CHECKPOINT blocks) is the part
-       machines read. session-start.sh shows it verbatim in the context, so it is
+       machines read. hooks/agy-hook-router.mjs (session-start) shows it verbatim in the context, so it is
        BOUNDED BY CONSTRUCTION: keep it under ~25 lines. It is OVERWRITTEN on
        every update, never appended to.
 
@@ -58,17 +58,17 @@ or agent picking this up cold.]
     Drives the status-line breadcrumb (`Combat System > Melee > Hitboxes`), and
     only at Production / Polish / Release stage. All three fields are optional —
     leave a field blank when it does not apply, and blank all three when there is
-    no active focus. Do not delete the markers themselves — `statusline.sh`
+    no active focus. Do not delete the markers themselves — session-start context preview
     expects them to exist.
 
   CHECKPOINT block
-    The recovery payload. `session-start.sh` shows it when a previous session
+    The recovery payload. `hooks/agy-hook-router.mjs` (`session-start`) shows it when a previous session
     left state, and again after a compaction (SessionStart runs then too).
     It reads THIS region and nothing else, which is what keeps the cost fixed
     no matter how long the narrative gets.
 
     Keep `Branch` current. This file is not committed, so it stays put when you
-    switch branches; session-start.sh compares `Branch` with the branch you are
+    switch branches; hooks/agy-hook-router.mjs (session-start) compares `Branch` with the branch you are
     on and adds one line when they differ.
 
     Write it so a cold reader can resume without reading anything else. "Current

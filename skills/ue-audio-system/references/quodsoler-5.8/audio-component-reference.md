@@ -2,7 +2,7 @@
 
 # UAudioComponent Routing and Delegates
 
-Code for the per-instance routing calls and the delegate bindings summarised in [UAudioComponent Control](../SKILL.md#uaudiocomponent-control). Everything here is declared in `Components/AudioComponent.h`.
+Code for the per-instance routing calls and the delegate bindings summarised in [UAudioComponent Playback Control](../../SKILL.md#playback-control). Everything here is declared in `Components/AudioComponent.h`.
 
 ## Per-instance routing and filtering
 

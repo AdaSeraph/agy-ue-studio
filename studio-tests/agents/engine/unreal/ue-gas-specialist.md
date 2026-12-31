@@ -10,8 +10,8 @@
 ## Static Assertions (Structural)
 
 - [ ] `description:` field is present and domain-specific (references GAS, abilities, GameplayEffects, AttributeSets)
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash — no `Agent` tool
-- [ ] Model tier is `sonnet` — frontmatter `model:` reads exactly `sonnet` (tiers: `.claude/docs/model-tiers.md`)
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` — no `invoke_subagent`
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
 - [ ] Agent definition does not claim authority over UI implementation or low-level net serialization
 
 ---

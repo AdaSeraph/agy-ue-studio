@@ -19,11 +19,13 @@ ok()  { PASS=$((PASS + 1)); printf 'ok    %s\n' "$1"; }
 no()  { FAIL=$((FAIL + 1)); printf 'FAIL  %s\n' "$1"; }
 check() { if eval "$2"; then ok "$1"; else no "$1"; fi; }
 
-mkdir -p "$T/.claude/docs/templates" "$T/tools"
+mkdir -p "$T/studio/docs/templates" "$T/tools/anim-build"
 cp -r "$SRC/tools/mcp" "$T/tools/"
-mkdir -p "$T/tools/unreal-plugins" && cp -r "$SRC/tools/unreal-plugins/VibeUE" "$SRC/tools/unreal-plugins/BlueprintDumpTool" "$T/tools/unreal-plugins/"
+mkdir -p "$T/tools/unreal-plugins" && cp -r "$SRC/tools/unreal-plugins/VibeUE" "$SRC/tools/unreal-plugins/BlueprintDumpTool" "$SRC/tools/unreal-plugins/AnimLoco" "$T/tools/unreal-plugins/"
+find "$T/tools/unreal-plugins/AnimLoco" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
+cp "$SRC/tools/anim-build/sync_animloco_plugin.py" "$T/tools/anim-build/"
 cp -r "$SRC/tools/anim-dump" "$T/tools/"
-cp "$SRC/.claude/docs/templates/ue-mcp.yml" "$T/.claude/docs/templates/"
+cp "$SRC/studio/docs/templates/ue-mcp.yml" "$T/studio/docs/templates/"
 printf '{\r\n\t"FileVersion": 3,\r\n\t"EngineAssociation": "5.8",\r\n\t"Plugins": [\r\n\t\t{\r\n\t\t\t"Name": "ModelContextProtocol",\r\n\t\t\t"Enabled": false\r\n\t\t}\r\n\t]\r\n}\r\n' > "$T/Game.uproject"
 cp "$T/Game.uproject" "$T/orig.uproject.bak"
 RUN="bash $T/tools/mcp/setup-mcp.sh"
@@ -96,19 +98,19 @@ printf '{\r\n\t"FileVersion": 3,\r\n\t"EngineAssociation": "5.8",\r\n\t"Plugins"
 cp Game.uproject fresh.bak
 
 $RUN install --dry-run </dev/null > out.txt 2>&1; rc=$?
-check "install dry run on 5.8 plans epic → vibeue → blueprint-dump" '[ "$rc" -eq 0 ] && grep -q "in this order: epic → vibeue → blueprint-dump$" out.txt'
+check "install dry run on 5.8 plans epic → vibeue → blueprint-dump → animloco" '[ "$rc" -eq 0 ] && grep -q "in this order: epic → vibeue → blueprint-dump → animloco$" out.txt'
 check "install dry run writes nothing" 'cmp -s Game.uproject fresh.bak && [ ! -e .mcp.json ] && [ ! -e Plugins ]'
 check "install dry run carries epic forward to vibeue" 'grep -q "the epic step earlier in this dry run would enable it" out.txt'
 
 $RUN install </dev/null > out.txt 2>&1; rc=$?
 check "install without a terminal or --yes stops before any channel" '[ "$rc" -eq 1 ] && grep -q "stopped: nothing installed" out.txt && cmp -s Game.uproject fresh.bak'
 
-$RUN install --yes </dev/null > out.txt 2>&1; rc=$?
-check "install --yes on 5.8 reports DONE for 3 channels" '[ "$rc" -eq 0 ] && grep -q "^Result: DONE — 3 channel(s)." out.txt'
-check "install copied both plugins verbatim" 'diff -rq tools/unreal-plugins/VibeUE Plugins/VibeUE >/dev/null && diff -rq tools/unreal-plugins/BlueprintDumpTool Plugins/BlueprintDumpTool >/dev/null'
-check "install enabled MCP, VibeUE and BlueprintDumpTool, CRLF kept" 'node -e "const p=JSON.parse(require(\"fs\").readFileSync(\"Game.uproject\",\"utf8\")).Plugins;const on=n=>p.some(x=>x.Name===n&&x.Enabled===true);process.exit([\"ModelContextProtocol\",\"AllToolsets\",\"VibeUE\",\"BlueprintDumpTool\"].every(on)?0:1)" && [ "$(tr -cd "\r" < Game.uproject | wc -c)" -eq "$(wc -l < Game.uproject)" ]'
+$RUN install --yes --copy </dev/null > out.txt 2>&1; rc=$?
+check "install --yes --copy on 5.8 reports DONE for 4 channels" '[ "$rc" -eq 0 ] && grep -q "^Result: DONE — 4 channel(s)." out.txt'
+check "install copied all three plugins verbatim" 'diff -rq tools/unreal-plugins/VibeUE Plugins/VibeUE >/dev/null && diff -rq tools/unreal-plugins/BlueprintDumpTool Plugins/BlueprintDumpTool >/dev/null && diff -rq -x __pycache__ -x Intermediate tools/unreal-plugins/AnimLoco Plugins/AnimLoco >/dev/null'
+check "install enabled MCP, VibeUE, BlueprintDumpTool and AnimLoco, CRLF kept" 'node -e "const p=JSON.parse(require(\"fs\").readFileSync(\"Game.uproject\",\"utf8\")).Plugins;const on=n=>p.some(x=>x.Name===n&&x.Enabled===true);process.exit([\"ModelContextProtocol\",\"AllToolsets\",\"VibeUE\",\"BlueprintDumpTool\",\"AnimLoco\"].every(on)?0:1)" && [ "$(tr -cd "\r" < Game.uproject | wc -c)" -eq "$(wc -l < Game.uproject)" ]'
 cp Game.uproject inst.bak
-$RUN install --yes </dev/null > out.txt 2>&1
+$RUN install --yes --copy </dev/null > out.txt 2>&1
 check "a second install changes nothing" 'cmp -s Game.uproject inst.bak && ! grep -q "^Changed:" out.txt'
 
 $RUN install --yes --channels epic,nope </dev/null > out.txt 2>&1; rc=$?

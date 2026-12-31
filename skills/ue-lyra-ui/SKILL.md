@@ -3,7 +3,7 @@ name: ue-lyra-ui
 description: "Lyra architecture (★ layer 1, every project) for game UI: CommonUI and Lyra's layered UI. Triggers on CommonActivatableWidget, PrimaryGameLayout, UI layers, UIExtension, HUD layout, indicators, loading screen, gamepad focus, settings screens. 中文触发：界面/菜单/HUD/指示器/设置界面/手柄焦点。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[widget, layer or HUD question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[widget, layer or HUD question]` | Portability: `universal`
 
 # Lyra UI Framework (CommonUI + Layers + UIExtension)
 

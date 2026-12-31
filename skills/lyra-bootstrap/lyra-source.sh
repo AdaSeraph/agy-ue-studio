@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # lyra-source.sh — find the Lyra reference source on this machine, and map template files to it.
 #
-# Emits observations, never verdicts (CLAUDE.md § Context Management). /lyra-bootstrap and
-# unreal-specialist decide what they mean; .claude/docs/lyra-source-resolution.md is the contract.
+# Emits observations, never verdicts (AGENTS.md § Context Management). /lyra-bootstrap and
+# unreal-specialist decide what they mean; studio/docs/lyra-source-resolution.md is the contract.
 #
 # Usage:
 #   lyra-source.sh [resolve] [--lyra <dir>] [--pin <Major.Minor>]
@@ -25,7 +25,7 @@
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO="$(cd "$HERE/../../.." && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
 MANIFEST="$HERE/templates/manifest.yaml"
 REF="$REPO/docs/engine-reference/unreal"
 

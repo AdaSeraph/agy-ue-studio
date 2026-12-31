@@ -969,6 +969,16 @@
     "mcpChannels": []
   },
   {
+    "command": "agy-studio-cli",
+    "group": "Engine & Framework Tooling",
+    "tier": "universal",
+    "owner": "tools-programmer",
+    "agents": [],
+    "mcpChannels": [
+      "animloco"
+    ]
+  },
+  {
     "command": "als-reconstruct",
     "group": "Engine & Framework Tooling",
     "tier": "pipeline",
@@ -976,6 +986,16 @@
     "agents": [],
     "mcpChannels": [
       "als-agent-bridge"
+    ]
+  },
+  {
+    "command": "blueprint-reader",
+    "group": "Engine & Framework Tooling",
+    "tier": "universal",
+    "owner": "ue-blueprint-specialist",
+    "agents": [],
+    "mcpChannels": [
+      "blueprint-reader"
     ]
   },
   {
@@ -1027,7 +1047,16 @@
     ],
     "mcpChannels": [
       "ue-mcp",
-      "anim-dump"
+      "anim-dump",
+      "blueprint-reader"
     ]
+  },
+  {
+    "command": "studio-hot-update",
+    "group": "Engine & Framework Tooling",
+    "tier": "universal",
+    "owner": "tools-programmer",
+    "agents": [],
+    "mcpChannels": []
   }
 ]

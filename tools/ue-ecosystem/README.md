@@ -21,8 +21,8 @@ lines) are not regenerated. Full record:
 
 | Writes | From |
 |---|---|
-| `.claude/skills/<owner>/references/quodsoler-5.8[-<domain>]/` | `quodsoler/unreal-engine-skills` 2.0.0 |
-| `.claude/skills/<owner>/references/unrealxu-<domain>/`, `tools/unrealxu/` | `UnrealXu/UnrealEngine5-Skills` |
+| `skills/<owner>/references/quodsoler-5.8[-<domain>]/` | `quodsoler/unreal-engine-skills` 2.0.0 |
+| `skills/<owner>/references/unrealxu-<domain>/`, `tools/unrealxu/` | `UnrealXu/UnrealEngine5-Skills` |
 | `tools/unreal-plugins/VibeUE/` | `kevinpbuckley/VibeUE` |
 | `tools/blueprint-reader/` (keeps `node_modules/`) | `ibrews/ue5-mcp` `skills/blueprint-reader` |
 | `/ue5-mcp` `references/unrealhub/`, `/ue-testing-debugging` `references/unrealhub-benchmark/` | `blackplume233/UnrealMCPHub` `skills/` |

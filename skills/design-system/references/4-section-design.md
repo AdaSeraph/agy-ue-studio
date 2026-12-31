@@ -73,13 +73,13 @@ Context  ->  Questions  ->  Options  ->  Decision  ->  Draft  ->  Approval  ->  
    `log_decision` with `Decision point: Approve [Section Name] section`,
    `Chosen: [A] Approve`, `Category: minor`.
 
-7. **Write**: Use the Edit tool to replace the placeholder with the approved content.
-   **CRITICAL**: Always include the section heading in the `old_string` to ensure
+7. **Write**: Use `edit_file` / `replace_file_content` to replace the placeholder with the approved content.
+   **CRITICAL**: Always include the section heading in `TargetContent` to ensure
    uniqueness — never match `[To be designed]` alone, as multiple sections use the
-   same placeholder and the Edit tool requires a unique match. Use this pattern:
+   same placeholder and `replace_file_content` requires a unique match. Use this pattern:
    ```
-   old_string: "## [Section Name]\n\n[To be designed]"
-   new_string: "## [Section Name]\n\n[approved content]"
+   TargetContent: "## [Section Name]\n\n[To be designed]"
+   ReplacementContent: "## [Section Name]\n\n[approved content]"
    ```
    Confirm the write.
 
@@ -95,8 +95,8 @@ Context  ->  Questions  ->  Options  ->  Decision  ->  Draft  ->  Approval  ->  
      (will be handled in Phase 5).
 
 After writing each section, update `production/session-state/active.md` with the
-completed section name. Use Glob to check if the file exists — use Write to create
-it if absent, Edit to update it if present.
+completed section name. Use `find_by_name` to check if the file exists — use `write_file` to create
+it if absent, `edit_file` to update it if present.
 
 ### Section-Specific Guidance
 

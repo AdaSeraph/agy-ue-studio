@@ -3,7 +3,7 @@ name: ue-performance-optimization
 description: "Runtime performance: diagnosing and fixing. Triggers on which thread is the bottleneck, GPU-bound, stat unit, Insights, ShowFlag, PSO stutter, project audit, heavy assets, Significance Manager, actor pooling, spawn hitches, tick cost, frame spikes. 中文触发：性能优化/为什么卡/哪个线程瓶颈/项目体检/哪些资源最占地方/对象池/Tick 开销/卡顿/掉帧。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[performance question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.3.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[performance question]` | Portability: `universal` | Version: `1.3.0`
 
 # UE Performance Optimization (gameplay runtime)
 

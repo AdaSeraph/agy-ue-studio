@@ -3,9 +3,9 @@ name: ux-design
 description: "Section-by-section UX spec authoring for a screen, flow or HUD. Reads the player journey to provide context; also project-wide accessibility."
 ---
 
-> **AGY Skill Meta** — Arguments: `[screen/flow name] or 'hud' or 'patterns' or 'accessibility'` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/ux-design/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[screen/flow name] or 'hud' or 'patterns' or 'accessibility'` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,docs.density`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,docs.density` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,docs.density`).
 
 Resolved above — use as-is. No block → defaults in
 `studio/docs/config-resolution.md`.
@@ -157,7 +157,7 @@ describe what collaborative mode requires, not what applies universally.
 This skill follows the collaborative design principle at every step:
 
 1. **Question -> Options -> Decision -> Draft -> Approval** for every section
-2. **AskUserQuestion** at every decision point (Explain -> Capture pattern):
+2. **ask_question** at every decision point (Explain -> Capture pattern):
    - Phase 2: "Ready to start, or need more context?"
    - Phase 3: "May I create the skeleton?"
    - Phase 4 (each section): design questions, approach options, draft approval

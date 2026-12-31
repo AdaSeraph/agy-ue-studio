@@ -14,15 +14,15 @@ Usage:
 
 What it writes (and nothing else):
 
-    .claude/skills/<owner>/references/quodsoler-5.8[-<domain>]/*.md
-    .claude/skills/<owner>/references/unrealxu-<domain>/*  (+ .csv verbatim)
+    skills/<owner>/references/quodsoler-5.8[-<domain>]/*.md
+    skills/<owner>/references/unrealxu-<domain>/*  (+ .csv verbatim)
     tools/unrealxu/                       UnrealXu's Python validators, verbatim + LICENSE
     tools/unreal-plugins/VibeUE/          the VibeUE editor plugin source, verbatim except
                                           the one stripped directive (see VIBEUE_STRIP)
     tools/blueprint-reader/               ibrews' Blueprint Reader, verbatim, minus marketing
                                           images; production node_modules are vendored
                                           separately (see tools/blueprint-reader/VENDORED.md)
-    .claude/skills/ue5-mcp/references/unrealhub/, .claude/skills/ue-testing-debugging/
+    skills/ue5-mcp/references/unrealhub/, skills/ue-testing-debugging/
                                           references/unrealhub-benchmark/  UnrealMCPHub's skills
 
 Every ported Markdown file gets a Provenance + Engine UNVERIFIED + studio-precedence
@@ -37,7 +37,7 @@ import sys
 
 HUNT = pathlib.Path(sys.argv[1])
 REPO = pathlib.Path(sys.argv[2])
-SKILLS = REPO / ".claude" / "skills"
+SKILLS = REPO / "skills"
 RECORD = "docs/engine-reference/unreal/ue-ecosystem-merge.md"
 
 PINS = {
@@ -52,13 +52,13 @@ CONTEXT_LINE = re.compile(
 )
 CONTEXT_REPLACEMENT = (
     "**Project context first.** Read the project's own context file if it has one "
-    "(`CLAUDE.md` / `AGENTS.md`, plus anything it references); otherwise derive the facts on the "
+    "(`AGENTS.md`, plus anything it references); otherwise derive the facts on the "
     "spot: `*.uproject` → engine version + enabled plugins, `Source/*/*.Build.cs` → module names + "
     "dependencies, `Config/Default*.ini` → subsystem and plugin settings. From it, determine: \\1. "
     "A missing context file is not a blocker."
 )
 AGENTS_FILE = re.compile(r"`?\.agents/ue-project-context\.md`?")
-AGENTS_FILE_REPLACEMENT = "the project's context file (`CLAUDE.md` / `AGENTS.md`)"
+AGENTS_FILE_REPLACEMENT = "the project's context file (`AGENTS.md`)"
 
 
 def write(path, text):
@@ -134,7 +134,7 @@ Q_PRECEDENCE = {
     "ue-networking-replication": "Lyra replicates through its own components (ASC on the PlayerState, "
     "FastArray inventory); C++ patterns also live in `/ue-network-replication`.",
     "ue-serialization-savegames": "Gameplay save systems: `/ue-save-game-system`.",
-    "ue-project-context": "This template's project context is `CLAUDE.md` and the files it "
+    "ue-project-context": "This template's project context is `rules/AGENTS.md` / `AGENTS.md` and the files it "
     "references; only write the upstream context file for a project that has none.",
     "ue-testing-debugging": "The compile and test gate is `/ue-build`; \"done\" needs a retained "
     "screenshot in `production/qa/evidence/`.",
@@ -164,14 +164,14 @@ def q_banner(name, rel, full, owner):
     if not full:
         return (
             f"{prov} {eng[2:]} Precedence, path conventions and sibling mapping: `overview.md` in "
-            "this folder. Large file: Grep a heading (`^#`) and read that range.\n\n"
+            "this folder. Large file: search for a heading with grep_search/rg (`^#`) and read that range.\n\n"
         )
     extra = Q_PRECEDENCE.get(owner, "")
     tail = (
         "The parent `SKILL.md` grew from upstream 1.0 (March 2026); this folder is the upstream 2.0 "
         "rewrite for UE 5.8 kept whole, including its \"Deprecated — do not use\" list. Where the two "
         "disagree on an API, the engine source decides. Upstream sibling names are rewritten to the "
-        "skill that holds them here. Large file: find a heading with Grep (`^#`) and read that range."
+        "skill that holds them here. Large file: find a heading with grep_search/rg (`^#`) and read that range."
     )
     return f"{prov}\n>\n{eng}\n>\n> **In this template.** {extra} {tail}".replace("  ", " ") + "\n\n"
 
@@ -235,7 +235,7 @@ def x_sibling(name):
 
 def x_rewrite(text, skill):
     text = text.replace(
-        "`skills/ue5-architecture/references/", "`.claude/skills/ue-module-build-system/references/unrealxu-architecture/"
+        "`skills/ue5-architecture/references/", "`skills/ue-module-build-system/references/unrealxu-architecture/"
     )
     text = text.replace(
         "`ue5-architecture/scripts/generate_module_index_v2.py`",
@@ -265,7 +265,7 @@ def x_banner(skill, rel, full, owner):
     tail = (
         "Upstream was written as a Codex skill pack: its routing targets (`ue5-*`) are rewritten to "
         "the studio skill that holds each one here, and the studio's own routing is "
-        "`.claude/docs/ue-skill-map.md`. Tool names in `recommended_mcp_tools` (`blueprint_query`, "
+        "`studio/docs/ue-skill-map.md`. Tool names in `recommended_mcp_tools` (`blueprint_query`, "
         "`execute_script`, …) belong to the MCP server upstream used, not to this template's "
         "channels — on Epic's server, discover the toolset with `list_toolsets` (`/ue5-mcp` §0). "
         "Its `agents/openai.yaml` (Codex UI metadata) is not carried."
@@ -408,8 +408,8 @@ def port_unrealhub():
             "dialogs at boot, PIE world queries, NavMesh, Slate and UMG traps) apply to any channel; "
             "confirm against the pinned engine before relying on one.\n>\n"
             "> **In this template.** The compile and test gate is `/ue-build`; launching and observing "
-            "is `.claude/docs/run-and-observe.md`; one editor is one mutable resource (coordination "
-            "rules, Parallel Task Protocol 5). Large file: Grep a heading (`^#`) and read that range.\n\n"
+            "is `studio/docs/run-and-observe.md`; one editor is one mutable resource (coordination "
+            "rules, Parallel Task Protocol 5). Large file: search for a heading with grep_search/rg (`^#`) and read that range.\n\n"
         )
         if desc:
             banner += f"**Upstream triggers.** {desc}\n\n"

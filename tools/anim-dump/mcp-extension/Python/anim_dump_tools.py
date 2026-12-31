@@ -1,7 +1,7 @@
 """
 Anim dump tools for chongdashu/unreal-mcp (Python FastMCP side).
 
-Studio extension written for Claude Code Game Studios, 2026-11-03. Pairs with
+Studio extension written for AGY UE Studio, 2026-11-03. Pairs with
 Cpp/UnrealMCPAnimDumpCommands.{h,cpp}; install steps: tools/anim-dump/INSTALL.md.
 Every tool here is read-only: it never modifies, saves or compiles an asset.
 """

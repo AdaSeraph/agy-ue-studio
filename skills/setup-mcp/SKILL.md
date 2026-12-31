@@ -1,9 +1,9 @@
 ---
 name: setup-mcp
-description: "Install or check the studio's Unreal MCP channels from inside Claude Code: picks the set for the pinned engine, shows the plan, installs after one approval. Triggers on set up MCP, install MCP, connect Claude to the editor, MCP status. 中文触发：安装 MCP/配置 MCP/连接编辑器/MCP 状态/一键装 MCP。"
+description: "Install or check the studio's Unreal MCP channels from inside AGY: picks the set for the pinned engine, shows the plan, installs after one approval. Triggers on set up MCP, install MCP, connect AGY to the editor, MCP status. 中文触发：安装 MCP/配置 MCP/连接编辑器/MCP 状态/一键装 MCP。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[status | install [--with-anim-dump] [--ue 5.N] | <channel> | remove <channel>]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, AskUserQuestion, Agent, Bash(bash tools/mcp/setup-mcp.sh *), Bash(bash tools/mcp/install-studio-mcp.sh *), Bash(bash tools/mcp/tests/test-setup-mcp.sh)`
+> **AGY Skill Meta** — Arguments: `[status | install [--with-anim-dump] [--ue 5.N] | <channel> | remove <channel>]` | Portability: `studio`
 
 # /setup-mcp — install the studio's MCP channels
 
@@ -92,7 +92,7 @@ Quote the script's last `Result:` line verbatim, then the verdict:
 Then the steps the script cannot do, in order:
 
 1. Build the editor target — `/ue-build` (the plugins compile there).
-2. Restart the editor; restart Claude Code or run `/mcp` and approve each new server.
+2. Restart the editor; reload AGY MCP servers (inspect `mcp_config.json` / `.mcp.json`) and approve each new server.
 3. One read-only call per server: Epic `list_toolsets`; ue-mcp `project(get_status)`; anim-dump
    `dump_anim_bp` on one AnimBP and `tools/anim-dump/INSTALL.md` step 6 — until that passes,
    anim-dump is **UNTESTED**.
@@ -111,7 +111,7 @@ This command runs in the session that invoked it. When the install ends `DONE` o
 > "Hand this to `tools-programmer` to build, connect and smoke-check the new channels?"
 
 On yes, spawn `tools-programmer` via `invoke_subagent` with the script output and the Phase 5 steps. On
-no, or for status / cancel / remove, end without spawning. Inside an agent that has no `Agent`
+no, or for status / cancel / remove, end without spawning. Inside an agent that has no `invoke_subagent`
 tool, end the report with `Next: tools-programmer — build, connect and smoke-check the channels`
 instead. Either way the report's last line names what happened:
 `Handoff: tools-programmer spawned | declined | named | not needed`.

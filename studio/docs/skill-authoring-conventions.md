@@ -16,19 +16,19 @@
 skill reaches the work」）：主会话和每个 agent 都靠 `description` 判断该不该加载某个 skill。
 所以 `description` 是**检索入口**，不是简介：
 
-- **不写 `disable-model-invocation: true`。** 写了，Claude 就看不到这条 skill 的描述，永远
+- **不写 `disable-model-invocation: true`。** 写了，AGY 运行时就看不到这条 skill 的描述，永远
   不会自动加载它。需要人把关的副作用放进 skill 正文的审批步骤（"May I write"、方案审批），
   而不是关掉自动调用。
 - **≤ 320 字符，触发词打头。** 格式：一句话管什么 + `Triggers on <英文关键词>` +
-  `中文触发：<关键词/分隔>` + 可选一句边界（`X → ue-y`）。Claude Code 把所有 skill 的
+  `中文触发：<关键词/分隔>` + 可选一句边界（`X → ue-y`）。AGY 把所有 skill 的
   描述塞进一个按上下文比例计算的清单预算（`hooks.json` 的
   `skillListingBudgetFraction`）；**超预算时它会静默丢掉最少用的那些 skill 的描述**，
   只剩名字——几乎不会再被自动选中。158 条 skill × 320 字符是这个预算的设计上限。
 - **详细的适用条件写进正文 `## Activation`**（§2），不要堆在 description 里。
-- 新 agent 的 `tools:` 必须含 `Skill`，否则它在任务中无法自己加载 skill。
+- 新 agent 的 `tools:` 使用 AGY 原生工具列表（如 `read_file`、`write_file`、`edit_file`、`run_command`、`manage_task`），无需声明旧版 `Skill`。
 
 `/studio-doctor autoinvoke` 机械检查以上四条（无 `disable-model-invocation`、每个 agent
-有 `Skill`、单条 ≤ 320、清单总量在估算预算内）。
+有 AGY `tools`、单条 ≤ 320、清单总量在估算预算内）。
 
 ---
 
@@ -272,7 +272,7 @@ void ADoor::BeginPlay()
 ## 6. 检查现状 Auditing
 
 ```bash
-cd .claude/skills
+cd skills
 # 缺 Verification Checklist 的
 grep -L "## Verification Checklist" ue-*/SKILL.md
 # 缺 Activation 的

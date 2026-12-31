@@ -1,1628 +1,2276 @@
-[
-  {
-    "module": "actions_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/actions_toolset.py",
-    "summary": "T6: AnimLocoActionTools — L5 Actions (Traversal, AnimMontage, MotionWarping windows, and UAnimBuildActionSet authoring).",
-    "toolCount": 5,
-    "tools": [
-      {
-        "name": "describe_montage",
-        "args": [
-          "montage_path"
-        ],
-        "summary": "L5: Describe an AnimMontage (length, blend in/out times, notifies including MotionWarping windows, and root motion).",
-        "decorated": true
-      },
-      {
-        "name": "inspect_traversal",
-        "args": [
-          "chooser_or_folder_path"
-        ],
-        "summary": "L5: Discover and dump Traversal Chooser tables (CHT_Traversal*) and summarize their ActionType / ObstacleHeight decision columns.",
-        "decorated": true
-      },
-      {
-        "name": "inspect_action_set",
-        "args": [
-          "action_set_path"
-        ],
-        "summary": "L5: Inspect a UAnimBuildActionSet data asset (actions, triggers, movement primitive owners, montages, and chooser phases).",
-        "decorated": true
-      },
-      {
-        "name": "build_action_set",
-        "args": [
-          "package_path",
-          "asset_name",
-          "actions_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L5: Guarded creation or update of a UAnimBuildActionSet data asset from a JSON list of action specifications.",
-        "decorated": true
-      },
-      {
-        "name": "inject_gasp_continuous_action",
-        "args": [
-          "target_root",
-          "spec_json",
-          "dry_run"
-        ],
-        "summary": "T6: Incrementally inject a GASP Chooser + MotionWarping + PoseHistory continuous action spec.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "als_statemachine_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/als_statemachine_toolset.py",
-    "summary": "T4-ALS: state-machine introspection and authoring for classic ALS AnimBPs.",
-    "toolCount": 21,
-    "tools": [
-      {
-        "name": "list_state_machines",
-        "args": [
-          "abp_path"
-        ],
-        "summary": "List state machines and their containing graph names.",
-        "decorated": true
-      },
-      {
-        "name": "inspect_state_machine",
-        "args": [
-          "abp_path",
-          "state_machine_name"
-        ],
-        "summary": "Return states, transitions, entry metadata, and rule summaries for one or all machines.",
-        "decorated": true
-      },
-      {
-        "name": "describe_anim_blueprint",
-        "args": [
-          "abp_path"
-        ],
-        "summary": "Return the bridge's bounded AnimBlueprint description as JSON.",
-        "decorated": true
-      },
-      {
-        "name": "probe_state_machine",
-        "args": [
-          "abp_path",
-          "state_machine_name"
-        ],
-        "summary": "Return a bridge probe of state-machine wiring and transition metadata.",
-        "decorated": true
-      },
-      {
-        "name": "sample_sequence_curves",
-        "args": [
-          "anim_path",
-          "curve_names_json"
-        ],
-        "summary": "Sample authored ALS sequence curves through the C++ bridge.",
-        "decorated": true
-      },
-      {
-        "name": "get_transitions",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "state_name"
-        ],
-        "summary": "Return transition metadata, optionally filtered by source state.",
-        "decorated": true
-      },
-      {
-        "name": "validate_state_machine",
-        "args": [
-          "abp_path",
-          "state_machine_name"
-        ],
-        "summary": "Validate entry state, animation wiring, reachability, and inert transition rules.",
-        "decorated": true
-      },
-      {
-        "name": "build_state_machine",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "spec_json",
-          "pos_x",
-          "pos_y",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Build or extend an ALS machine from a declarative JSON spec in a guarded transaction.",
-        "decorated": true
-      },
-      {
-        "name": "set_state_animation",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "state_name",
-          "animation_path",
-          "loop",
-          "play_rate",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Assign an animation sequence to an ALS state in a guarded transaction.",
-        "decorated": true
-      },
-      {
-        "name": "set_transition_rule",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "source_state",
-          "dest_state",
-          "rule_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Set a bool, comparison, automatic, or always transition rule in one guarded call.",
-        "decorated": true
-      },
-      {
-        "name": "create_state_machine",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "pos_x",
-          "pos_y",
-          "dry_run",
-          "graph_name"
-        ],
-        "summary": "Create the top-level state-machine node through the C++ bridge.",
-        "decorated": true
-      },
-      {
-        "name": "add_state_or_conduit_or_alias",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "node_type",
-          "node_name",
-          "spec_json",
-          "dry_run"
-        ],
-        "summary": "Add an ALS state, conduit, or state alias from one JSON descriptor.",
-        "decorated": true
-      },
-      {
-        "name": "add_state_transition_and_rule",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "source_state",
-          "dest_state",
-          "transition_json",
-          "dry_run"
-        ],
-        "summary": "Add an ALS transition and atomically author its rule and blend settings.",
-        "decorated": true
-      },
-      {
-        "name": "populate_state_pose_graph",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "state_name",
-          "pose_graph_json",
-          "dry_run"
-        ],
-        "summary": "Populate an ALS state's pose graph through the C++ graph-authoring bridge.",
-        "decorated": true
-      },
-      {
-        "name": "configure_layered_bone_blend",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "node_id",
-          "config_json",
-          "dry_run"
-        ],
-        "summary": "Configure ALS LayeredBoneBlend branch filters and blend depths.",
-        "decorated": true
-      },
-      {
-        "name": "configure_skeletal_control_and_curve_nodes",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "config_json",
-          "dry_run"
-        ],
-        "summary": "Configure ALS skeletal-control and curve-driven nodes from JSON.",
-        "decorated": true
-      },
-      {
-        "name": "duplicate_and_author_anim_sequence",
-        "args": [
-          "source_sequence_path",
-          "package_path",
-          "asset_name",
-          "recipe_json",
-          "dry_run"
-        ],
-        "summary": "Duplicate an authored ALS sequence and apply curves, notifies, and root settings.",
-        "decorated": true
-      },
-      {
-        "name": "create_or_update_curve_and_datatable",
-        "args": [
-          "package_path",
-          "asset_name",
-          "curves_json",
-          "datatable_json",
-          "dry_run"
-        ],
-        "summary": "Create/update ALS curves and optional footstep data-table rows.",
-        "decorated": true
-      },
-      {
-        "name": "bake_kinematic_curves_and_sync_markers",
-        "args": [
-          "source_sequence_path",
-          "target_package_path",
-          "target_asset_name",
-          "stance",
-          "gait",
-          "is_overlay",
-          "is_turn_in_place",
-          "enable_transition",
-          "enable_foot_ik",
-          "hand_ik_l",
-          "hand_ik_r",
-          "layering_overrides_json",
-          "extra_curves_json",
-          "dry_run"
-        ],
-        "summary": "T6: Invert contact velocity minima, torso speed, and root yaw rate to bake ALS curves & sync markers onto a copy under /Game/_AnimBuild/.",
-        "decorated": true
-      },
-      {
-        "name": "bake_kinematic_curves_to_copy",
-        "args": [
-          "source_sequence_path",
-          "target_package_path",
-          "target_asset_name",
-          "stance",
-          "gait",
-          "is_overlay",
-          "enable_transition",
-          "dry_run"
-        ],
-        "summary": "T6: Duplicate an AnimSequence under /Game/_AnimBuild/ and bake ALS kinematic curves & sync markers from bone motion.",
-        "decorated": true
-      },
-      {
-        "name": "inject_als_state_extension",
-        "args": [
-          "abp_path",
-          "state_machine_name",
-          "extension_spec_json",
-          "dry_run"
-        ],
-        "summary": "T6: Incrementally inject a native ALS state (e.g. Slide) plus its entry/exit transitions and pose graph.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "animgraph_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/animgraph_toolset.py",
-    "summary": "T4: AnimLocoAnimGraphTools — L3/L4 AnimBlueprint Pose Flow DAG, BlueprintDumpTool CDO/StateMachine rule introspection, behavioral digest, linked layers, and guarded node operations.",
-    "toolCount": 12,
-    "tools": [
-      {
-        "name": "dump_anim_blueprint",
-        "args": [
-          "abp_path",
-          "graph_filter",
-          "detail",
-          "max_value_length",
-          "offset",
-          "max_chars"
-        ],
-        "summary": "L3/L4: Dump an AnimBlueprint's graphs (AnimGraph, StateMachines, States, Transitions, Linked Layers, ThreadSafeUpdate Functions) without crashing on cycles or composite nodes.",
-        "decorated": true
-      },
-      {
-        "name": "dump_blueprint_structured",
-        "args": [
-          "asset_path",
-          "mode",
-          "section_filter",
-          "offset",
-          "max_chars"
-        ],
-        "summary": "L2/L3/L4: Run BlueprintDumpTool's read-only DumpAnimBP / DumpBP introspection and return paginated structured text in the standard AnimLoco envelope.",
-        "decorated": true
-      },
-      {
-        "name": "trace_pose_path",
-        "args": [
-          "abp_path",
-          "graph_name"
-        ],
-        "summary": "L3/L4: Trace the Pose Flow DAG backwards from OutputPose (penetrating UseCachedPose -> SaveCachedPose, owned StateMachine/BlendStack subgraphs, local LinkedAnimLayer graphs, and external LinkedAnimGraph AnimBlueprints) and verify Method §3.2 / §3.8 rules on true ancestor paths.",
-        "decorated": true
-      },
-      {
-        "name": "list_linked_layers",
-        "args": [
-          "abp_path"
-        ],
-        "summary": "L4: List all LinkedAnimLayer and LinkedAnimGraph nodes inside an AnimBlueprint along with their Layer / Interface / InstanceClass bindings.",
-        "decorated": true
-      },
-      {
-        "name": "dump_anim_layer_interface",
-        "args": [
-          "ali_path"
-        ],
-        "summary": "L4: Dump an AnimLayerInterface asset (ALI_OverlayPose, ALI_OverlayBase, ALI_Overlay) and list all layer function graphs and their pose inputs/outputs.",
-        "decorated": true
-      },
-      {
-        "name": "set_always_dynamic_properties",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "node_id",
-          "property_names",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L4: Guarded tool to mark properties of an AnimGraph node's runtime struct as AlwaysDynamic so C++ AnimInstances can update them at runtime.",
-        "decorated": true
-      },
-      {
-        "name": "bind_pin_to_variable",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "node_id",
-          "pin_name",
-          "variable_name",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L3/L4: Guarded tool to wire a member variable of the AnimBlueprint (or its native parent class) into a pin of an AnimGraph node (exposing the pin if hidden).",
-        "decorated": true
-      },
-      {
-        "name": "set_cached_pose_and_add_use",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "save_node_id",
-          "cache_name",
-          "add_use_x",
-          "add_use_y",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L4: Guarded tool to name a SaveCachedPose node and spawn a linked UseCachedPose node in the same graph.",
-        "decorated": true
-      },
-      {
-        "name": "set_control_rig_class_on_node",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "node_id",
-          "control_rig_class_path",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L4: Encapsulates the UE 5.8 ControlRigAssetReference.BlueprintRigClass import_text workaround on an AnimGraphNode_ControlRig.",
-        "decorated": true
-      },
-      {
-        "name": "create_blend_space",
-        "args": [
-          "package_path",
-          "asset_name",
-          "skeleton_path",
-          "axis_x_json",
-          "axis_y_json",
-          "samples_json",
-          "interpolation_time",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L1/L3: Guarded creation of a 1D or 2D BlendSpace asset (ALS locomotion cycles / lean additive blend spaces).",
-        "decorated": true
-      },
-      {
-        "name": "inspect_blend_space",
-        "args": [
-          "blend_space_path"
-        ],
-        "summary": "L1/L3: Inspect a 1D or 2D BlendSpace asset (axes, min/max, grid divisions, interpolation times, and sample points with animation sequences).",
-        "decorated": true
-      },
-      {
-        "name": "inspect_state_machines",
-        "args": [
-          "abp_path",
-          "state_machine_filter"
-        ],
-        "summary": "L3/L4: Extract all State Machines inside an AnimBlueprint with entry state, states, conduits, state aliases, and FULL boolean transition rule expressions (via BlueprintDumpTool when enabled).",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "chooser_posesearch_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/chooser_posesearch_toolset.py",
-    "summary": "T3a & T3b: AnimLocoChooserTools & AnimLocoPoseSearchTools — L3 Pose Selection (GASP / GASPALS Core).",
-    "toolCount": 8,
-    "tools": [
-      {
-        "name": "dump_chooser",
-        "args": [
-          "chooser_path",
-          "output_format",
-          "recursive",
-          "max_rows"
-        ],
-        "summary": "L3: Read a UChooserTable (columns, property bindings, rows, result assets, and nested tables) with UserDefinedEnum DisplayNames resolved.",
-        "decorated": true
-      },
-      {
-        "name": "evaluate_chooser",
-        "args": [
-          "chooser_path",
-          "context_values_json",
-          "evaluate_nested",
-          "stop_on_first_match"
-        ],
-        "summary": "L3: Dry-run evaluate a UChooserTable against test state values (e.g. '{\"Gait\": \"Run\", \"MovementMode\": \"OnGround\", \"Stance\": \"Stand\", \"Speed2D\": 350}').",
-        "decorated": true
-      },
-      {
-        "name": "build_or_update_chooser",
-        "args": [
-          "package_path",
-          "asset_name",
-          "context_class_path",
-          "columns_json",
-          "rows_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L3: Guarded creation or rebuild of a UChooserTable with FloatRange, Bool, Enum, or GameplayTag columns and Asset/NestedChooser rows.",
-        "decorated": true
-      },
-      {
-        "name": "dump_schema",
-        "args": [
-          "schema_path"
-        ],
-        "summary": "L3: Dump a UPoseSearchSchema (SampleRate, Skeletons, MirrorDataTable, and Channels/SubChannels).",
-        "decorated": true
-      },
-      {
-        "name": "dump_database",
-        "args": [
-          "database_path",
-          "detail"
-        ],
-        "summary": "L3: Dump a UPoseSearchDatabase (Schema, CostBiases, PoseSearchMode, IndexStats, and animation entries).",
-        "decorated": true
-      },
-      {
-        "name": "probe_database",
-        "args": [
-          "database_path",
-          "asset_name_filter",
-          "top_n"
-        ],
-        "summary": "L3: Probe an indexed UPoseSearchDatabase for pose slice ranges, mirror status, reselection flags, and speed statistics.",
-        "decorated": true
-      },
-      {
-        "name": "create_schema_from_profile",
-        "args": [
-          "package_path",
-          "asset_name",
-          "skeleton_path",
-          "sample_rate",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L0->L3: Guarded creation of a UPoseSearchSchema configured automatically from the skeleton's L0 geometric profile (GASP trajectory samples + foot position/velocity + pelvis heading).",
-        "decorated": true
-      },
-      {
-        "name": "create_or_update_database",
-        "args": [
-          "package_path",
-          "asset_name",
-          "schema_path",
-          "entries_json",
-          "build_index",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L3: Guarded creation or update of a UPoseSearchDatabase with animation entries and synchronous index building.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "combat_combo_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/combat_combo_toolset.py",
-    "summary": "Combat combo authoring for AnimLoco architectures.",
-    "toolCount": 2,
-    "tools": [
-      {
-        "name": "ensure_combat_animgraph_slots",
-        "args": [
-          "anim_bp_path",
-          "fullbody_slot",
-          "upperbody_slot",
-          "spine_bone",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Ensure full-body and mesh-space upper-body slot nodes exist in AnimGraph.",
-        "decorated": true
-      },
-      {
-        "name": "build_combat_combo_assets",
-        "args": [
-          "combo_spec_json",
-          "output_folder",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Build combo montages, sections, notify windows, data, and character component wiring.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "gasp_core_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/gasp_core_toolset.py",
-    "summary": "GASP core authoring tools for Blueprint, AnimGraph, PoseSearch and Control Rig.",
-    "toolCount": 26,
-    "tools": [
-      {
-        "name": "create_blueprint_asset",
-        "args": [
-          "package_path",
-          "asset_name",
-          "blueprint_type",
-          "parent_class_path",
-          "skeleton_path",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "manage_blueprint_variables",
-        "args": [
-          "asset_path",
-          "variables_json",
-          "remove_names_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "manage_scs_components",
-        "args": [
-          "asset_path",
-          "components_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "create_or_get_function_graph",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "graph_type",
-          "parent_graph",
-          "override",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "spawn_and_wire_k2_nodes",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "nodes_json",
-          "links_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "create_anim_graph_node",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_type",
-          "node_id",
-          "x",
-          "y",
-          "properties_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "wire_anim_graph_pins",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "links_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "set_anim_node_properties",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id",
-          "properties_json",
-          "pin_defaults_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "author_blend_stack_sample_graph",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id",
-          "sample_graph_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "bind_property_access_on_node",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id",
-          "bindings_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "dump_property_access_bindings",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "author_pose_search_schema_channels",
-        "args": [
-          "package_path",
-          "asset_name",
-          "skeleton_path",
-          "channels_json",
-          "sample_rate",
-          "trajectory_weight",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "create_or_update_normalization_set",
-        "args": [
-          "package_path",
-          "asset_name",
-          "databases_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "create_or_update_database",
-        "args": [
-          "package_path",
-          "asset_name",
-          "schema_path",
-          "entries_json",
-          "continuing_pose_cost_bias",
-          "base_cost_bias",
-          "looping_cost_bias",
-          "pose_search_mode",
-          "tags_json",
-          "build_index",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "dump_control_rig_graph",
-        "args": [
-          "control_rig_path",
-          "graph_name"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "build_or_edit_control_rig",
-        "args": [
-          "control_rig_path",
-          "skeleton_path",
-          "construction_nodes_json",
-          "forward_solve_nodes_json",
-          "links_json",
-          "pin_defaults_json",
-          "proxy_bones_json",
-          "reference_rig",
-          "compile",
-          "save",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "set_anim_node_function_binding",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id",
-          "binding_slot",
-          "function_name",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "bind_property_access_path",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id",
-          "property_name",
-          "property_path",
-          "is_function",
-          "is_promotion",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "add_input_key_event_node",
-        "args": [
-          "asset_path",
-          "key",
-          "graph_name",
-          "x",
-          "y",
-          "consume_input",
-          "override_parent",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "get_node_bound_graph_info",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "add_k2_call_function_node",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "class_path",
-          "function_name",
-          "x",
-          "y",
-          "pin_defaults_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "add_k2_variable_node",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "variable",
-          "is_set",
-          "class_path",
-          "x",
-          "y",
-          "pin_defaults_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "split_k2_pin",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id",
-          "pin_name",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "add_k2_break_struct_node",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "struct_path",
-          "x",
-          "y",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "configure_k2_function_signature",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "thread_safe",
-          "pure",
-          "const_function",
-          "param_flags_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      },
-      {
-        "name": "set_anim_node_tag",
-        "args": [
-          "asset_path",
-          "graph_name",
-          "node_id",
-          "tag",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "hybrid_overlay_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/hybrid_overlay_toolset.py",
-    "summary": "T5b: native ALS-GASP overlay construction tools for Worker 05.",
-    "toolCount": 5,
-    "tools": [
-      {
-        "name": "create_child_anim_blueprint_and_override_assets",
-        "args": [
-          "parent_abp_path",
-          "child_package_path",
-          "child_name",
-          "overrides_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create a derived AnimBlueprint and round-trip ParentAssetOverrides.",
-        "decorated": true
-      },
-      {
-        "name": "dump_anim_blueprint_asset_overrides",
-        "args": [
-          "abp_path"
-        ],
-        "summary": "Return ParentAssetOverrides and the generated class defaults for an AnimBlueprint.",
-        "decorated": true
-      },
-      {
-        "name": "bake_inferred_layering_curves_to_copy",
-        "args": [
-          "skeleton_path",
-          "source_anim_path",
-          "base_anim_path",
-          "output_folder",
-          "output_name",
-          "sample_time",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Duplicate a curve-less overlay and bake geometrically inferred curves into every frame.",
-        "decorated": true
-      },
-      {
-        "name": "build_native_layer_blending_abp",
-        "args": [
-          "skeleton_path",
-          "package_path",
-          "asset_name",
-          "profile_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Build a native-node LayerBlending AnimBlueprint from a geometric skeleton profile.",
-        "decorated": true
-      },
-      {
-        "name": "build_overlay_pose_abp_from_set",
-        "args": [
-          "parent_abp_path",
-          "package_path",
-          "asset_name",
-          "overlay_set_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Build an OverlayPose AnimBlueprint with native state and additive nodes.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "layering_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/layering_toolset.py",
-    "summary": "T5: AnimLocoLayeringTools — L4 ALS / ALS-GASP Per-Part Layering, Overlay States, and Leg Isolation checks (Method §3.3).",
-    "toolCount": 5,
-    "tools": [
-      {
-        "name": "inspect_layering",
-        "args": [
-          "asset_path"
-        ],
-        "summary": "L4: Inspect layering curves on an Overlay AnimSequence, or per-part blend logic inside a Layering AnimBlueprint (e.g. ABP_LayerBlending).",
-        "decorated": true
-      },
-      {
-        "name": "check_leg_isolation",
-        "args": [
-          "overlay_anim_paths"
-        ],
-        "summary": "L4 (Method §3.3): Verify that upper-body Overlay pose animations explicitly set BOTH Layering_Legs=0 and Layering_Pelvis=0 so they do not pollute locomotion or Pose History.",
-        "decorated": true
-      },
-      {
-        "name": "list_overlay_states",
-        "args": [
-          "roots"
-        ],
-        "summary": "L4: Discover all Overlay AnimBlueprints, Overlay DataAssets (PDA_Overlay*), and Pose_* overlay animations in the project.",
-        "decorated": true
-      },
-      {
-        "name": "configure_layering_node",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "node_id",
-          "skeleton_path",
-          "overlay_anim_path",
-          "base_anim_path",
-          "overlay_time",
-          "base_time",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L4: Legacy compatibility wrapper for guarded layering node configuration from the skeleton's L0 profile and an overlay pose clip.",
-        "decorated": true
-      },
-      {
-        "name": "infer_overlay_weights",
-        "args": [
-          "skeleton_path",
-          "overlay_anim_path",
-          "base_anim_path",
-          "overlay_time",
-          "base_time"
-        ],
-        "summary": "L4 (Method §3.3): Read-only tool that samples an overlay pose against a base pose in component space, infers per-part layering weights (W, Add, LS), Hand IK, and finger weights from hand-to-chest geometry, and compares them against any authored Layering_* curves on the clip.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "linked_layer_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/linked_layer_toolset.py",
-    "summary": "T4 project 04 tools for ALS-Refactored linked animation layers.",
-    "toolCount": 7,
-    "tools": [
-      {
-        "name": "create_anim_layer_interface",
-        "args": [
-          "package_path",
-          "asset_name",
-          "layer_signatures_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create an AnimLayerInterface and return pose/parameter signature metadata.",
-        "decorated": true
-      },
-      {
-        "name": "implement_anim_layer_interface",
-        "args": [
-          "target_abp_path",
-          "interface_path",
-          "dry_run",
-          "allowed_roots",
-          "layer_graphs_json"
-        ],
-        "summary": "Implement an AnimLayerInterface and materialize LinkedInputPose/Blend/Root layer graphs.",
-        "decorated": true
-      },
-      {
-        "name": "add_and_bind_linked_anim_node",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "node_kind",
-          "interface_path",
-          "layer_name",
-          "instance_class_path",
-          "pin_bindings_json",
-          "dynamic_switch",
-          "dry_run",
-          "allowed_roots",
-          "dynamic_switch_json"
-        ],
-        "summary": "Add a LinkedAnimLayer or LinkedAnimGraph and apply literal pin defaults.",
-        "decorated": true
-      },
-      {
-        "name": "create_anim_blueprint",
-        "args": [
-          "package_path",
-          "asset_name",
-          "skeleton_path",
-          "parent_class_path",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create a guarded AnimBlueprint for a generated linked-layer fixture.",
-        "decorated": true
-      },
-      {
-        "name": "list_gameplay_tags",
-        "args": [
-          "prefix"
-        ],
-        "summary": "List registered GameplayTags, optionally filtered by prefix.",
-        "decorated": true
-      },
-      {
-        "name": "configure_gameplay_tag_pins",
-        "args": [
-          "abp_path",
-          "graph_name",
-          "node_id",
-          "pin_values_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Set FGameplayTag and FGameplayTagContainer pin literals on a node.",
-        "decorated": true
-      },
-      {
-        "name": "create_or_update_data_asset",
-        "args": [
-          "package_path",
-          "asset_name",
-          "class_path",
-          "properties_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create or update a DataAsset and recursively apply JSON properties.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "movement_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/movement_toolset.py",
-    "summary": "T2: AnimLocoMovementTools — L2 Displacement ownership (CMC, Mover 2.0 modes/transitions/settings, Trajectory source, and guarded CDO parameter updates).",
-    "toolCount": 5,
-    "tools": [
-      {
-        "name": "inspect_character_movement",
-        "args": [
-          "character_bp_path"
-        ],
-        "summary": "L2: Inspect a Character/Pawn Blueprint's displacement owner (CMC vs Mover), actual speeds, acceleration, braking, friction, Mover MovementModes/SharedSettings, and rotation flags (Method §3.5).",
-        "decorated": true
-      },
-      {
-        "name": "inspect_mover_modes",
-        "args": [
-          "roots"
-        ],
-        "summary": "L2: Discover and inspect both Native C++ and Blueprint Mover MovementModes, Transitions, and MoverComponents in the project.",
-        "decorated": true
-      },
-      {
-        "name": "get_trajectory_source",
-        "args": [
-          "character_or_abp_path"
-        ],
-        "summary": "L2->L3: Determine how the PoseSearch trajectory is generated (PoseHistory bGenerateTrajectory vs ABP Update_Trajectory vs Mover TrajectoryPredictor).",
-        "decorated": true
-      },
-      {
-        "name": "set_cmc_movement_params",
-        "args": [
-          "character_bp_path",
-          "params_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "L2: Guarded update of CharacterMovementComponent properties on a Character Blueprint's CDO.",
-        "decorated": true
-      },
-      {
-        "name": "compare_cmc_and_mover",
-        "args": [
-          "cmc_character_bp_path",
-          "mover_character_bp_path"
-        ],
-        "summary": "L2: Side-by-side comparison of a CMC Character Blueprint and a Mover Character Blueprint in the project (speeds, acceleration, braking, modes, and trajectory source).",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "mover_gas_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/mover_gas_toolset.py",
-    "summary": "T2/T5: Mover 2.0 and Gameplay Ability authoring helpers.",
-    "toolCount": 4,
-    "tools": [
-      {
-        "name": "configure_mover_component",
-        "args": [
-          "character_bp_path",
-          "movement_modes_json",
-          "shared_settings_json",
-          "starting_movement_mode",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Configure a Pawn/Character Mover component through reflected properties.",
-        "decorated": true
-      },
-      {
-        "name": "create_mover_mode_or_transition_blueprint",
-        "args": [
-          "package_path",
-          "asset_name",
-          "parent_class_path",
-          "graph_spec_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create a Blueprint derived from ``UBaseMovementMode`` or a transition.",
-        "decorated": true
-      },
-      {
-        "name": "create_gameplay_ability_blueprint",
-        "args": [
-          "package_path",
-          "asset_name",
-          "parent_class_path",
-          "ability_config_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create a ``UGameplayAbility`` Blueprint with tag and instancing settings.",
-        "decorated": true
-      },
-      {
-        "name": "spawn_latent_task_node",
-        "args": [
-          "ability_bp_path",
-          "graph_name",
-          "task_class_path",
-          "node_title",
-          "x",
-          "y",
-          "delegate_links_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Add a latent GAS task and wire its completion delegates in EventGraph.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "project_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/project_toolset.py",
-    "summary": "T0: AnimLocoProjectTools — Architecture detection, L2->L3 state contract, cross-architecture mapping, asset dependency graph, and dirty-package audit.",
-    "toolCount": 7,
-    "tools": [
-      {
-        "name": "detect_architecture",
-        "args": [
-          "roots"
-        ],
-        "summary": "Detect whether the open project is ALS-Community, ALS-Refactored, GASP, GASPALS, GASP-ALS-R, GASP-Refactored, or ALS-BP.",
-        "decorated": true
-      },
-      {
-        "name": "get_state_contract",
-        "args": [
-          "roots"
-        ],
-        "summary": "Return the L2->L3 state vector contract for the project, resolving UserDefinedEnum display names (Method §3.4) and C++ enums.",
-        "decorated": true
-      },
-      {
-        "name": "map_across_architectures",
-        "args": [
-          "concept"
-        ],
-        "summary": "Map an animation concept across ALS-V4, ALS-Refactored, GASP, GASPALS, and GASP-ALS-R.",
-        "decorated": true
-      },
-      {
-        "name": "asset_census",
-        "args": [
-          "roots"
-        ],
-        "summary": "Classify and count animation assets in the project by the L0-L5 seven-layer model.",
-        "decorated": true
-      },
-      {
-        "name": "dependency_graph",
-        "args": [
-          "package_path",
-          "max_depth"
-        ],
-        "summary": "T0: Build the true multi-hop asset dependency and referencer graph around an animation asset (Character -> ABP -> Chooser -> PSD -> Schema/Anims).",
-        "decorated": true
-      },
-      {
-        "name": "audit_dirty_packages",
-        "args": [
-          "allowed_roots"
-        ],
-        "summary": "T0: List all currently dirty (unsaved) content packages in the Unreal Editor session and flag any outside allowed_roots.",
-        "decorated": true
-      },
-      {
-        "name": "audit_clean_room_purity",
-        "args": [
-          "raw_root",
-          "check_outside_animbuild"
-        ],
-        "summary": "T0 Hard Gate: Verify that raw_root (and optionally all non-/_AnimBuild/ content) contains 0 Blueprint/AnimBlueprint/Chooser/PoseSearch/BlendSpace/AnimMontage assets.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "skeleton_assets_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/skeleton_assets_toolset.py",
-    "summary": "T1: AnimLocoSkeletonAssetTools — L0 Skeleton geometric profiling & L1 Multi-Skeleton Animation classification and coverage.",
-    "toolCount": 6,
-    "tools": [
-      {
-        "name": "extract_single_skeleton",
-        "args": [
-          "skeleton_path"
-        ],
-        "summary": "",
-        "decorated": false
-      },
-      {
-        "name": "profile_skeleton",
-        "args": [
-          "skeleton_path"
-        ],
-        "summary": "L0: Profile a USkeleton from its geometry (pelvis, spine, head, legs, arms, axes, and Locomotor foot sets).",
-        "decorated": true
-      },
-      {
-        "name": "describe_anim",
-        "args": [
-          "anim_path",
-          "sample_key_bones"
-        ],
-        "summary": "L1: Inspect an AnimSequence (length, frames, root motion flag, float curves, notifies, sync markers, and optional key-bone motion classification).",
-        "decorated": true
-      },
-      {
-        "name": "classify_anims_in_folder",
-        "args": [
-          "folder_path",
-          "max_clips",
-          "capabilities_needed"
-        ],
-        "summary": "L1: Classify AnimSequences under a content folder per USkeleton by motion and name, flagging root_motion_disabled drift hazards (Method §3.7) and coverage gaps.",
-        "decorated": true
-      },
-      {
-        "name": "coverage_report",
-        "args": [
-          "folder_path",
-          "target_l3",
-          "capabilities_needed",
-          "max_clips"
-        ],
-        "summary": "L1->L3: Generate a dedicated L3 coverage & gap report (MotionMatching vs StateMachine vs Procedural Locomotor) for an animation folder.",
-        "decorated": true
-      },
-      {
-        "name": "synthesize_creature_test_pack",
-        "args": [
-          "species",
-          "package_root",
-          "dry_run"
-        ],
-        "summary": "T1: Generate a non-standard-bone-named synthetic creature test pack (dog or fish) and its pairing manifest.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "traversal_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/traversal_toolset.py",
-    "summary": "Traversal and Motion Warping authoring tools for project 02.",
-    "toolCount": 8,
-    "tools": [
-      {
-        "name": "dump_anim_notifies_detailed",
-        "args": [
-          "animation_path"
-        ],
-        "summary": "Reflect all notify-event and notify-object properties on a sequence or montage.",
-        "decorated": true
-      },
-      {
-        "name": "create_or_update_montage_full",
-        "args": [
-          "package_path",
-          "asset_name",
-          "source_animation_path",
-          "slot_name",
-          "blend_in_time",
-          "blend_out_time",
-          "section_name",
-          "notifies_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create/reuse an AnimMontage, configure slot/blends/section, and author notify states.",
-        "decorated": true
-      },
-      {
-        "name": "manage_anim_notifies",
-        "args": [
-          "montage_path",
-          "notifies_json",
-          "track_name",
-          "replace_track",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Replace or append MotionWarping/PoseSearch notify states on an AnimMontage.",
-        "decorated": true
-      },
-      {
-        "name": "build_output_enum_chooser",
-        "args": [
-          "package_path",
-          "asset_name",
-          "context_class_path",
-          "property_name",
-          "enum_path",
-          "rows_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Build a guarded Chooser with an OutputEnum column and asset results.",
-        "decorated": true
-      },
-      {
-        "name": "build_input_enum_chooser",
-        "args": [
-          "package_path",
-          "asset_name",
-          "context_struct_path",
-          "property_name",
-          "enum_path",
-          "rows_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Build a guarded struct-context Chooser keyed by an input enum.",
-        "decorated": true
-      },
-      {
-        "name": "create_user_defined_enum",
-        "args": [
-          "package_path",
-          "asset_name",
-          "values_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create a guarded UserDefinedEnum and add its display values.",
-        "decorated": true
-      },
-      {
-        "name": "create_user_defined_struct",
-        "args": [
-          "package_path",
-          "asset_name",
-          "properties_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Create a guarded UserDefinedStruct and add typed properties.",
-        "decorated": true
-      },
-      {
-        "name": "build_traversal_trace_function",
-        "args": [
-          "blueprint_path",
-          "function_name",
-          "spec_json",
-          "dry_run",
-          "allowed_roots"
-        ],
-        "summary": "Build and wire a guarded K2 traversal function from a declarative spec.",
-        "decorated": true
-      }
-    ]
-  },
-  {
-    "module": "verify_toolset",
-    "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/verify_toolset.py",
-    "summary": "T7: AnimLocoVerifyTools — L6 Verification (Compilation report, PIE recording judgment, PIE key injection, Structural Golden Diff, and 7-Layer Health Audit).",
-    "toolCount": 9,
-    "tools": [
-      {
-        "name": "compile_and_report",
-        "args": [
-          "asset_paths"
-        ],
-        "summary": "L6: Compile one or more Blueprints / AnimBlueprints / ChooserTables and return a structured error & warning report.",
-        "decorated": true
-      },
-      {
-        "name": "simulate_pie_input",
-        "args": [
-          "key_name",
-          "event_type",
-          "amount"
-        ],
-        "summary": "L6: Feed a simulated key or gamepad event directly into the active PIE world's PlayerController (uses C++ UAnimBuildInputTestLibrary::SimulateKey).",
-        "decorated": true
-      },
-      {
-        "name": "judge_pie_recording",
-        "args": [
-          "track_json_path",
-          "profile_json_path",
-          "check_continuity"
-        ],
-        "summary": "L6: Re-score a recorded PIE bone trajectory JSON (*_pie_track.json) using calibrated gait, foot-plant, and continuity metrics (Method §3.8).",
-        "decorated": true
-      },
-      {
-        "name": "diff_against_distill_golden",
-        "args": [
-          "asset_path",
-          "distill_project_dir"
-        ],
-        "summary": "L6: Structural diff of a live AnimBlueprint, Blueprint, or ChooserTable against a golden snapshot using dump_diff.",
-        "decorated": true
-      },
-      {
-        "name": "audit_project_health",
-        "args": [
-          "roots"
-        ],
-        "summary": "L0-L6: One-call comprehensive 7-layer animation architecture health audit across the open project.",
-        "decorated": true
-      },
-      {
-        "name": "audit_zero_crutches",
-        "args": [
-          "generated_root"
-        ],
-        "summary": "T7 Hard Gate: Assert zero private AnimBuild runtime parents and zero AnimGraphNode_AnimBuild* nodes under /Game/_AnimBuild/**.",
-        "decorated": true
-      },
-      {
-        "name": "compile_all_project_blueprints",
-        "args": [
-          "roots"
-        ],
-        "summary": "T7 Hard Gate: Force-load and compile every Blueprint / AnimBlueprint / WidgetBlueprint across all mounted content roots.",
-        "decorated": true
-      },
-      {
-        "name": "audit_dependency_firewall",
-        "args": [
-          "generated_root"
-        ],
-        "summary": "T7 Hard Gate: Recursive AssetRegistry audit proving 0 references from /Game/_AnimBuild/** to source Blueprint/Chooser/PSD/BlendSpace assets.",
-        "decorated": true
-      },
-      {
-        "name": "audit_cold_boot_log",
-        "args": [
-          "log_path"
-        ],
-        "summary": "T7 Hard Gate: Scan a UE Editor Saved/Logs/*.log file for zero LoadErrors, zero Blueprint compile failures, and zero LogBlueprint: Error lines.",
-        "decorated": true
-      }
-    ]
-  }
-]
+{
+  "schemaVersion": 2,
+  "toolsetCount": 16,
+  "toolsetClassCount": 18,
+  "totalTools": 151,
+  "decoratorCount": 151,
+  "uniquePerModuleCount": 149,
+  "uniqueGlobalCount": 148,
+  "registeredClasses": [
+    "AnimLocoProjectTools",
+    "AnimLocoSkeletonAssetTools",
+    "AnimLocoMovementTools",
+    "AnimLocoChooserTools",
+    "AnimLocoPoseSearchTools",
+    "AnimLocoAnimGraphTools",
+    "AnimLocoLayeringTools",
+    "AnimLocoActionTools",
+    "AnimLocoVerifyTools",
+    "AnimLocoCombatComboTools",
+    "AnimLocoBlueprintK2Tools",
+    "AnimLocoControlRigTools",
+    "AnimLocoTraversalMontageTools",
+    "AnimLocoALSStateMachineTools",
+    "AnimLocoLinkedLayerTools",
+    "AnimLocoHybridOverlayTools",
+    "AnimLocoMoverGasTools",
+    "AnimLocoCleanRoomTools"
+  ],
+  "toolsets": [
+    {
+      "module": "actions_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/actions_toolset.py",
+      "summary": "T6: AnimLocoActionTools — L5 Actions (Traversal, AnimMontage, MotionWarping windows, and UAnimBuildActionSet authoring).",
+      "classes": [
+        "AnimLocoActionTools"
+      ],
+      "toolCount": 5,
+      "uniqueToolCount": 5,
+      "tools": [
+        {
+          "className": "AnimLocoActionTools",
+          "name": "describe_montage",
+          "qualifiedName": "AnimLocoActionTools.describe_montage",
+          "args": [
+            "montage_path"
+          ],
+          "summary": "L5: Describe an AnimMontage (length, blend in/out times, notifies including MotionWarping windows, and root motion).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoActionTools",
+          "name": "inspect_traversal",
+          "qualifiedName": "AnimLocoActionTools.inspect_traversal",
+          "args": [
+            "chooser_or_folder_path"
+          ],
+          "summary": "L5: Discover and dump Traversal Chooser tables (CHT_Traversal*) and summarize their ActionType / ObstacleHeight decision columns.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoActionTools",
+          "name": "inspect_action_set",
+          "qualifiedName": "AnimLocoActionTools.inspect_action_set",
+          "args": [
+            "action_set_path"
+          ],
+          "summary": "L5: Inspect a UAnimBuildActionSet data asset (actions, triggers, movement primitive owners, montages, and chooser phases).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoActionTools",
+          "name": "build_action_set",
+          "qualifiedName": "AnimLocoActionTools.build_action_set",
+          "args": [
+            "package_path",
+            "asset_name",
+            "actions_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L5: Guarded creation or update of a UAnimBuildActionSet data asset from a JSON list of action specifications.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoActionTools",
+          "name": "inject_gasp_continuous_action",
+          "qualifiedName": "AnimLocoActionTools.inject_gasp_continuous_action",
+          "args": [
+            "target_root",
+            "spec_json",
+            "dry_run"
+          ],
+          "summary": "T6: Incrementally inject a GASP Chooser + MotionWarping + PoseHistory continuous action spec.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "als_statemachine_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/als_statemachine_toolset.py",
+      "summary": "T4-ALS: state-machine introspection and authoring for classic ALS AnimBPs.",
+      "classes": [
+        "AnimLocoALSStateMachineTools"
+      ],
+      "toolCount": 21,
+      "uniqueToolCount": 21,
+      "tools": [
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "list_state_machines",
+          "qualifiedName": "AnimLocoALSStateMachineTools.list_state_machines",
+          "args": [
+            "abp_path"
+          ],
+          "summary": "List state machines and their containing graph names.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "inspect_state_machine",
+          "qualifiedName": "AnimLocoALSStateMachineTools.inspect_state_machine",
+          "args": [
+            "abp_path",
+            "state_machine_name"
+          ],
+          "summary": "Return states, transitions, entry metadata, and rule summaries for one or all machines.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "describe_anim_blueprint",
+          "qualifiedName": "AnimLocoALSStateMachineTools.describe_anim_blueprint",
+          "args": [
+            "abp_path"
+          ],
+          "summary": "Return the bridge's bounded AnimBlueprint description as JSON.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "probe_state_machine",
+          "qualifiedName": "AnimLocoALSStateMachineTools.probe_state_machine",
+          "args": [
+            "abp_path",
+            "state_machine_name"
+          ],
+          "summary": "Return a bridge probe of state-machine wiring and transition metadata.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "sample_sequence_curves",
+          "qualifiedName": "AnimLocoALSStateMachineTools.sample_sequence_curves",
+          "args": [
+            "anim_path",
+            "curve_names_json"
+          ],
+          "summary": "Sample authored ALS sequence curves through the C++ bridge.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "get_transitions",
+          "qualifiedName": "AnimLocoALSStateMachineTools.get_transitions",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "state_name"
+          ],
+          "summary": "Return transition metadata, optionally filtered by source state.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "validate_state_machine",
+          "qualifiedName": "AnimLocoALSStateMachineTools.validate_state_machine",
+          "args": [
+            "abp_path",
+            "state_machine_name"
+          ],
+          "summary": "Validate entry state, animation wiring, reachability, and inert transition rules.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "build_state_machine",
+          "qualifiedName": "AnimLocoALSStateMachineTools.build_state_machine",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "spec_json",
+            "pos_x",
+            "pos_y",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Build or extend an ALS machine from a declarative JSON spec in a guarded transaction.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "set_state_animation",
+          "qualifiedName": "AnimLocoALSStateMachineTools.set_state_animation",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "state_name",
+            "animation_path",
+            "loop",
+            "play_rate",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Assign an animation sequence to an ALS state in a guarded transaction.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "set_transition_rule",
+          "qualifiedName": "AnimLocoALSStateMachineTools.set_transition_rule",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "source_state",
+            "dest_state",
+            "rule_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Set a bool, comparison, automatic, or always transition rule in one guarded call.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "create_state_machine",
+          "qualifiedName": "AnimLocoALSStateMachineTools.create_state_machine",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "pos_x",
+            "pos_y",
+            "dry_run",
+            "graph_name"
+          ],
+          "summary": "Create the top-level state-machine node through the C++ bridge.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "add_state_or_conduit_or_alias",
+          "qualifiedName": "AnimLocoALSStateMachineTools.add_state_or_conduit_or_alias",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "node_type",
+            "node_name",
+            "spec_json",
+            "dry_run"
+          ],
+          "summary": "Add an ALS state, conduit, or state alias from one JSON descriptor.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "add_state_transition_and_rule",
+          "qualifiedName": "AnimLocoALSStateMachineTools.add_state_transition_and_rule",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "source_state",
+            "dest_state",
+            "transition_json",
+            "dry_run"
+          ],
+          "summary": "Add an ALS transition and atomically author its rule and blend settings.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "populate_state_pose_graph",
+          "qualifiedName": "AnimLocoALSStateMachineTools.populate_state_pose_graph",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "state_name",
+            "pose_graph_json",
+            "dry_run"
+          ],
+          "summary": "Populate an ALS state's pose graph through the C++ graph-authoring bridge.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "configure_layered_bone_blend",
+          "qualifiedName": "AnimLocoALSStateMachineTools.configure_layered_bone_blend",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "node_id",
+            "config_json",
+            "dry_run"
+          ],
+          "summary": "Configure ALS LayeredBoneBlend branch filters and blend depths.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "configure_skeletal_control_and_curve_nodes",
+          "qualifiedName": "AnimLocoALSStateMachineTools.configure_skeletal_control_and_curve_nodes",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "config_json",
+            "dry_run"
+          ],
+          "summary": "Configure ALS skeletal-control and curve-driven nodes from JSON.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "duplicate_and_author_anim_sequence",
+          "qualifiedName": "AnimLocoALSStateMachineTools.duplicate_and_author_anim_sequence",
+          "args": [
+            "source_sequence_path",
+            "package_path",
+            "asset_name",
+            "recipe_json",
+            "dry_run"
+          ],
+          "summary": "Duplicate an authored ALS sequence and apply curves, notifies, and root settings.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "create_or_update_curve_and_datatable",
+          "qualifiedName": "AnimLocoALSStateMachineTools.create_or_update_curve_and_datatable",
+          "args": [
+            "package_path",
+            "asset_name",
+            "curves_json",
+            "datatable_json",
+            "dry_run"
+          ],
+          "summary": "Create/update ALS curves and optional footstep data-table rows.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "bake_kinematic_curves_and_sync_markers",
+          "qualifiedName": "AnimLocoALSStateMachineTools.bake_kinematic_curves_and_sync_markers",
+          "args": [
+            "source_sequence_path",
+            "target_package_path",
+            "target_asset_name",
+            "stance",
+            "gait",
+            "is_overlay",
+            "is_turn_in_place",
+            "enable_transition",
+            "enable_foot_ik",
+            "hand_ik_l",
+            "hand_ik_r",
+            "layering_overrides_json",
+            "extra_curves_json",
+            "dry_run"
+          ],
+          "summary": "T6: Invert contact velocity minima, torso speed, and root yaw rate to bake ALS curves & sync markers onto a copy under /Game/_AnimBuild/.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "bake_kinematic_curves_to_copy",
+          "qualifiedName": "AnimLocoALSStateMachineTools.bake_kinematic_curves_to_copy",
+          "args": [
+            "source_sequence_path",
+            "target_package_path",
+            "target_asset_name",
+            "stance",
+            "gait",
+            "is_overlay",
+            "enable_transition",
+            "dry_run"
+          ],
+          "summary": "T6: Duplicate an AnimSequence under /Game/_AnimBuild/ and bake ALS kinematic curves & sync markers from bone motion.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoALSStateMachineTools",
+          "name": "inject_als_state_extension",
+          "qualifiedName": "AnimLocoALSStateMachineTools.inject_als_state_extension",
+          "args": [
+            "abp_path",
+            "state_machine_name",
+            "extension_spec_json",
+            "dry_run"
+          ],
+          "summary": "T6: Incrementally inject a native ALS state (e.g. Slide) plus its entry/exit transitions and pose graph.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "animgraph_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/animgraph_toolset.py",
+      "summary": "T4: AnimLocoAnimGraphTools — L3/L4 AnimBlueprint Pose Flow DAG, BlueprintDumpTool CDO/StateMachine rule introspection, behavioral digest, linked layers, and guarded node operations.",
+      "classes": [
+        "AnimLocoAnimGraphTools"
+      ],
+      "toolCount": 13,
+      "uniqueToolCount": 13,
+      "tools": [
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "dump_anim_blueprint",
+          "qualifiedName": "AnimLocoAnimGraphTools.dump_anim_blueprint",
+          "args": [
+            "abp_path",
+            "graph_filter",
+            "detail",
+            "max_value_length",
+            "offset",
+            "max_chars"
+          ],
+          "summary": "L3/L4: Dump an AnimBlueprint's graphs (AnimGraph, StateMachines, States, Transitions, Linked Layers, ThreadSafeUpdate Functions) without crashing on cycles or composite nodes.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "dump_blueprint_structured",
+          "qualifiedName": "AnimLocoAnimGraphTools.dump_blueprint_structured",
+          "args": [
+            "asset_path",
+            "mode",
+            "section_filter",
+            "offset",
+            "max_chars"
+          ],
+          "summary": "L2/L3/L4: Run BlueprintDumpTool's read-only DumpAnimBP / DumpBP introspection and return paginated structured text in the standard AnimLoco envelope.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "trace_pose_path",
+          "qualifiedName": "AnimLocoAnimGraphTools.trace_pose_path",
+          "args": [
+            "abp_path",
+            "graph_name"
+          ],
+          "summary": "L3/L4: Trace the Pose Flow DAG backwards from OutputPose (penetrating UseCachedPose -> SaveCachedPose, owned StateMachine/BlendStack subgraphs, local LinkedAnimLayer graphs, and external LinkedAnimGraph AnimBlueprints) and verify Method §3.2 / §3.8 rules on true ancestor paths.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "list_linked_layers",
+          "qualifiedName": "AnimLocoAnimGraphTools.list_linked_layers",
+          "args": [
+            "abp_path"
+          ],
+          "summary": "L4: List all LinkedAnimLayer and LinkedAnimGraph nodes inside an AnimBlueprint along with their Layer / Interface / InstanceClass bindings.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "dump_anim_layer_interface",
+          "qualifiedName": "AnimLocoAnimGraphTools.dump_anim_layer_interface",
+          "args": [
+            "ali_path"
+          ],
+          "summary": "L4: Dump an AnimLayerInterface asset (ALI_OverlayPose, ALI_OverlayBase, ALI_Overlay) and list all layer function graphs and their pose inputs/outputs.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "set_always_dynamic_properties",
+          "qualifiedName": "AnimLocoAnimGraphTools.set_always_dynamic_properties",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "node_id",
+            "property_names",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L4: Guarded tool to mark properties of an AnimGraph node's runtime struct as AlwaysDynamic so C++ AnimInstances can update them at runtime.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "bind_pin_to_variable",
+          "qualifiedName": "AnimLocoAnimGraphTools.bind_pin_to_variable",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "node_id",
+            "pin_name",
+            "variable_name",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L3/L4: Guarded tool to wire a member variable of the AnimBlueprint (or its native parent class) into a pin of an AnimGraph node (exposing the pin if hidden).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "set_cached_pose_and_add_use",
+          "qualifiedName": "AnimLocoAnimGraphTools.set_cached_pose_and_add_use",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "save_node_id",
+            "cache_name",
+            "add_use_x",
+            "add_use_y",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L4: Guarded tool to name a SaveCachedPose node and spawn a linked UseCachedPose node in the same graph.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "set_control_rig_class_on_node",
+          "qualifiedName": "AnimLocoAnimGraphTools.set_control_rig_class_on_node",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "node_id",
+            "control_rig_class_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L4: Encapsulates the UE 5.8 ControlRigAssetReference.BlueprintRigClass import_text workaround on an AnimGraphNode_ControlRig.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "create_blend_space",
+          "qualifiedName": "AnimLocoAnimGraphTools.create_blend_space",
+          "args": [
+            "package_path",
+            "asset_name",
+            "skeleton_path",
+            "axis_x_json",
+            "axis_y_json",
+            "samples_json",
+            "interpolation_time",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L1/L3: Guarded creation of a 1D or 2D BlendSpace asset (ALS locomotion cycles / lean additive blend spaces).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "inspect_blend_space",
+          "qualifiedName": "AnimLocoAnimGraphTools.inspect_blend_space",
+          "args": [
+            "blend_space_path"
+          ],
+          "summary": "L1/L3: Inspect a 1D or 2D BlendSpace asset (axes, min/max, grid divisions, interpolation times, and sample points with animation sequences).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "inspect_state_machines",
+          "qualifiedName": "AnimLocoAnimGraphTools.inspect_state_machines",
+          "args": [
+            "abp_path",
+            "state_machine_filter"
+          ],
+          "summary": "L3/L4: Extract all State Machines inside an AnimBlueprint with entry state, states, conduits, state aliases, and FULL boolean transition rule expressions (via BlueprintDumpTool when enabled).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoAnimGraphTools",
+          "name": "describe_pins",
+          "qualifiedName": "AnimLocoAnimGraphTools.describe_pins",
+          "args": [
+            "blueprint_path",
+            "graph_name",
+            "node_id"
+          ],
+          "summary": "L1: Return detailed pin descriptors (direction, type, default, links) for a node via AnimBuildGraphLibrary::DescribePins.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "chooser_posesearch_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/chooser_posesearch_toolset.py",
+      "summary": "T3a & T3b: AnimLocoChooserTools & AnimLocoPoseSearchTools — L3 Pose Selection (GASP / GASPALS Core).",
+      "classes": [
+        "AnimLocoChooserTools",
+        "AnimLocoPoseSearchTools"
+      ],
+      "toolCount": 12,
+      "uniqueToolCount": 12,
+      "tools": [
+        {
+          "className": "AnimLocoChooserTools",
+          "name": "dump_chooser",
+          "qualifiedName": "AnimLocoChooserTools.dump_chooser",
+          "args": [
+            "chooser_path",
+            "output_format",
+            "recursive",
+            "max_rows"
+          ],
+          "summary": "L3: Read a UChooserTable (columns, property bindings, rows, result assets, and nested tables) with UserDefinedEnum DisplayNames resolved.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoChooserTools",
+          "name": "evaluate_chooser",
+          "qualifiedName": "AnimLocoChooserTools.evaluate_chooser",
+          "args": [
+            "chooser_path",
+            "context_values_json",
+            "evaluate_nested",
+            "stop_on_first_match"
+          ],
+          "summary": "L3: Dry-run evaluate a UChooserTable against test state values (e.g. '{\"Gait\": \"Run\", \"MovementMode\": \"OnGround\", \"Stance\": \"Stand\", \"Speed2D\": 350}').",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoChooserTools",
+          "name": "build_or_update_chooser",
+          "qualifiedName": "AnimLocoChooserTools.build_or_update_chooser",
+          "args": [
+            "package_path",
+            "asset_name",
+            "context_class_path",
+            "columns_json",
+            "rows_json",
+            "dry_run",
+            "allowed_roots",
+            "context_struct_path"
+          ],
+          "summary": "L3: Guarded creation or rebuild of a UChooserTable (Class OR ScriptStruct context) with columns and Asset/NestedChooser rows.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoChooserTools",
+          "name": "create_chooser_with_struct",
+          "qualifiedName": "AnimLocoChooserTools.create_chooser_with_struct",
+          "args": [
+            "package_path",
+            "asset_name",
+            "context_struct_path",
+            "columns_json",
+            "rows_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L3: Guarded creation or rebuild of a UChooserTable bound to a UScriptStruct context (CreateChooserTableWithStruct).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoPoseSearchTools",
+          "name": "dump_schema",
+          "qualifiedName": "AnimLocoPoseSearchTools.dump_schema",
+          "args": [
+            "schema_path"
+          ],
+          "summary": "L3: Dump a UPoseSearchSchema (SampleRate, Skeletons, MirrorDataTable, and Channels/SubChannels).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoPoseSearchTools",
+          "name": "dump_database",
+          "qualifiedName": "AnimLocoPoseSearchTools.dump_database",
+          "args": [
+            "database_path",
+            "detail"
+          ],
+          "summary": "L3: Dump a UPoseSearchDatabase (Schema, CostBiases, PoseSearchMode, IndexStats, and animation entries).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoPoseSearchTools",
+          "name": "probe_database",
+          "qualifiedName": "AnimLocoPoseSearchTools.probe_database",
+          "args": [
+            "database_path",
+            "asset_name_filter",
+            "top_n"
+          ],
+          "summary": "L3: Probe an indexed UPoseSearchDatabase for pose slice ranges, mirror status, reselection flags, and speed statistics.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoPoseSearchTools",
+          "name": "create_schema_from_profile",
+          "qualifiedName": "AnimLocoPoseSearchTools.create_schema_from_profile",
+          "args": [
+            "package_path",
+            "asset_name",
+            "skeleton_path",
+            "sample_rate",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L0->L3: Guarded creation of a UPoseSearchSchema configured automatically from the skeleton's L0 geometric profile (GASP trajectory samples + foot position/velocity + pelvis heading).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoPoseSearchTools",
+          "name": "create_or_update_database",
+          "qualifiedName": "AnimLocoPoseSearchTools.create_or_update_database",
+          "args": [
+            "package_path",
+            "asset_name",
+            "schema_path",
+            "entries_json",
+            "build_index",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L3: Guarded creation or update of a UPoseSearchDatabase with animation entries and synchronous index building.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoPoseSearchTools",
+          "name": "add_schema_curve_channel",
+          "qualifiedName": "AnimLocoPoseSearchTools.add_schema_curve_channel",
+          "args": [
+            "schema_path",
+            "curve_name",
+            "weight",
+            "sample_time_offset",
+            "use_character_pose",
+            "normalization_group",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L3: Add a PoseSearchFeatureChannel_Curve to a UPoseSearchSchema and finalize schema channels/cardinality.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoPoseSearchTools",
+          "name": "clear_schema_channels",
+          "qualifiedName": "AnimLocoPoseSearchTools.clear_schema_channels",
+          "args": [
+            "schema_path",
+            "channel_class_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L3: Clear channels from a UPoseSearchSchema (all channels if channel_class_path is empty) and finalize.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoPoseSearchTools",
+          "name": "describe_database_animations",
+          "qualifiedName": "AnimLocoPoseSearchTools.describe_database_animations",
+          "args": [
+            "database_path"
+          ],
+          "summary": "L1: Return pipe-delimited animation entry descriptors from a UPoseSearchDatabase.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "clean_room_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/clean_room_toolset.py",
+      "summary": "Clean-room material, raw FBX batch I/O, synthetic skeleton/sequence, retarget, and PhysicsAsset MCP tools.",
+      "classes": [
+        "AnimLocoCleanRoomTools"
+      ],
+      "toolCount": 9,
+      "uniqueToolCount": 9,
+      "tools": [
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "create_clean_material",
+          "qualifiedName": "AnimLocoCleanRoomTools.create_clean_material",
+          "args": [
+            "package_path",
+            "asset_name",
+            "base_color_rgba_json",
+            "roughness",
+            "metallic",
+            "opacity",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create a clean PBR material (with optional opacity) inside UE under allowed_roots.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "create_synthetic_skeletal_asset",
+          "qualifiedName": "AnimLocoCleanRoomTools.create_synthetic_skeletal_asset",
+          "args": [
+            "spec_json",
+            "target_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create a synthetic USkeleton + USkeletalMesh from a JSON joint/mesh specification.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "create_or_update_anim_sequence",
+          "qualifiedName": "AnimLocoCleanRoomTools.create_or_update_anim_sequence",
+          "args": [
+            "spec_json",
+            "target_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create or update a procedural keyframed AnimSequence from a JSON track specification.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "import_raw_fbx_batch",
+          "qualifiedName": "AnimLocoCleanRoomTools.import_raw_fbx_batch",
+          "args": [
+            "batch_json",
+            "target_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Batch-import raw FBX meshes/animations into UE content folders (pass allowed_roots=['/Game/RawInputs/'] for raw intake).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "export_fbx_batch",
+          "qualifiedName": "AnimLocoCleanRoomTools.export_fbx_batch",
+          "args": [
+            "batch_json"
+          ],
+          "summary": "Read-only batch export of UE SkeletalMeshes / AnimSequences to raw FBX files on disk.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "sanitize_raw_asset",
+          "qualifiedName": "AnimLocoCleanRoomTools.sanitize_raw_asset",
+          "args": [
+            "asset_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Strip notifies/curves/modifier metadata from an imported raw AnimSequence or SkeletalMesh.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "save_asset_package",
+          "qualifiedName": "AnimLocoCleanRoomTools.save_asset_package",
+          "args": [
+            "package_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Save a UE asset package explicitly under allowed_roots (write-guarded).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "retarget_anim_sequences_clean_room",
+          "qualifiedName": "AnimLocoCleanRoomTools.retarget_anim_sequences_clean_room",
+          "args": [
+            "request_json",
+            "target_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create temporary clean-room IK rigs/retargeter, retarget AnimSequences, and clean up intermediates.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCleanRoomTools",
+          "name": "create_physics_asset",
+          "qualifiedName": "AnimLocoCleanRoomTools.create_physics_asset",
+          "args": [
+            "skeletal_mesh_path",
+            "target_asset_path",
+            "assign_to_mesh",
+            "min_bone_size",
+            "disable_collisions_by_default",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create and populate a clean native UPhysicsAsset with rigid bodies & constraints for a SkeletalMesh.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "combat_combo_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/combat_combo_toolset.py",
+      "summary": "Combat combo authoring for AnimLoco architectures.",
+      "classes": [
+        "AnimLocoCombatComboTools"
+      ],
+      "toolCount": 2,
+      "uniqueToolCount": 2,
+      "tools": [
+        {
+          "className": "AnimLocoCombatComboTools",
+          "name": "ensure_combat_animgraph_slots",
+          "qualifiedName": "AnimLocoCombatComboTools.ensure_combat_animgraph_slots",
+          "args": [
+            "anim_bp_path",
+            "fullbody_slot",
+            "upperbody_slot",
+            "spine_bone",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Ensure full-body and mesh-space upper-body slot nodes exist in AnimGraph.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoCombatComboTools",
+          "name": "build_combat_combo_assets",
+          "qualifiedName": "AnimLocoCombatComboTools.build_combat_combo_assets",
+          "args": [
+            "combo_spec_json",
+            "output_folder",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Build combo montages, sections, notify windows, data, and character component wiring.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "gasp_core_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/gasp_core_toolset.py",
+      "summary": "GASP core authoring tools for Blueprint, AnimGraph, PoseSearch and Control Rig.",
+      "classes": [
+        "AnimLocoBlueprintK2Tools",
+        "AnimLocoControlRigTools"
+      ],
+      "toolCount": 28,
+      "uniqueToolCount": 26,
+      "tools": [
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "create_blueprint_asset",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.create_blueprint_asset",
+          "args": [
+            "package_path",
+            "asset_name",
+            "blueprint_type",
+            "parent_class_path",
+            "skeleton_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "manage_blueprint_variables",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.manage_blueprint_variables",
+          "args": [
+            "asset_path",
+            "variables_json",
+            "remove_names_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "manage_scs_components",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.manage_scs_components",
+          "args": [
+            "asset_path",
+            "components_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "create_or_get_function_graph",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.create_or_get_function_graph",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "graph_type",
+            "parent_graph",
+            "override",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "spawn_and_wire_k2_nodes",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.spawn_and_wire_k2_nodes",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "nodes_json",
+            "links_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "create_anim_graph_node",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.create_anim_graph_node",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_type",
+            "node_id",
+            "x",
+            "y",
+            "properties_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "wire_anim_graph_pins",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.wire_anim_graph_pins",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "links_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "set_anim_node_properties",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.set_anim_node_properties",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id",
+            "properties_json",
+            "pin_defaults_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "author_blend_stack_sample_graph",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.author_blend_stack_sample_graph",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id",
+            "sample_graph_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "bind_property_access_on_node",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.bind_property_access_on_node",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id",
+            "bindings_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "dump_property_access_bindings",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.dump_property_access_bindings",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "author_pose_search_schema_channels",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.author_pose_search_schema_channels",
+          "args": [
+            "package_path",
+            "asset_name",
+            "skeleton_path",
+            "channels_json",
+            "sample_rate",
+            "trajectory_weight",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "create_or_update_normalization_set",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.create_or_update_normalization_set",
+          "args": [
+            "package_path",
+            "asset_name",
+            "databases_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "create_or_update_database",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.create_or_update_database",
+          "args": [
+            "package_path",
+            "asset_name",
+            "schema_path",
+            "entries_json",
+            "continuing_pose_cost_bias",
+            "base_cost_bias",
+            "looping_cost_bias",
+            "pose_search_mode",
+            "tags_json",
+            "build_index",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "dump_control_rig_graph",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.dump_control_rig_graph",
+          "args": [
+            "control_rig_path",
+            "graph_name"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "build_or_edit_control_rig",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.build_or_edit_control_rig",
+          "args": [
+            "control_rig_path",
+            "skeleton_path",
+            "construction_nodes_json",
+            "forward_solve_nodes_json",
+            "links_json",
+            "pin_defaults_json",
+            "proxy_bones_json",
+            "reference_rig",
+            "compile",
+            "save",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "set_anim_node_function_binding",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.set_anim_node_function_binding",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id",
+            "binding_slot",
+            "function_name",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "bind_property_access_path",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.bind_property_access_path",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id",
+            "property_name",
+            "property_path",
+            "is_function",
+            "is_promotion",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "add_input_key_event_node",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.add_input_key_event_node",
+          "args": [
+            "asset_path",
+            "key",
+            "graph_name",
+            "x",
+            "y",
+            "consume_input",
+            "override_parent",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "get_node_bound_graph_info",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.get_node_bound_graph_info",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "add_k2_call_function_node",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.add_k2_call_function_node",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "class_path",
+            "function_name",
+            "x",
+            "y",
+            "pin_defaults_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "add_k2_variable_node",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.add_k2_variable_node",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "variable",
+            "is_set",
+            "class_path",
+            "x",
+            "y",
+            "pin_defaults_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "split_k2_pin",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.split_k2_pin",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id",
+            "pin_name",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "add_k2_break_struct_node",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.add_k2_break_struct_node",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "struct_path",
+            "x",
+            "y",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "configure_k2_function_signature",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.configure_k2_function_signature",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "thread_safe",
+            "pure",
+            "const_function",
+            "param_flags_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoBlueprintK2Tools",
+          "name": "set_anim_node_tag",
+          "qualifiedName": "AnimLocoBlueprintK2Tools.set_anim_node_tag",
+          "args": [
+            "asset_path",
+            "graph_name",
+            "node_id",
+            "tag",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoControlRigTools",
+          "name": "dump_control_rig_graph",
+          "qualifiedName": "AnimLocoControlRigTools.dump_control_rig_graph",
+          "args": [
+            "control_rig_path",
+            "graph_name"
+          ],
+          "summary": "",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoControlRigTools",
+          "name": "build_or_edit_control_rig",
+          "qualifiedName": "AnimLocoControlRigTools.build_or_edit_control_rig",
+          "args": [
+            "control_rig_path",
+            "skeleton_path",
+            "construction_nodes_json",
+            "forward_solve_nodes_json",
+            "links_json",
+            "pin_defaults_json",
+            "proxy_bones_json",
+            "reference_rig",
+            "compile",
+            "save",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "hybrid_overlay_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/hybrid_overlay_toolset.py",
+      "summary": "T5b: native ALS-GASP overlay construction tools for Worker 05.",
+      "classes": [
+        "AnimLocoHybridOverlayTools"
+      ],
+      "toolCount": 5,
+      "uniqueToolCount": 5,
+      "tools": [
+        {
+          "className": "AnimLocoHybridOverlayTools",
+          "name": "create_child_anim_blueprint_and_override_assets",
+          "qualifiedName": "AnimLocoHybridOverlayTools.create_child_anim_blueprint_and_override_assets",
+          "args": [
+            "parent_abp_path",
+            "child_package_path",
+            "child_name",
+            "overrides_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create a derived AnimBlueprint and round-trip ParentAssetOverrides.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoHybridOverlayTools",
+          "name": "dump_anim_blueprint_asset_overrides",
+          "qualifiedName": "AnimLocoHybridOverlayTools.dump_anim_blueprint_asset_overrides",
+          "args": [
+            "abp_path"
+          ],
+          "summary": "Return ParentAssetOverrides and the generated class defaults for an AnimBlueprint.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoHybridOverlayTools",
+          "name": "bake_inferred_layering_curves_to_copy",
+          "qualifiedName": "AnimLocoHybridOverlayTools.bake_inferred_layering_curves_to_copy",
+          "args": [
+            "skeleton_path",
+            "source_anim_path",
+            "base_anim_path",
+            "output_folder",
+            "output_name",
+            "sample_time",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Duplicate a curve-less overlay and bake geometrically inferred curves into every frame.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoHybridOverlayTools",
+          "name": "build_native_layer_blending_abp",
+          "qualifiedName": "AnimLocoHybridOverlayTools.build_native_layer_blending_abp",
+          "args": [
+            "skeleton_path",
+            "package_path",
+            "asset_name",
+            "profile_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Build a native-node LayerBlending AnimBlueprint from a geometric skeleton profile.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoHybridOverlayTools",
+          "name": "build_overlay_pose_abp_from_set",
+          "qualifiedName": "AnimLocoHybridOverlayTools.build_overlay_pose_abp_from_set",
+          "args": [
+            "parent_abp_path",
+            "package_path",
+            "asset_name",
+            "overlay_set_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Build an OverlayPose AnimBlueprint with native state and additive nodes.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "layering_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/layering_toolset.py",
+      "summary": "T5: AnimLocoLayeringTools — L4 ALS / ALS-GASP Per-Part Layering, Overlay States, and Leg Isolation checks (Method §3.3).",
+      "classes": [
+        "AnimLocoLayeringTools"
+      ],
+      "toolCount": 5,
+      "uniqueToolCount": 5,
+      "tools": [
+        {
+          "className": "AnimLocoLayeringTools",
+          "name": "inspect_layering",
+          "qualifiedName": "AnimLocoLayeringTools.inspect_layering",
+          "args": [
+            "asset_path"
+          ],
+          "summary": "L4: Inspect layering curves on an Overlay AnimSequence, or per-part blend logic inside a Layering AnimBlueprint (e.g. ABP_LayerBlending).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLayeringTools",
+          "name": "check_leg_isolation",
+          "qualifiedName": "AnimLocoLayeringTools.check_leg_isolation",
+          "args": [
+            "overlay_anim_paths"
+          ],
+          "summary": "L4 (Method §3.3): Verify that upper-body Overlay pose animations explicitly set BOTH Layering_Legs=0 and Layering_Pelvis=0 so they do not pollute locomotion or Pose History.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLayeringTools",
+          "name": "list_overlay_states",
+          "qualifiedName": "AnimLocoLayeringTools.list_overlay_states",
+          "args": [
+            "roots"
+          ],
+          "summary": "L4: Discover all Overlay AnimBlueprints, Overlay DataAssets (PDA_Overlay*), and Pose_* overlay animations in the project.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLayeringTools",
+          "name": "configure_layering_node",
+          "qualifiedName": "AnimLocoLayeringTools.configure_layering_node",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "node_id",
+            "skeleton_path",
+            "overlay_anim_path",
+            "base_anim_path",
+            "overlay_time",
+            "base_time",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L4: Legacy compatibility wrapper for guarded layering node configuration from the skeleton's L0 profile and an overlay pose clip.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLayeringTools",
+          "name": "infer_overlay_weights",
+          "qualifiedName": "AnimLocoLayeringTools.infer_overlay_weights",
+          "args": [
+            "skeleton_path",
+            "overlay_anim_path",
+            "base_anim_path",
+            "overlay_time",
+            "base_time"
+          ],
+          "summary": "L4 (Method §3.3): Read-only tool that samples an overlay pose against a base pose in component space, infers per-part layering weights (W, Add, LS), Hand IK, and finger weights from hand-to-chest geometry, and compares them against any authored Layering_* curves on the clip.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "linked_layer_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/linked_layer_toolset.py",
+      "summary": "T4 project 04 tools for ALS-Refactored linked animation layers.",
+      "classes": [
+        "AnimLocoLinkedLayerTools"
+      ],
+      "toolCount": 7,
+      "uniqueToolCount": 7,
+      "tools": [
+        {
+          "className": "AnimLocoLinkedLayerTools",
+          "name": "create_anim_layer_interface",
+          "qualifiedName": "AnimLocoLinkedLayerTools.create_anim_layer_interface",
+          "args": [
+            "package_path",
+            "asset_name",
+            "layer_signatures_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create an AnimLayerInterface and return pose/parameter signature metadata.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLinkedLayerTools",
+          "name": "implement_anim_layer_interface",
+          "qualifiedName": "AnimLocoLinkedLayerTools.implement_anim_layer_interface",
+          "args": [
+            "target_abp_path",
+            "interface_path",
+            "dry_run",
+            "allowed_roots",
+            "layer_graphs_json"
+          ],
+          "summary": "Implement an AnimLayerInterface and materialize LinkedInputPose/Blend/Root layer graphs.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLinkedLayerTools",
+          "name": "add_and_bind_linked_anim_node",
+          "qualifiedName": "AnimLocoLinkedLayerTools.add_and_bind_linked_anim_node",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "node_kind",
+            "interface_path",
+            "layer_name",
+            "instance_class_path",
+            "pin_bindings_json",
+            "dynamic_switch",
+            "dry_run",
+            "allowed_roots",
+            "dynamic_switch_json"
+          ],
+          "summary": "Add a LinkedAnimLayer or LinkedAnimGraph and apply literal pin defaults.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLinkedLayerTools",
+          "name": "create_anim_blueprint",
+          "qualifiedName": "AnimLocoLinkedLayerTools.create_anim_blueprint",
+          "args": [
+            "package_path",
+            "asset_name",
+            "skeleton_path",
+            "parent_class_path",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create a guarded AnimBlueprint for a generated linked-layer fixture.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLinkedLayerTools",
+          "name": "list_gameplay_tags",
+          "qualifiedName": "AnimLocoLinkedLayerTools.list_gameplay_tags",
+          "args": [
+            "prefix"
+          ],
+          "summary": "List registered GameplayTags, optionally filtered by prefix.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLinkedLayerTools",
+          "name": "configure_gameplay_tag_pins",
+          "qualifiedName": "AnimLocoLinkedLayerTools.configure_gameplay_tag_pins",
+          "args": [
+            "abp_path",
+            "graph_name",
+            "node_id",
+            "pin_values_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Set FGameplayTag and FGameplayTagContainer pin literals on a node.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoLinkedLayerTools",
+          "name": "create_or_update_data_asset",
+          "qualifiedName": "AnimLocoLinkedLayerTools.create_or_update_data_asset",
+          "args": [
+            "package_path",
+            "asset_name",
+            "class_path",
+            "properties_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create or update a DataAsset and recursively apply JSON properties.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "movement_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/movement_toolset.py",
+      "summary": "T2: AnimLocoMovementTools — L2 Displacement ownership (CMC, Mover 2.0 modes/transitions/settings, Trajectory source, and guarded CDO parameter updates).",
+      "classes": [
+        "AnimLocoMovementTools"
+      ],
+      "toolCount": 5,
+      "uniqueToolCount": 5,
+      "tools": [
+        {
+          "className": "AnimLocoMovementTools",
+          "name": "inspect_character_movement",
+          "qualifiedName": "AnimLocoMovementTools.inspect_character_movement",
+          "args": [
+            "character_bp_path"
+          ],
+          "summary": "L2: Inspect a Character/Pawn Blueprint's displacement owner (CMC vs Mover), actual speeds, acceleration, braking, friction, Mover MovementModes/SharedSettings, and rotation flags (Method §3.5).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoMovementTools",
+          "name": "inspect_mover_modes",
+          "qualifiedName": "AnimLocoMovementTools.inspect_mover_modes",
+          "args": [
+            "roots"
+          ],
+          "summary": "L2: Discover and inspect both Native C++ and Blueprint Mover MovementModes, Transitions, and MoverComponents in the project.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoMovementTools",
+          "name": "get_trajectory_source",
+          "qualifiedName": "AnimLocoMovementTools.get_trajectory_source",
+          "args": [
+            "character_or_abp_path"
+          ],
+          "summary": "L2->L3: Determine how the PoseSearch trajectory is generated (PoseHistory bGenerateTrajectory vs ABP Update_Trajectory vs Mover TrajectoryPredictor).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoMovementTools",
+          "name": "set_cmc_movement_params",
+          "qualifiedName": "AnimLocoMovementTools.set_cmc_movement_params",
+          "args": [
+            "character_bp_path",
+            "params_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L2: Guarded update of CharacterMovementComponent properties on a Character Blueprint's CDO.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoMovementTools",
+          "name": "compare_cmc_and_mover",
+          "qualifiedName": "AnimLocoMovementTools.compare_cmc_and_mover",
+          "args": [
+            "cmc_character_bp_path",
+            "mover_character_bp_path"
+          ],
+          "summary": "L2: Side-by-side comparison of a CMC Character Blueprint and a Mover Character Blueprint in the project (speeds, acceleration, braking, modes, and trajectory source).",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "mover_gas_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/mover_gas_toolset.py",
+      "summary": "T2/T5: Mover 2.0 and Gameplay Ability authoring helpers.",
+      "classes": [
+        "AnimLocoMoverGasTools"
+      ],
+      "toolCount": 5,
+      "uniqueToolCount": 5,
+      "tools": [
+        {
+          "className": "AnimLocoMoverGasTools",
+          "name": "configure_mover_component",
+          "qualifiedName": "AnimLocoMoverGasTools.configure_mover_component",
+          "args": [
+            "character_bp_path",
+            "movement_modes_json",
+            "shared_settings_json",
+            "starting_movement_mode",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Configure a Pawn/Character Mover component through reflected properties.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoMoverGasTools",
+          "name": "create_mover_mode_or_transition_blueprint",
+          "qualifiedName": "AnimLocoMoverGasTools.create_mover_mode_or_transition_blueprint",
+          "args": [
+            "package_path",
+            "asset_name",
+            "parent_class_path",
+            "graph_spec_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create a Blueprint derived from ``UBaseMovementMode`` or a transition.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoMoverGasTools",
+          "name": "create_gameplay_ability_blueprint",
+          "qualifiedName": "AnimLocoMoverGasTools.create_gameplay_ability_blueprint",
+          "args": [
+            "package_path",
+            "asset_name",
+            "parent_class_path",
+            "ability_config_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create a ``UGameplayAbility`` Blueprint with tag and instancing settings.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoMoverGasTools",
+          "name": "spawn_latent_task_node",
+          "qualifiedName": "AnimLocoMoverGasTools.spawn_latent_task_node",
+          "args": [
+            "ability_bp_path",
+            "graph_name",
+            "task_class_path",
+            "node_title",
+            "x",
+            "y",
+            "delegate_links_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Add a latent GAS task and wire its completion delegates in EventGraph.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoMoverGasTools",
+          "name": "resolve_reflected_class_path",
+          "qualifiedName": "AnimLocoMoverGasTools.resolve_reflected_class_path",
+          "args": [
+            "candidate_class_path"
+          ],
+          "summary": "L1: Resolve a Mover 2.0 or GameplayAbilities UClass path via runtime reflection without compile-time plugin dependency.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "project_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/project_toolset.py",
+      "summary": "T0: AnimLocoProjectTools — Architecture detection, L2->L3 state contract, cross-architecture mapping, asset dependency graph, and dirty-package audit.",
+      "classes": [
+        "AnimLocoProjectTools"
+      ],
+      "toolCount": 7,
+      "uniqueToolCount": 7,
+      "tools": [
+        {
+          "className": "AnimLocoProjectTools",
+          "name": "detect_architecture",
+          "qualifiedName": "AnimLocoProjectTools.detect_architecture",
+          "args": [
+            "roots"
+          ],
+          "summary": "Detect whether the open project is ALS-Community, ALS-Refactored, GASP, GASPALS, GASP-ALS-R, GASP-Refactored, or ALS-BP.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoProjectTools",
+          "name": "get_state_contract",
+          "qualifiedName": "AnimLocoProjectTools.get_state_contract",
+          "args": [
+            "roots"
+          ],
+          "summary": "Return the L2->L3 state vector contract for the project, resolving UserDefinedEnum display names (Method §3.4) and C++ enums.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoProjectTools",
+          "name": "map_across_architectures",
+          "qualifiedName": "AnimLocoProjectTools.map_across_architectures",
+          "args": [
+            "concept"
+          ],
+          "summary": "Map an animation concept across ALS-V4, ALS-Refactored, GASP, GASPALS, and GASP-ALS-R.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoProjectTools",
+          "name": "asset_census",
+          "qualifiedName": "AnimLocoProjectTools.asset_census",
+          "args": [
+            "roots"
+          ],
+          "summary": "Classify and count animation assets in the project by the L0-L5 seven-layer model.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoProjectTools",
+          "name": "dependency_graph",
+          "qualifiedName": "AnimLocoProjectTools.dependency_graph",
+          "args": [
+            "package_path",
+            "max_depth"
+          ],
+          "summary": "T0: Build the true multi-hop asset dependency and referencer graph around an animation asset (Character -> ABP -> Chooser -> PSD -> Schema/Anims).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoProjectTools",
+          "name": "audit_dirty_packages",
+          "qualifiedName": "AnimLocoProjectTools.audit_dirty_packages",
+          "args": [
+            "allowed_roots"
+          ],
+          "summary": "T0: List all currently dirty (unsaved) content packages in the Unreal Editor session and flag any outside allowed_roots.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoProjectTools",
+          "name": "audit_clean_room_purity",
+          "qualifiedName": "AnimLocoProjectTools.audit_clean_room_purity",
+          "args": [
+            "raw_root",
+            "check_outside_animbuild"
+          ],
+          "summary": "T0 Hard Gate: Verify that raw_root (and optionally all non-/_AnimBuild/ content) contains 0 Blueprint/AnimBlueprint/Chooser/PoseSearch/BlendSpace/AnimMontage assets.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "skeleton_assets_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/skeleton_assets_toolset.py",
+      "summary": "T1: AnimLocoSkeletonAssetTools — L0 Skeleton geometric profiling & L1 Multi-Skeleton Animation classification and coverage.",
+      "classes": [
+        "AnimLocoSkeletonAssetTools"
+      ],
+      "toolCount": 5,
+      "uniqueToolCount": 5,
+      "tools": [
+        {
+          "className": "AnimLocoSkeletonAssetTools",
+          "name": "profile_skeleton",
+          "qualifiedName": "AnimLocoSkeletonAssetTools.profile_skeleton",
+          "args": [
+            "skeleton_path"
+          ],
+          "summary": "L0: Profile a USkeleton from its geometry (pelvis, spine, head, legs, arms, axes, and Locomotor foot sets).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoSkeletonAssetTools",
+          "name": "describe_anim",
+          "qualifiedName": "AnimLocoSkeletonAssetTools.describe_anim",
+          "args": [
+            "anim_path",
+            "sample_key_bones"
+          ],
+          "summary": "L1: Inspect an AnimSequence (length, frames, root motion flag, float curves, notifies, sync markers, and optional key-bone motion classification).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoSkeletonAssetTools",
+          "name": "classify_anims_in_folder",
+          "qualifiedName": "AnimLocoSkeletonAssetTools.classify_anims_in_folder",
+          "args": [
+            "folder_path",
+            "max_clips",
+            "capabilities_needed"
+          ],
+          "summary": "L1: Classify AnimSequences under a content folder per USkeleton by motion and name, flagging root_motion_disabled drift hazards (Method §3.7) and coverage gaps.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoSkeletonAssetTools",
+          "name": "coverage_report",
+          "qualifiedName": "AnimLocoSkeletonAssetTools.coverage_report",
+          "args": [
+            "folder_path",
+            "target_l3",
+            "capabilities_needed",
+            "max_clips"
+          ],
+          "summary": "L1->L3: Generate a dedicated L3 coverage & gap report (MotionMatching vs StateMachine vs Procedural Locomotor) for an animation folder.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoSkeletonAssetTools",
+          "name": "synthesize_creature_test_pack",
+          "qualifiedName": "AnimLocoSkeletonAssetTools.synthesize_creature_test_pack",
+          "args": [
+            "species",
+            "package_root",
+            "dry_run"
+          ],
+          "summary": "T1: Generate a non-standard-bone-named synthetic creature test pack (dog or fish) and its pairing manifest.",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "traversal_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/traversal_toolset.py",
+      "summary": "Traversal and Motion Warping authoring tools for project 02.",
+      "classes": [
+        "AnimLocoTraversalMontageTools"
+      ],
+      "toolCount": 10,
+      "uniqueToolCount": 10,
+      "tools": [
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "dump_anim_notifies_detailed",
+          "qualifiedName": "AnimLocoTraversalMontageTools.dump_anim_notifies_detailed",
+          "args": [
+            "animation_path"
+          ],
+          "summary": "Reflect all notify-event and notify-object properties on a sequence or montage.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "create_or_update_montage_full",
+          "qualifiedName": "AnimLocoTraversalMontageTools.create_or_update_montage_full",
+          "args": [
+            "package_path",
+            "asset_name",
+            "source_animation_path",
+            "slot_name",
+            "blend_in_time",
+            "blend_out_time",
+            "section_name",
+            "notifies_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create/reuse an AnimMontage, configure slot/blends/section, and author notify states.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "manage_anim_notifies",
+          "qualifiedName": "AnimLocoTraversalMontageTools.manage_anim_notifies",
+          "args": [
+            "montage_path",
+            "notifies_json",
+            "track_name",
+            "replace_track",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Replace or append MotionWarping/PoseSearch notify states on an AnimMontage.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "build_output_enum_chooser",
+          "qualifiedName": "AnimLocoTraversalMontageTools.build_output_enum_chooser",
+          "args": [
+            "package_path",
+            "asset_name",
+            "context_class_path",
+            "property_name",
+            "enum_path",
+            "rows_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Build a guarded Chooser with an OutputEnum column and asset results.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "build_input_enum_chooser",
+          "qualifiedName": "AnimLocoTraversalMontageTools.build_input_enum_chooser",
+          "args": [
+            "package_path",
+            "asset_name",
+            "context_struct_path",
+            "property_name",
+            "enum_path",
+            "rows_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Build a guarded struct-context Chooser keyed by an input enum.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "create_user_defined_enum",
+          "qualifiedName": "AnimLocoTraversalMontageTools.create_user_defined_enum",
+          "args": [
+            "package_path",
+            "asset_name",
+            "values_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create a guarded UserDefinedEnum and add its display values.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "create_user_defined_struct",
+          "qualifiedName": "AnimLocoTraversalMontageTools.create_user_defined_struct",
+          "args": [
+            "package_path",
+            "asset_name",
+            "properties_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Create a guarded UserDefinedStruct and add typed properties.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "build_traversal_trace_function",
+          "qualifiedName": "AnimLocoTraversalMontageTools.build_traversal_trace_function",
+          "args": [
+            "blueprint_path",
+            "function_name",
+            "spec_json",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "Build and wire a guarded K2 traversal function from a declarative spec.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "add_traversal_notify_states",
+          "qualifiedName": "AnimLocoTraversalMontageTools.add_traversal_notify_states",
+          "args": [
+            "animation_asset_path",
+            "notify_specs_json",
+            "track_name",
+            "replace_track",
+            "dry_run",
+            "allowed_roots"
+          ],
+          "summary": "L3: Add guarded traversal AnimNotifyStates onto an AnimSequence or AnimMontage track.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoTraversalMontageTools",
+          "name": "evaluate_traversal_chooser",
+          "qualifiedName": "AnimLocoTraversalMontageTools.evaluate_traversal_chooser",
+          "args": [
+            "chooser_path",
+            "parkour_action",
+            "gait",
+            "obstacle_height",
+            "obstacle_depth",
+            "speed"
+          ],
+          "summary": "L1: Evaluate a traversal MovementChooserParams ChooserTable for (action, gait, height, depth, speed).",
+          "decorated": true
+        }
+      ]
+    },
+    {
+      "module": "verify_toolset",
+      "file": "tools/unreal-plugins/AnimLoco/Content/Python/animloco/toolsets/verify_toolset.py",
+      "summary": "T7: AnimLocoVerifyTools — L6 Verification (Compilation report, PIE recording judgment, PIE key injection, Structural Golden Diff, and 7-Layer Health Audit).",
+      "classes": [
+        "AnimLocoVerifyTools"
+      ],
+      "toolCount": 12,
+      "uniqueToolCount": 12,
+      "tools": [
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "compile_and_report",
+          "qualifiedName": "AnimLocoVerifyTools.compile_and_report",
+          "args": [
+            "asset_paths"
+          ],
+          "summary": "L6: Compile one or more Blueprints / AnimBlueprints / ChooserTables and return a structured error & warning report.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "simulate_pie_input",
+          "qualifiedName": "AnimLocoVerifyTools.simulate_pie_input",
+          "args": [
+            "key_name",
+            "event_type",
+            "amount"
+          ],
+          "summary": "L6: Feed a simulated key or gamepad event directly into the active PIE world's PlayerController (uses C++ UAnimBuildInputTestLibrary::SimulateKey).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "judge_pie_recording",
+          "qualifiedName": "AnimLocoVerifyTools.judge_pie_recording",
+          "args": [
+            "track_json_path",
+            "profile_json_path",
+            "check_continuity"
+          ],
+          "summary": "L6: Re-score a recorded PIE bone trajectory JSON (*_pie_track.json) using calibrated gait, foot-plant, and continuity metrics (Method §3.8).",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "diff_against_distill_golden",
+          "qualifiedName": "AnimLocoVerifyTools.diff_against_distill_golden",
+          "args": [
+            "asset_path",
+            "distill_project_dir"
+          ],
+          "summary": "L6: Structural diff of a live AnimBlueprint, Blueprint, or ChooserTable against a golden snapshot using dump_diff.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "audit_project_health",
+          "qualifiedName": "AnimLocoVerifyTools.audit_project_health",
+          "args": [
+            "roots"
+          ],
+          "summary": "L0-L6: One-call comprehensive 7-layer animation architecture health audit across the open project.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "audit_zero_crutches",
+          "qualifiedName": "AnimLocoVerifyTools.audit_zero_crutches",
+          "args": [
+            "generated_root"
+          ],
+          "summary": "T7 Hard Gate: Assert zero private AnimBuild runtime parents and zero AnimGraphNode_AnimBuild* nodes under /Game/_AnimBuild/**.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "compile_all_project_blueprints",
+          "qualifiedName": "AnimLocoVerifyTools.compile_all_project_blueprints",
+          "args": [
+            "roots"
+          ],
+          "summary": "T7 Hard Gate: Force-load and compile every Blueprint / AnimBlueprint / WidgetBlueprint across all mounted project roots.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "audit_dependency_firewall",
+          "qualifiedName": "AnimLocoVerifyTools.audit_dependency_firewall",
+          "args": [
+            "generated_root"
+          ],
+          "summary": "T7 Hard Gate: Recursive AssetRegistry audit proving 0 references from /Game/_AnimBuild/** to source Blueprint/Chooser/PSD/BlendSpace assets.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "audit_cold_boot_log",
+          "qualifiedName": "AnimLocoVerifyTools.audit_cold_boot_log",
+          "args": [
+            "log_path"
+          ],
+          "summary": "T7 Hard Gate: Scan a UE Editor Saved/Logs/*.log file for zero LoadErrors, zero Blueprint compile failures, and zero LogBlueprint: Error lines.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "simulate_mouse_delta",
+          "qualifiedName": "AnimLocoVerifyTools.simulate_mouse_delta",
+          "args": [
+            "delta_x",
+            "delta_y",
+            "player_index"
+          ],
+          "summary": "T7: Inject MouseX / MouseY axis deltas into the active PIE PlayerController via AnimBuildInputTestLibrary.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "inject_key",
+          "qualifiedName": "AnimLocoVerifyTools.inject_key",
+          "args": [
+            "key_name",
+            "pressed",
+            "player_index"
+          ],
+          "summary": "T7: Inject a key press/release into the active PIE PlayerController via AnimBuildGraphLibrary::InjectKey.",
+          "decorated": true
+        },
+        {
+          "className": "AnimLocoVerifyTools",
+          "name": "set_play_net_mode",
+          "qualifiedName": "AnimLocoVerifyTools.set_play_net_mode",
+          "args": [
+            "net_mode",
+            "num_clients"
+          ],
+          "summary": "T7: Configure PIE play net mode (0=Standalone, 1=ListenServer, 2=Client) and client count for replication tests.",
+          "decorated": true
+        }
+      ]
+    }
+  ]
+}

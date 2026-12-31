@@ -1010,5 +1010,72 @@ class AnimLocoTraversalMontageTools(unreal.ToolsetDefinition):
                 unreal.EditorAssetLibrary.save_asset(blueprint_path, only_if_is_dirty=False)
         return envelope("AnimLocoTraversalMontageTools.build_traversal_trace_function", data, ok=bool(guard["result"].get("ok", False)), asset=blueprint_path, guard=guard["result"])
 
+    @toolset_registry.tool_call
+    @staticmethod
+    def add_traversal_notify_states(
+        animation_asset_path: str,
+        notify_specs_json: str,
+        track_name: str = "Traversal",
+        replace_track: bool = True,
+        dry_run: bool = True,
+        allowed_roots: list[str] | None = None,
+    ) -> str:
+        """L3: Add guarded traversal AnimNotifyStates onto an AnimSequence or AnimMontage track."""
+        roots = allowed_roots or DEFAULT_ALLOWED_ROOTS
+        with guarded_write("AnimLocoTraversalMontageTools.add_traversal_notify_states", roots, dry_run, target_path=animation_asset_path) as guard:
+            raw = unreal.AnimLocoTraversalLibrary.add_traversal_notify_states(
+                animation_asset_path,
+                notify_specs_json,
+                track_name,
+                bool(replace_track),
+            )
+        parsed = _json_value(raw)
+        ok = (parsed.get("ok", True) if isinstance(parsed, dict) else True) and bool(guard["result"].get("ok", False))
+        return envelope(
+            "AnimLocoTraversalMontageTools.add_traversal_notify_states",
+            parsed if isinstance(parsed, dict) else {"result": parsed},
+            ok=bool(ok),
+            asset=animation_asset_path,
+            guard=guard["result"],
+        )
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def evaluate_traversal_chooser(
+        chooser_path: str,
+        parkour_action: int = 0,
+        gait: int = 0,
+        obstacle_height: float = 0.0,
+        obstacle_depth: float = 0.0,
+        speed: float = 0.0,
+    ) -> str:
+        """L1: Evaluate a traversal MovementChooserParams ChooserTable for (action, gait, height, depth, speed)."""
+        chooser = unreal.load_asset(chooser_path)
+        if not chooser:
+            return envelope("AnimLocoTraversalMontageTools.evaluate_traversal_chooser", {"error": f"Chooser not found: {chooser_path}"}, ok=False, asset=chooser_path)
+        picked = unreal.AnimLocoTraversalLibrary.evaluate_traversal_chooser(
+            chooser,
+            int(parkour_action),
+            int(gait),
+            float(obstacle_height),
+            float(obstacle_depth),
+            float(speed),
+        )
+        picked_path = picked.get_path_name() if picked else ""
+        return envelope(
+            "AnimLocoTraversalMontageTools.evaluate_traversal_chooser",
+            {
+                "chooser": chooser_path,
+                "parkour_action": int(parkour_action),
+                "gait": int(gait),
+                "obstacle_height": float(obstacle_height),
+                "obstacle_depth": float(obstacle_depth),
+                "speed": float(speed),
+                "selected_asset": picked_path,
+            },
+            ok=bool(picked_path),
+            asset=chooser_path,
+        )
+
 
 __all__ = ["AnimLocoTraversalMontageTools"]

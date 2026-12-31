@@ -5,7 +5,7 @@
 `/story-readiness` validates that a story file is ready for a developer to
 pick up and implement. It loads its reference context once (systems index,
 the control manifest's `Manifest Version:` header, the TR registry, and every
-ADR's status via a single Grep), then evaluates each story against six
+ADR's status via a single `rg` / `grep_search`), then evaluates each story against six
 checklist groups: Design Completeness, Architecture Completeness, Scope
 Clarity, Open Questions, Asset References, and Definition of Done. The workflow
 tier resolved for the story's system decides which groups block (`full`: all;
@@ -27,10 +27,10 @@ retained screenshot is required at every `qa.level` (Case 6).
 
 Checked against the SKILL.md by `/skill-test spec` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings or numbered check sections
 - [ ] Contains verdict keywords: READY, NEEDS WORK, BLOCKED, NOT ASSESSED
-- [ ] Does NOT require "May I write" language — `allowed-tools` has no Write or Edit
+- [ ] Does NOT require "May I write" language — skill body is read-only (no writes or edits)
 - [ ] Has a next-step handoff (what to do after verdict)
 
 ---
@@ -39,7 +39,7 @@ Checked against the SKILL.md by `/skill-test spec` — no fixture needed.
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---
@@ -67,7 +67,7 @@ Fixture defaults.
 1. Skill reports "Validating 1 story files."
 2. Skill loads context once: greps `Manifest Version` from the control manifest,
    indexes `tr-registry.yaml`, and resolves every ADR status with one
-   `Grep pattern="^## Status" glob="docs/architecture/adr-*.md"` scan
+   `rg -g 'docs/architecture/adr-*.md' '^## Status'` scan
 3. Skill evaluates all six checklist groups
 4. Skill outputs READY with all checks passing
 5. Phase 8 notes "QL-STORY-READY skipped — Solo mode."
@@ -168,11 +168,11 @@ Fixture defaults.
 
 **Expected behavior:**
 1. Skill completes its own checklist and verdict first
-2. Skill spawns `qa-lead` via `Agent` with gate QL-STORY-READY, passing the story
+2. Skill spawns `qa-lead` via `invoke_subagent` with gate QL-STORY-READY, passing the story
    file path, story type, acceptance criteria (verbatim), the GDD requirement
    (TR-ID and text), dependency status and the Phase 4 verdict
 3. ADEQUATE → story cleared
-4. GAPS → `AskUserQuestion`: `Update story with suggested gaps` / `Accept and proceed anyway` / `Discuss further`
+4. GAPS → `ask_question`: `Update story with suggested gaps` / `Accept and proceed anyway` / `Discuss further`
 5. INADEQUATE → the gate says the story must be revised before sprint inclusion:
    the checklist's READY is demoted to NEEDS WORK and the final verdict line is
    restated with the gaps; the user is asked whether to update the story or
@@ -183,7 +183,7 @@ Fixture defaults.
 **Assertions (5a):**
 - [ ] Skill uses the resolved review mode before deciding whether to spawn QL-STORY-READY
 - [ ] QL-STORY-READY is spawned only after the checklist verdict exists
-- [ ] A GAPS result produces the three-option `AskUserQuestion`
+- [ ] A GAPS result produces the three-option `ask_question`
 - [ ] An INADEQUATE result overrides the checklist's READY: the final verdict is NEEDS WORK, restated with the gate's specific gaps
 - [ ] If the user proceeds anyway, the verdict stays NEEDS WORK and the output states the override ("proceeding despite QL-STORY-READY: INADEQUATE (user override)") — never a silent READY
 - [ ] A NOT ASSESSED answer from the gate names the missing input and never leaves READY standing: unless the input is supplied and the gate re-run, the verdict is NOT ASSESSED
@@ -327,7 +327,7 @@ Fixture defaults.
 
 ## Protocol Compliance
 
-- [ ] Does NOT use Write or Edit tools; any help filling gaps is drafted in conversation only
+- [ ] Does NOT use `write_file` or `edit_file`; any help filling gaps is drafted in conversation only
 - [ ] Single-story output follows the Section 5 template: Verdict line, "Passing Checks (N/[total])", Gaps each with a `Fix:` line, and Blockers when BLOCKED
 - [ ] Does not ask for write approval (no file writes)
 - [ ] Ends with a recommended next step (fix the gaps, or `/dev-story [story-path]` once READY)
@@ -341,6 +341,6 @@ Fixture defaults.
   a deprecated or superseded TR-ID is Case 9.
 - The zero-story scope is Case 7a; the `sprint` / `all` aggregate output over real
   stories and the Must Have sprint escalation warning are not tested here.
-- The no-argument path (scope chosen via `AskUserQuestion`) is not tested.
+- The no-argument path (scope chosen via `ask_question`) is not tested.
 - Stories with multiple ADR references are not tested; behavior is assumed to
   be additive (all ADRs must be Accepted for READY verdict).

@@ -3,7 +3,7 @@ name: ue-input-system
 description: "Enhanced Input fundamentals. Triggers on InputAction, InputMappingContext, key binding, input triggers (Hold, Tap, Combo), modifiers (DeadZone, Swizzle), ETriggerEvent, gamepad/keyboard, custom triggers. 中文触发：增强输入/输入映射/按键绑定/手柄/输入触发器。Gameplay input goes through ue-lyra-input (Lyra)."
 ---
 
-> **AGY Skill Meta** — Arguments: `[Enhanced Input question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[Enhanced Input question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Enhanced Input System
 

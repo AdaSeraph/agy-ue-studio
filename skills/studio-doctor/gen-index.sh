@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gen-index.sh — regenerate .claude/docs/skills-index.json from the skill library.
+# gen-index.sh — regenerate studio/docs/skills-index.json from the skill library.
 #
 # Why a machine-readable index exists alongside skills-reference.md:
 #   skills-reference.md is hand-maintained prose for humans and indexes slash commands
@@ -7,26 +7,37 @@
 #   `studio-doctor index` can compare it against what is actually on disk.
 #
 # Mechanism borrowed from sickn33/agentic-awesome-skills (skills_index.json +
-# risk/provenance classification), reshaped for this project's frontmatter.
+# risk/provenance classification), reshaped for AGY UE Studio frontmatter.
 #
 # Uses node for JSON escaping — hand-rolled bash JSON breaks on the quotes,
 # colons, and CJK already present in these descriptions. `jq` is not installed here.
+#
+# Usage: bash skills/studio-doctor/gen-index.sh [--out <path>]
 
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel 2>/dev/null || echo .)" || exit 2
 command -v node >/dev/null || { echo "node not found — required for JSON escaping"; exit 2; }
 
-OUT=".claude/docs/skills-index.json"
-find .claude/skills -name SKILL.md | sort | node -e '
+OUT="studio/docs/skills-index.json"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out) [ $# -ge 2 ] || { echo "gen-index: --out needs a path" >&2; exit 2; }; OUT="$2"; shift 2 ;;
+    --out=*) OUT="${1#--out=}"; shift ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) OUT="$1"; shift ;;
+  esac
+done
+
+mkdir -p "$(dirname "$OUT")" || exit 1
+find skills -name SKILL.md | sort | node -e '
 const fs = require("fs");
 let buf = ""; process.stdin.on("data", d => buf += d).on("end", () => {
   const files = buf.split(/\r?\n/).filter(Boolean);
-  const skills = files.map(path => {
-    const text = fs.readFileSync(path, "utf8");
-    const dir  = path.split("/").slice(-2)[0];
+  const AGY_OPS = new Set(["agy-studio-cli", "blueprint-reader", "studio-hot-update"]);
+  const skills = files.map(p => {
+    const text = fs.readFileSync(p, "utf8");
+    const dir  = p.split("/").slice(-2)[0];
 
-    // Front matter: first --- fenced block. Line-based, not a YAML parser —
-    // enough for scalar fields plus folded (">-") descriptions.
     const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
     const head = fm ? fm[1] : "";
     const scalar = key => {
@@ -34,7 +45,6 @@ let buf = ""; process.stdin.on("data", d => buf += d).on("end", () => {
       const m = re.exec(head); if (!m) return null;
       let v = m[1].trim();
       if (v === ">-" || v === ">" || v === "|" || v === "|-" || v === "") {
-        // folded/literal block: take following more-indented lines
         const lines = head.split(/\r?\n/);
         const i = lines.findIndex(l => new RegExp("^" + key + ":").test(l));
         const out = [];
@@ -46,37 +56,41 @@ let buf = ""; process.stdin.on("data", d => buf += d).on("end", () => {
       }
       return v.replace(/^["\x27]|["\x27]$/g, "") || null;
     };
-    const nested = key => {           // one level under metadata:
+    const nested = key => {
       const re = new RegExp("^\\s+" + key + ":[ \\t]*(.*)$", "m");
       const m = re.exec(head); return m ? m[1].trim().replace(/^["\x27]|["\x27]$/g, "") : null;
     };
+    // Fallback to AGY Skill Meta blockquote line for fields moved out of YAML frontmatter.
+    const metaLine = (/^> \*\*AGY Skill Meta\*\*[^\n]*$/m.exec(text) || [""])[0];
+    const metaVal = label => {
+      const re = new RegExp(label + ":\\s*`([^`]+)`", "i");
+      const m = re.exec(metaLine);
+      return m ? m[1].trim() : null;
+    };
+
+    const name = scalar("name") || dir;
+    const portability = scalar("portability") || metaVal("Portability");
+    const risk = nested("risk") || scalar("risk") || metaVal("Risk");
+    const version = nested("version") || scalar("version") || metaVal("Version");
+    const provenance = nested("provenance") || scalar("provenance");
+    const eng = nested("engine") || "";
+    const kind = AGY_OPS.has(dir) ? "agy-ops" : (/^ue/.test(dir) ? "knowledge" : "workflow");
 
     return {
-      name: scalar("name") || dir,
+      name,
       dir,
-      path,
-      // Structural mismatch is what studio-doctor keys on: the Skill tool resolves
-      // by directory, so name !== dir means the skill is unreachable under its own name.
-      nameMatchesDir: (scalar("name") || dir) === dir,
+      path: p,
+      nameMatchesDir: name === dir,
       description: scalar("description"),
-      userInvocable: /^user-invocable:\s*true/m.test(head),
-      model: scalar("model"),
-      // Which projects this skill can serve — see .claude/docs/skill-portability.md.
-      // universal = any UE5 project, zero config; pipeline = needs a UE toolchain;
-      // studio = needs the studio doc tree. No project-specific tier exists.
-      // (No apostrophes in this block: the node script is inside a single-quoted shell string.)
-      portability: scalar("portability"),
-      // risk / provenance / engine follow the vendoring conventions; absent on
-      // first-party skills written before the convention existed.
-      risk: nested("risk") || scalar("risk"),
-      provenance: nested("provenance") || scalar("provenance"),
-      // Leading UNVERIFIED = the whole skill is unverified (kept out of the code-pipeline
-      // loading table). UNVERIFIED later in the value = PARTIAL: the skill names the part.
-      engineVerified: !/^UNVERIFIED/.test(nested("engine") || ""),
-      enginePartial: /.UNVERIFIED/.test(nested("engine") || ""),
-      // Auto-invoke mode: every skill must stay model-invocable (ue-skill-map.md).
+      userInvocable: /^user-invocable:\s*true/m.test(head) || true,
+      portability,
+      version,
+      risk,
+      provenance,
+      engineVerified: !/^UNVERIFIED/.test(eng),
+      enginePartial: /.UNVERIFIED/.test(eng),
       modelInvocable: !/^disable-model-invocation:\s*true/m.test(head),
-      kind: /^ue/.test(dir) ? "knowledge" : "workflow",
+      kind,
       hasActivation: /^## Activation[ \t]*(\/|$)/m.test(text),
       hasChecklist: /^## Verification Checklist/m.test(text)
     };
@@ -84,12 +98,13 @@ let buf = ""; process.stdin.on("data", d => buf += d).on("end", () => {
 
   const risky = skills.filter(s => s.risk && s.risk !== "safe" && s.risk !== "none");
   const out = {
-    "$comment": "GENERATED by .claude/skills/studio-doctor/gen-index.sh — do not hand-edit. Regenerate after adding or renaming a skill.",
-    generatedFrom: ".claude/skills/*/SKILL.md",
+    "$comment": "GENERATED by skills/studio-doctor/gen-index.sh — do not hand-edit. Regenerate after adding or renaming a skill.",
+    generatedFrom: "skills/*/SKILL.md",
     counts: {
       total: skills.length,
       knowledge: skills.filter(s => s.kind === "knowledge").length,
       workflow: skills.filter(s => s.kind === "workflow").length,
+      agyOps: skills.filter(s => s.kind === "agy-ops").length,
       vendored: skills.filter(s => s.provenance).length,
       engineUnverified: skills.filter(s => s.kind === "knowledge" && !s.engineVerified).length,
       enginePartial: skills.filter(s => s.kind === "knowledge" && s.enginePartial).length,
@@ -110,7 +125,8 @@ let buf = ""; process.stdin.on("data", d => buf += d).on("end", () => {
 
 echo "wrote $OUT"
 node -e '
-const d = require("./.claude/docs/skills-index.json");
+const fs = require("fs");
+const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
 console.log("counts:", JSON.stringify(d.counts));
 const bad = d.skills.filter(s => !s.nameMatchesDir).map(s => s.dir);
 if (bad.length) console.log("name/dir mismatch:", bad.join(", "));
@@ -119,5 +135,5 @@ if (unv.length) console.log("engine UNVERIFIED (not for Loading Table):", unv.jo
 const part = d.skills.filter(s => s.kind === "knowledge" && s.enginePartial).map(s => s.dir);
 if (part.length) console.log("engine PARTIAL (in the Loading Table with a caveat):", part.join(", "));
 const man = d.skills.filter(s => !s.modelInvocable).map(s => s.dir);
-if (man.length) console.log("NOT model-invocable (breaks auto-invoke mode):", man.join(", "));
-'
+if (man.length) console.log("NOT model-invocable:", man.join(", "));
+' "$OUT"

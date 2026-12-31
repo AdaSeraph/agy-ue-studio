@@ -19,9 +19,9 @@ Brief description of what this PR does.
 
 ## Checklist
 
-- [ ] I've tested this in a Claude Code session
-- [ ] New agents include the Collaboration Protocol section
-- [ ] New skills use the subdirectory format (`.claude/skills/<name>/SKILL.md`)
-- [ ] Reference docs are updated (agent-roster, skills-reference, hooks-reference, rules-reference)
-- [ ] Hooks use `grep -E` (POSIX) and fail gracefully without jq/python
+- [ ] I've tested this in a Google Antigravity (AGY) session (and ran `npm run doctor && npm test`)
+- [ ] New agents include the Collaboration Protocol section and AGY frontmatter (`name`, `description`, `subagent`, `mainAgent`, `tools`)
+- [ ] New skills use the subdirectory format (`skills/<name>/SKILL.md`) with AGY frontmatter (`name`, `description`)
+- [ ] Reference docs and generated catalogs are updated (`npm run catalogs`, `skills-index.json`, `hooks-reference`, `rules-reference`)
+- [ ] Lifecycle guards live in the zero-dependency Node hook router (`hooks/agy-hook-router.mjs` + `hooks/lib/guards.mjs`)
 - [ ] No hardcoded paths or platform-specific assumptions

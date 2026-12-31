@@ -3,6 +3,8 @@ name: studio-hot-update
 description: "Check, apply, verify, or roll back AGY UE Studio hot-updates from GitHub Releases (stable) or the rolling update-feed branch (canary). Triggers on hot update, upgrade plugin, rollback plugin, 热更新, 升级插件, 回滚插件."
 ---
 
+> **AGY Skill Meta** — Arguments: `[--check | --dry-run | --rollback] [--channel stable|canary]` | Portability: `universal` | Version: `1.1.0` | Risk: `caution`
+
 # Studio Hot-Update Flow
 
 `scripts/hot-update.mjs` provides atomic, SHA-256-verified hot updates with automatic backup and rollback on `doctor --strict` failure.

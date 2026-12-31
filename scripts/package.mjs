@@ -15,12 +15,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { TOOL_DEFS } from '../mcp/agy-ue-studio-mcp.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, '..');
 
 const EXCLUDE_DIRS = new Set([
   '.git',
+  '.agents',
   'dist',
   'node_modules',
   '__pycache__',
@@ -32,8 +34,13 @@ const EXCLUDE_DIRS = new Set([
   'venv',
 ]);
 
+const EXCLUDE_REL_DIRS = new Set([
+  'production/session-logs',
+]);
+
 const EXCLUDE_FILES = new Set([
   'project.local.yaml',
+  'AGENTS.local.md',
   '.mcp.json',
   '.DS_Store',
   'Thumbs.db',
@@ -70,12 +77,14 @@ function collectFiles(root) {
   const walk = (cur) => {
     const entries = fs.readdirSync(cur, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
     for (const e of entries) {
+      const full = path.join(cur, e.name);
+      const rel = path.relative(root, full).replace(/\\/g, '/');
       if (e.isDirectory()) {
-        if (EXCLUDE_DIRS.has(e.name)) continue;
-        walk(path.join(cur, e.name));
+        if (EXCLUDE_DIRS.has(e.name) || EXCLUDE_REL_DIRS.has(rel)) continue;
+        walk(full);
       } else if (e.isFile()) {
-        if (EXCLUDE_FILES.has(e.name)) continue;
-        files.push(path.relative(root, path.join(cur, e.name)).replace(/\\/g, '/'));
+        if (EXCLUDE_FILES.has(e.name) || e.name.endsWith('.pyc')) continue;
+        files.push(rel);
       }
     }
   };
@@ -183,14 +192,25 @@ function main() {
       zip: zipSha,
       manifest: manifestSha,
     },
-    counts: {
-      agents: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/agents.json'), 'utf8')).length,
-      skills: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/skills.json'), 'utf8')).length,
-      workflows: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/workflows.json'), 'utf8')).length,
-      rules: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/rules.json'), 'utf8')).length,
-      legacyHooks: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/legacy-hooks.json'), 'utf8')).length,
-      mcpChannels: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/mcp-channels.json'), 'utf8')).length,
-    },
+    counts: (() => {
+      const animRaw = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/animloco-tools.json'), 'utf8'));
+      const animSets = Array.isArray(animRaw) ? animRaw : (animRaw.toolsets || []);
+      const animDec = typeof animRaw.decoratorCount === 'number'
+        ? animRaw.decoratorCount
+        : animSets.reduce((s, m) => s + (m.toolCount || (m.tools ? m.tools.length : 0)), 0);
+      const animClasses = typeof animRaw.toolsetClassCount === 'number' ? animRaw.toolsetClassCount : animSets.length;
+      return {
+        agents: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/agents.json'), 'utf8')).length,
+        skills: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/skills.json'), 'utf8')).length,
+        workflows: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/workflows.json'), 'utf8')).length,
+        rules: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/rules.json'), 'utf8')).length,
+        mcpChannels: JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'studio/catalog/mcp-channels.json'), 'utf8')).length,
+        animlocoToolsets: animSets.length,
+        animlocoToolsetClasses: animClasses,
+        animlocoTools: animDec,
+        builtinMcpTools: TOOL_DEFS.length,
+      };
+    })(),
   };
   fs.writeFileSync(path.join(opts.outDir, 'update-feed.json'), `${JSON.stringify(updateFeed, null, 2)}\n`, 'utf8');
 

@@ -4,7 +4,7 @@
 >
 > **Engine: UNVERIFIED.** Upstream targets UE 5.8 on macOS and states that nothing here was run inside Unreal; `[verify]` marks stay open. Check the project's engine pin (this template: `docs/engine-reference/unreal/VERSION.md`; else the `.uproject`) and confirm an engine API against the engine source before relying on it. Not in the code-pipeline Loading Table.
 >
-> **In this template** (studio routing; skip a path the project does not have). Landscape, PCG and RVT authoring depth is `/ue-procedural-generation`; level layout and encounter design are `level-designer` work through `/team-level`. Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with Grep (`^#`) and read that range.
+> **In this template** (studio routing; skip a path the project does not have). Landscape, PCG and RVT authoring depth is `/ue-procedural-generation`; level layout and encounter design are `level-designer` work through `/team-level`. Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with `rg` / `grep_search` (`^#`) and read that range.
 
 **Upstream triggers.** Use when building or fixing an Unreal Engine 5 level or open world: World Partition, OFPA, Data Layers, Level Instances, Packed Level Actors, HLOD, landscape size, heightmap import or clipping, edit layers, terrain material rules, foliage and grass, a PCG forest or rock scatter, runtime GPU grass, Nanite and tessellation choices, modular kits, a river or village, streaming pop-in, cells not loading, landscape black spots, "PCG shows nothing in the editor", or a world too heavy to hand to lighting.
 
@@ -14,7 +14,7 @@ actors. The environment artist decides what stays manual, what is baked and what
 runtime, then proves every choice with a count, a trace or a screenshot. In this template each upstream sibling named here is a reference folder under the skill that owns its domain (see the banner above).
 
 **REQUIRED BACKGROUND:** `/ue-editor-tools` (scenario-expert) (channels, review loop, 5.8 traps). Toolkit:
-[`tools/scenario-unreal/scenario-unreal-world-building/scripts/ue_world.py`](../../../../../tools/scenario-unreal/scenario-unreal-world-building/scripts/ue_world.py)
+[`tools/scenario-unreal/scenario-unreal-world-building/scripts/ue_world.py`](../../../../tools/scenario-unreal/scenario-unreal-world-building/scripts/ue_world.py)
 (`sys.path[:0] = ["tools/scenario-unreal/scenario-unreal-world-building/scripts", "tools/scenario-unreal/scenario-unreal-expert/scripts"]; import ue_world as W`)
 with `ue_run`, `ue_review`, `ue_audit`, `ue_stat`. **Not yet run in Unreal:** the offline layer
 passed `<upstream-build>/tests/code/unreal-world-building/test_world_offline.py`; [verify] names are resolved by

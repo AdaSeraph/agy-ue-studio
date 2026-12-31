@@ -3,7 +3,7 @@ name: help
 description: "What should I do next? Use when stuck or you don't know what to do."
 ---
 
-> **AGY Skill Meta** — Arguments: `[optional: what you just finished, e.g. 'finished design-review' or 'stuck on ADRs']` | Portability: `studio` | Source model hint: `haiku` | Source tool scope: `Read, Glob, Grep, Agent, Bash(bash "*/.claude/skills/help/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash "*/.claude/skills/help/../../scripts/story-status.sh"), Bash(bash .claude/scripts/story-status.sh*), Bash(bash .claude/scripts/artifact-check.sh *), Bash(bash ".claude/scripts/artifact-check.sh" *), Bash(bash ./.claude/scripts/artifact-check.sh *), Bash(git log *)`
+> **AGY Skill Meta** — Arguments: `[optional: what you just finished, e.g. 'finished design-review' or 'stuck on ADRs']` | Portability: `studio`
 
 # Studio Help — What Do I Do Next?
 
@@ -15,7 +15,7 @@ gap analysis, use `/project-stage-detect`.
 
 ## Live Project State
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys project.stage,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys project.stage,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys project.stage,workflow`).
 
 These are resolved before this skill runs. Use them as-is:
 
@@ -99,8 +99,8 @@ Otherwise, check in this order:
 Read `production/session-state/active.md` if it exists — but only its STATUS
 and CHECKPOINT blocks (schema: `studio/docs/templates/session-state.md`); the
 narrative below them can be long. Find the markers
-(`Grep pattern="<!-- /?(STATUS|CHECKPOINT) -->" path="production/session-state/active.md" output_mode="content" -n`)
-and `Read` from the first to the last. A file with no markers predates the schema: read its
+(`rg -n '<!-- /?(STATUS|CHECKPOINT) -->' production/session-state/active.md`)
+and read from the first to the last with `view_file` (`StartLine`/`EndLine`). A file with no markers predates the schema: read its
 last `## Session Extract` block instead. Extract:
 - What was most recently worked on
 - Any in-progress tasks or open questions
@@ -122,7 +122,7 @@ For each step in the current phase (from the catalog):
 **Resolve these deterministically — one call, not a glob per step:**
 
 ```
-Bash: bash scripts/studio/artifact-check.sh --phase [current-phase]
+Run: bash scripts/studio/artifact-check.sh --phase [current-phase]
 ```
 
 Run it exactly as written, here and below: from the project root, with the
@@ -140,7 +140,7 @@ against the working tree and reports one line per step. Map its statuses:
 | `PATTERN_MISS` | **Incomplete** — the file exists but lacks its marker; say so, since "missing" would send the user to recreate a file they already have |
 | `NO_CHECK` | **MANUAL** if the step carries a `note=`, else **UNKNOWN** — completion is not trackable (e.g. repeatable implementation work) |
 
-Do not re-derive any of this with Glob/Grep. `any_of` in particular is a list of
+Do not re-derive any of this with `find_by_name`/`grep_search`. `any_of` in particular is a list of
 **alternatives** — one match is enough — and hand-evaluating it risks a false
 "incomplete": `engine-setup` is satisfied by `engine.name`
 in `project.yaml` **or** by the legacy `Engine:` line in
@@ -179,7 +179,7 @@ At `minimal` the route is the catalog's `paths.minimal`, not a phase: engine →
 one call:
 
 ```
-Bash: bash scripts/studio/artifact-check.sh --path minimal
+Run: bash scripts/studio/artifact-check.sh --path minimal
 ```
 
 Map the statuses exactly as in Step 4. `implement` and `story-done` are
@@ -200,7 +200,7 @@ step is the first of these that applies:
    `Ready` or `Not Started` story) in build order — then `BLOCKED`, `OTHER`,
    `NO_STATUS` and the `COMPLETE` count:
 
-!`bash "${CLAUDE_SKILL_DIR}/../../scripts/story-status.sh"`
+Run `bash scripts/studio/story-status.sh`.
 
    **Next up is the story on the first `IN_REVIEW`, `IN_PROGRESS` or `TODO`
    line.** The list is already current; do not run the script again, and do

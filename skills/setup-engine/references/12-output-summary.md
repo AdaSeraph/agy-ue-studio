@@ -15,7 +15,7 @@ Lyra baseline:   [route A — Lyra Starter Game | route B — written by /lyra-b
 Lyra source:     [template <ver> (matches pin | gap to <pin>) · reference <path> (<ver>) | reference none — template only]
 Knowledge Risk:  [LOW/MEDIUM/HIGH]
 Reference Docs:  [created/updated/skipped]
-CLAUDE.md:       [updated]
+AGENTS.md:       [updated]
 Tech Prefs:      [created/updated]
 project.yaml:    [created/updated]
 Agent Config:    [verified]

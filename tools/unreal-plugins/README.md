@@ -5,9 +5,9 @@ under the project's `Plugins/`, so a plugin in this folder is inert until a deve
 
 | Plugin | Upstream @ commit · license | Needs | Install | Agent guide |
 |---|---|---|---|---|
-| `AnimLoco/` | first-party (`Claude-Code-Game-Studios`) · MIT | UE **5.8+**, `ModelContextProtocol`, `PythonScriptPlugin`, `PoseSearch`, `Chooser`, `AnimationWarping`, `ControlRig`, `IKRig`, `Mover` (`BlueprintDumpTool` optional) | `python tools/anim-build/sync_animloco_plugin.py --all --junction` (creates NTFS directory junctions in `<project>/Plugins/AnimLoco`), then build target | `tools/unreal-plugins/AnimLoco/README.md`; `AgentSkills` `animloco-*` |
-| `BlueprintDumpTool/` | `knight-scripts/ue5-blueprint-dump-tool` @ `64a0199` (plugin 1.0.0) · MIT, © 2026 knight-scripts | UE 5.4–5.8 (version guards in its source), editor only; no MCP needed | copy or junction to `<project>/Plugins/BlueprintDumpTool`, regenerate project files, build (ask first) | `.claude/skills/ue5-mcp/references/blueprint-distillation.md`; integrated into `AnimLocoAnimGraphTools.dump_blueprint_structured` |
-| `VibeUE/` | `kevinpbuckley/VibeUE` @ `4b0486e` (plugin 5.0) · MIT, © 2025 Kevin Buckley / Buckley Builds LLC | UE **5.8+**, Epic's `ModelContextProtocol` server enabled (`setup-mcp.sh epic`) | `bash tools/mcp/setup-mcp.sh vibeue` (copies to `<project>/Plugins/VibeUE`, enables it in the `.uproject`; asks first, `--dry-run` shows the plan) | `.claude/skills/ue5-mcp/references/vibeue.md` |
+| `AnimLoco/` | first-party (`agy-ue-studio`) · MIT | UE **5.8+**, `ModelContextProtocol`, `PythonScriptPlugin`, `PoseSearch`, `Chooser`, `AnimationWarping`, `ControlRig`, `IKRig`, `Mover` (`BlueprintDumpTool` optional) | `python tools/anim-build/sync_animloco_plugin.py --all --junction` (creates NTFS directory junctions in `<project>/Plugins/AnimLoco`), then build target | `tools/unreal-plugins/AnimLoco/README.md`; `AgentSkills` `animloco-*` |
+| `BlueprintDumpTool/` | `knight-scripts/ue5-blueprint-dump-tool` @ `64a0199` (plugin 1.0.0) · MIT, © 2026 knight-scripts | UE 5.4–5.8 (version guards in its source), editor only; no MCP needed | copy or junction to `<project>/Plugins/BlueprintDumpTool`, regenerate project files, build (ask first) | `skills/ue5-mcp/references/blueprint-distillation.md`; integrated into `AnimLocoAnimGraphTools.dump_blueprint_structured` |
+| `VibeUE/` | `kevinpbuckley/VibeUE` @ `4b0486e` (plugin 5.0) · MIT, © 2025 Kevin Buckley / Buckley Builds LLC | UE **5.8+**, Epic's `ModelContextProtocol` server enabled (`setup-mcp.sh epic`) | `bash tools/mcp/setup-mcp.sh vibeue` (copies to `<project>/Plugins/VibeUE`, enables it in the `.uproject`; asks first, `--dry-run` shows the plan) | `skills/ue5-mcp/references/vibeue.md` |
 
 ## VibeUE: what differs from upstream
 
@@ -16,7 +16,7 @@ under the project's `Plugins/`, so a plugin in this folder is inert until a deve
   removed (skill-hunt §5a). Nothing else was changed; line endings are upstream's.
 - Not copied: `test_prompts/` (upstream's QA prompt fixtures — several say "force delete without
   asking"), `FAB-*.md` (store listing copy), `Content/FabImages/` (store screenshots).
-- **Do not run `VibeUE.GenerateAgentConfig`**: it writes a managed block into `CLAUDE.md`.
+- **Do not run `VibeUE.GenerateAgentConfig`**: it writes a managed block into host instruction files (`AGENTS.md`).
 - Network-reaching tools (`deep_research`, `terrain_data`, the Fab client) run only when the user
   asked for that lookup.
 

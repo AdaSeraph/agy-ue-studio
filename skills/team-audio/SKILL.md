@@ -3,7 +3,7 @@ name: team-audio
 description: "Orchestrate the audio team — audio-director, sound-designer, technical-artist, gameplay-programmer — direction through implementation."
 ---
 
-> **AGY Skill Meta** — Arguments: `[feature or area to design audio for] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, TaskCreate, TaskGet, TaskList, TaskUpdate, Bash(bash "*/.claude/skills/team-audio/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[feature or area to design audio for] [--review full | lean | solo]` | Portability: `studio`
 
 # Team Audio
 
@@ -24,7 +24,7 @@ in `autonomous` mode it runs end to end, recording each step outcome via
 
 ## Phase 0: Resolve Config
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,team.size`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,team.size` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,team.size`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.
@@ -73,8 +73,7 @@ enforced.**
 
 2. **Gather context**:
    - Read relevant design docs in `design/gdd/` for the feature, by section: find the
-     headings you need with the Grep tool (pattern `^#`, content mode) and Read
-     those ranges with offset and limit
+     headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`)
    - Read the sound bible at `design/audio/sound-bible.md` if it exists. If only
      `design/gdd/sound-bible.md` exists (where earlier versions put it), read that
      and recommend moving it to `design/audio/` — in `design/gdd/` the GDD checks
@@ -89,12 +88,12 @@ enforced.**
 ## How to Delegate
 
 Use the `invoke_subagent` tool to spawn each team member as a subagent:
-- `subagent_type: audio-director` — Sonic identity, emotional tone, audio palette
-- `subagent_type: sound-designer` — SFX specifications, audio events, mixing groups
-- `subagent_type: accessibility-specialist` — Visual fallbacks and subtitles for critical audio, auditory sensitivity
-- `subagent_type: technical-artist` — Audio middleware, bus structure, memory budgets
-- `subagent_type: [primary engine specialist]` — Validate audio integration patterns for the engine
-- `subagent_type: gameplay-programmer` — Audio manager, gameplay triggers, adaptive music
+- `audio-director` — Sonic identity, emotional tone, audio palette
+- `sound-designer` — SFX specifications, audio events, mixing groups
+- `accessibility-specialist` — Visual fallbacks and subtitles for critical audio, auditory sensitivity
+- `technical-artist` — Audio middleware, bus structure, memory budgets
+- `[primary engine specialist]` — Validate audio integration patterns for the engine
+- `gameplay-programmer` — Audio manager, gameplay triggers, adaptive music
 
 **Brief each agent — do not dump context.** Read the shared inputs **once** and pass a distilled brief inline: the lines each agent actually needs, never a file path for a document you have already read (an agent handed a path re-reads the whole file). Pass a path only for a document you have not read and only that agent needs.
 
@@ -117,7 +116,7 @@ the "Save to" step uses. One file per agent, so parallel steps never share one:
 These are working drafts; the durable record is the audio design document you
 compile from them.
 
-> **Why this does not violate the Collaboration Protocol.** `rules/AGENTS.md` requires an agent to ask "May I write this to [filepath]?" before Write/Edit. A subagent spawned here writes **without** asking, and that is a deliberate, bounded exception rather than an oversight — the same call already made for `consistency-check` appending to `active.md`. The exception holds only when all three are true: (1) the path is one **you** named in the prompt, so the user approved the destination when they approved the phase; (2) it is a new artifact under `production/`, `docs/` or `tests/`, never an edit to existing source or config; (3) the phase that produced it is itself gated by an `ask_question` before the pipeline advances. Outside those three, the agent must ask. **Do not "fix" this by asking per subagent** — a prompt per agent per phase makes an orchestrator unusable, which is why the exception exists.
+> **Why this does not violate the Collaboration Protocol.** `rules/AGENTS.md` requires an agent to ask "May I write this to [filepath]?" before `write_file`/`edit_file`. A subagent spawned here writes **without** asking, and that is a deliberate, bounded exception rather than an oversight — the same call already made for `consistency-check` appending to `active.md`. The exception holds only when all three are true: (1) the path is one **you** named in the prompt, so the user approved the destination when they approved the phase; (2) it is a new artifact under `production/`, `docs/` or `tests/`, never an edit to existing source or config; (3) the phase that produced it is itself gated by an `ask_question` before the pipeline advances. Outside those three, the agent must ask. **Do not "fix" this by asking per subagent** — a prompt per agent per phase makes an orchestrator unusable, which is why the exception exists.
 
 3. **Orchestrate the audio team** in sequence:
 

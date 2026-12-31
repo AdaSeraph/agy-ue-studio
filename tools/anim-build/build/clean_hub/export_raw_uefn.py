@@ -64,8 +64,9 @@ for sub in INCLUDE_SUBFOLDERS:
             continue
         is_neutral = name.startswith("M_Neutral_")
         is_relaxed_trav = (sub == "Traversal" and name.startswith("M_Relaxed_Traversal_"))
+        is_relaxed_slide = (sub == "Slide" and name.startswith("M_Relaxed_Slide_"))
         is_breath = (sub == "Idle" and name == "M_Additive_Stand_Breath")
-        if not (is_neutral or is_relaxed_trav or is_breath):
+        if not (is_neutral or is_relaxed_trav or is_relaxed_slide or is_breath):
             continue
         keep = True
         if keep:

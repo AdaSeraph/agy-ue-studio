@@ -3,7 +3,7 @@ name: ue-websocket-tcp
 description: "Persistent bidirectional connections in UE C++. Triggers on IWebSocket, FWebSocketsModule, WebSocket server, FSocket, FTcpSocketBuilder, ISocketSubsystem, framing, heartbeat, reconnect, connection threads. 中文触发：WebSocket/长连接/心跳/断线重连/TCP/粘包/自定义协议。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[WebSocket or TCP question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[WebSocket or TCP question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE WebSocket & TCP — 长连接与裸 socket
 

@@ -3,7 +3,7 @@ name: ue-gaussian-splatting-renderer
 description: "Render 3D/4D Gaussian Splatting or massive point data via a custom scene primitive instead of Niagara. Triggers on 3DGS, 4DGS, splats, point cloud, FPrimitiveSceneProxy, GetDynamicMeshElements, volumetric video. 中文触发：高斯泼溅/点云渲染/自定义图元渲染/绕过 Niagara。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[splatting renderer question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[splatting renderer question]` | Portability: `universal`
 
 # A custom primitive render pipeline for Gaussian Splatting (bypassing Niagara)
 

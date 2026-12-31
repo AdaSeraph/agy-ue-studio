@@ -4,12 +4,12 @@
 /
 ├── rules/AGENTS.md                    # Master configuration
 ├── project.yaml                 # Machine-readable project config — engine, modes, stage (source of truth)
-├── .claude/                     # Agent definitions, skills, hooks, rules, docs
+├── studio/ (plus root agents/, skills/, hooks/, rules/)                     # Agent definitions, skills, hooks, rules, docs
 ├── Source/<Module>/             # Game C++ source — THE CODE ROOT (UnrealBuildTool modules), see below
 ├── Content/                     # Unreal assets (.uasset/.umap) — editor-owned, never hand-written
 ├── Config/                      # Unreal .ini config (DefaultEngine.ini, DefaultGame.ini, ...)
 ├── Plugins/                     # Project plugins (GameFeatures, CommonUser, ...)
-├── <Project>.uproject           # Created by the Unreal editor, not by CCGS
+├── <Project>.uproject           # Created by the Unreal editor, not by AGY UE Studio
 ├── assets/                      # Source art/audio/data before import (DCC files, JSON data, shader sources)
 ├── design/                      # Game design documents (gdd, narrative, levels, balance)
 ├── docs/                        # Technical documentation (architecture, api, postmortems)

@@ -83,7 +83,7 @@ notes are in the project's `<upstream-build>/notes/pipeline/`, `<upstream-build>
   [01:04:47], [01:03:07]. Follow each smoke failure with a fire test, usually a validator; fire
   tests should fail more often than smoke tests over time [01:17:11], [01:18:48].
 - See each test fail for the right reason before fixing [01:46:04]; review AI-written tests ("put
-  this in claude.md and code review what it produces") [02:02:02], [02:07:43].
+  this in AGENTS.md and code review what it produces") [02:02:02], [02:07:43].
 - Blueprint validators were broken in 5.4 to 5.6 with a fix promised for 5.7 [00:27:43]: Python
   validators sidestep it [verify 5.8].
 - Performance tests advisory, never pass or fail at 29.9 fps [01:29:38]; tier cadence push, build,

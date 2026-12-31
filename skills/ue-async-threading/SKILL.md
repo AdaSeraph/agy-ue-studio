@@ -3,7 +3,7 @@ name: ue-async-threading
 description: "Async and threading in UE. Triggers on FRunnable, FAsyncTask, TaskGraph, UE::Tasks, ParallelFor, TFuture/TPromise, Async(), FCriticalSection, FRWLock, thread safety, game-thread dispatch. 中文触发：多线程/异步/并行/线程安全/锁/回到游戏线程。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[async or threading question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[async or threading question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Async and Threading
 

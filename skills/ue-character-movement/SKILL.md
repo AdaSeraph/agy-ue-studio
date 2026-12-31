@@ -3,7 +3,7 @@ name: ue-character-movement
 description: "CharacterMovementComponent (CMC). Triggers on CMC, movement modes, PhysWalking, PhysCustom, custom movement, FSavedMove, network prediction, root motion, floor detection, step-up, LaunchCharacter. 中文触发：角色移动/CMC/自定义移动模式/移动同步/落地检测。Mover → ue-gasp-mover-pipeline."
 ---
 
-> **AGY Skill Meta** — Arguments: `[CMC or movement-mode question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[CMC or movement-mode question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Character Movement
 

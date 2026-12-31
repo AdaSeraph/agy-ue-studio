@@ -3,9 +3,9 @@ name: review-all-gdds
 description: "Holistic cross-GDD review — contradictions between systems, dominant strategies, economic imbalance, cognitive overload, pillar drift."
 ---
 
-> **AGY Skill Meta** — Arguments: `[focus: full | consistency | design-theory | since-last-review]` | Portability: `studio` | Source model hint: `opus` | Source tool scope: `Read, Glob, Grep, Write, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/review-all-gdds/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/review-scope.sh*)`
+> **AGY Skill Meta** — Arguments: `[focus: full | consistency | design-theory | since-last-review]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,system_overrides`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,system_overrides` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,system_overrides`).
 
 # Review All GDDs
 
@@ -56,11 +56,11 @@ surfaced as advisory only. At `minimal`, this skill is not applicable (no GDDs).
 ### Parallel Execution
 
 Phase 2 (Consistency) and Phase 3 (Design Theory) are independent — they read
-the same GDD inputs but produce separate reports. Spawn both as parallel `Agent`
+the same GDD inputs but produce separate reports. Spawn both as parallel `invoke_subagent`
 agents simultaneously rather than waiting for Phase 2 to complete before
 starting Phase 3. Collect both results before writing the combined report.
 
-Spawn both as `game-designer` sub-agents (`subagent_type: game-designer`) — GDD
+Spawn both as `game-designer` subagents via `invoke_subagent` — GDD
 consistency and design-theory review is its domain.
 
 **When spawning the Phase 2 and Phase 3 agents, always pass:**
@@ -75,7 +75,7 @@ consistency and design-theory review is its domain.
 - The specific checklist items assigned to that agent's phase (Phase 2 gets 2a–2f; Phase 3 gets 3a–3g)
 - The engine name and version — `engine.name` and `engine.version` from `project.yaml`, resolving each field independently (if its key is absent or empty, use `studio/docs/technical-preferences.md`) — plus `docs/engine-reference/[engine]/VERSION.md`
 
-Do not rely on the subagent to re-read these files — it has its own context window and cannot access Phase 1 results unless they are explicitly passed in the `Agent` prompt.
+Do not rely on the subagent to re-read these files — it has its own context window and cannot access Phase 1 results unless they are explicitly passed in the `invoke_subagent` prompt.
 
 ---
 

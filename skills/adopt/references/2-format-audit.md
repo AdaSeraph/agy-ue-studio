@@ -29,7 +29,7 @@ headings.** For each GDD discovered in Phase 1, pass its path explicitly to the
 structure-check script:
 
 ```
-Bash: bash scripts/studio/gdd-structure-check.sh [path-to-gdd]
+Run: bash scripts/studio/gdd-structure-check.sh [path-to-gdd]
 ```
 
 **Pass paths one at a time; do not invoke it bare.** The no-argument form sweeps
@@ -65,7 +65,7 @@ record with a targeted grep (not a full read):
 - Placeholder-only sections — the script's `PLACEHOLDER:` line names the
   present sections that hold only `[To be designed]` or nothing; a
   single-line stub body is the same in effect, so spot-check short sections.
-- The `**Status**:` header field — `Grep pattern="^>?[[:space:]]*\*\*Status\*\*:"`.
+- The `**Status**:` header field — `rg '^>?[[:space:]]*\*\*Status\*\*:'`.
   Valid values: `Draft`, `In Design`, `Designed`, `In Review`, `Approved`,
   `Implemented`, `Needs Revision`.
 

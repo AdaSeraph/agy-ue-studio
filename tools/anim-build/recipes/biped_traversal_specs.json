@@ -7,7 +7,7 @@
       "blend_in": 0.25,
       "blend_out": 0.25,
       "start_time": 0.05,
-      "dur": 1.36,
+      "dur": 0.83,
       "full_dur": 1.6167,
       "play_rate": 1.0,
       "mw": [
@@ -255,8 +255,8 @@
       "eff_len": 4.4,
       "blend_in": 0.25,
       "blend_out": 0.25,
-      "start_time": 0.39,
-      "dur": 1.21,
+      "start_time": 0.36,
+      "dur": 1.08,
       "play_rate": 1.0,
       "mw": [
         {
@@ -304,8 +304,8 @@
       "eff_len": 4.6667,
       "blend_in": 0.25,
       "blend_out": 0.25,
-      "start_time": 0.39,
-      "dur": 1.146,
+      "start_time": 0.45,
+      "dur": 1.08,
       "play_rate": 1.0,
       "mw": [
         {
@@ -466,7 +466,7 @@
       "blend_out": 0.25,
       "start_time": 0.85,
       "dur": 1.1,
-      "full_dur": 1.94,
+      "full_dur": 1.98,
       "play_rate": 1.0,
       "mw": [
         {
@@ -816,7 +816,7 @@
       "anim": "M_Neutral_Traversal_Mantle_1_0_run_F_Lfoot",
       "seq_len": 2.2333,
       "eff_len": 2.2333,
-      "blend_in": 0.25,
+      "blend_in": 0.1,
       "blend_out": 0.25,
       "start_time": 0.281,
       "dur": 0.451,
@@ -847,11 +847,11 @@
       "anim": "M_Neutral_Traversal_Mantle_1_0_run_F_Rfoot",
       "seq_len": 2.2333,
       "eff_len": 2.2333,
-      "blend_in": 0.25,
+      "blend_in": 0.1,
       "blend_out": 0.25,
       "start_time": 0.272,
       "dur": 0.46,
-      "play_rate": 1.0,
+      "play_rate": 0.85,
       "mw": [
         {
           "target": "FrontLedge",
@@ -1050,16 +1050,16 @@
       "anim": "M_Neutral_Traversal_Catch_Mantle_med_stand",
       "seq_len": 3.8333,
       "eff_len": 3.8333,
-      "blend_in": 0.25,
+      "blend_in": 0.18,
       "blend_out": 0.25,
-      "start_time": 0.86,
+      "start_time": 0.91,
       "dur": 1.161,
       "play_rate": 1.0,
       "mw": [
         {
           "target": "FrontLedge",
           "start": 0.8383,
-          "end": 1.0021,
+          "end": 1.12,
           "provider": "Bone",
           "bone": "attach",
           "warp_rot": true,
@@ -1281,7 +1281,7 @@
         "0,145",
         "25,60",
         "50,*",
-        "25,*"
+        "250,*"
       ]
     },
     {
@@ -1297,7 +1297,7 @@
         "0,145",
         "25,60",
         "50,*",
-        "25,*"
+        "250,*"
       ]
     },
     {

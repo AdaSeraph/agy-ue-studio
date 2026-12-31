@@ -3,7 +3,7 @@ name: project-stage-detect
 description: "Analyze project state, detect stage, identify gaps, recommend next steps. 'Where are we in development?'"
 ---
 
-> **AGY Skill Meta** — Arguments: `[optional: role filter like 'programmer' or 'designer']` | Portability: `studio` | Source model hint: `haiku` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/project-stage-detect/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/artifact-check.sh), Bash(bash ".claude/scripts/artifact-check.sh"), Bash(bash ./.claude/scripts/artifact-check.sh), Bash(bash .claude/scripts/artifact-check.sh *), Bash(bash ".claude/scripts/artifact-check.sh" *), Bash(bash ./.claude/scripts/artifact-check.sh *)`
+> **AGY Skill Meta** — Arguments: `[optional: role filter like 'programmer' or 'designer']` | Portability: `studio`
 
 # Project Stage Detection
 
@@ -18,7 +18,7 @@ of artifacts, and gaps that need attention. It's especially useful when:
 
 ## Workflow
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys workflow,automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys workflow,automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys workflow,automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -46,7 +46,7 @@ not flagged.
 catalogued artifact in one call:**
 
 ```
-Bash: bash scripts/studio/artifact-check.sh
+Run: bash scripts/studio/artifact-check.sh
 ```
 
 Run it exactly as written — from the project root, relative path, no
@@ -71,8 +71,7 @@ track, and the judgement calls.
 - Check for game-concept.md (or `design/game-brief.md` at `minimal`), game-pillars.md, systems-index.md
 - If systems-index.md exists, count total systems vs. designed systems
 - Analyze completeness (Overview, Detailed Design, Edge Cases, etc.). Read GDDs
-  by section: find the headings you need with the Grep tool (pattern `^#`, content
-  mode) and Read those ranges with offset and limit.
+  by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 - Count narrative docs in `design/narrative/`
 - Count level designs in `design/levels/`
 

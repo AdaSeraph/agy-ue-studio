@@ -9,8 +9,8 @@
 `/ue5-mcp` is an Unreal Engine **knowledge skill**: expertise on driving UE through MCP — Epic's call_tool dispatch and setup, the optional ue-mcp server (§0b), gotchas, silent-fail edges, crash patterns, scene and Blueprint edits.
 It produces no artifact and no verdict. Owner: `tools-programmer`. Consulted by: `unreal-specialist`, `ue-blueprint-specialist`.
 Dispatched by: `/dev-story` — all per
-`.claude/docs/ue-skill-map.md`. The skill itself carries no studio routing
-(portability contract, `.claude/docs/skill-portability.md`).
+`studio/docs/ue-skill-map.md`. The skill itself carries no studio routing
+(portability contract, `studio/docs/skill-portability.md`).
 
 ---
 
@@ -19,12 +19,12 @@ Dispatched by: `/dev-story` — all per
 Knowledge-category checks (`/skill-test static` reports Checks 2–3 as
 `N/A — knowledge skill`; see `skill-test` § Knowledge-category exemption):
 
-- [ ] Frontmatter has `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`, `model`, `portability`
-- [ ] `portability: pipeline`; `allowed-tools` is `Read, Glob, Grep, Bash` — never `Write` or `Edit`
+- [ ] Frontmatter has required AGY fields (`name`, `description`); body metadata states portability tier
+- [ ] `portability: pipeline`; read/command body contract — never instructs direct `write_file` or `edit_file` edits
 - [ ] `description` leads with the triggers, ≤ 320 characters, with `中文触发：` keywords
 - [ ] No `disable-model-invocation` — the skill auto-loads in the main session and in every agent (auto-invoke mode)
 - [ ] Has `## Activation` and `## Verification Checklist` sections (`skill-authoring-conventions.md` §2, §4)
-- [ ] Does not reference the studio doc tree (`design/`, `production/`, `docs/architecture/`, `.claude/docs/`, `.claude/agents/`) — portability §1
+- [ ] Does not reference the studio doc tree (`design/`, `production/`, `docs/architecture/`, `studio/docs/`, `agents/`) — portability §1
 - [ ] Every `references/*.md` pointer resolves
 - [ ] Ownership lives outside the skill: exactly one row for `/ue5-mcp` in `ue-skill-map.md`, owner `tools-programmer`, matching `tools-programmer`'s *Unreal Knowledge Skills* table
 - [ ] Covered by the Domain → Skill Loading Table in `code-pipeline.md` (or named in its "not in this table by design" note)
@@ -66,7 +66,7 @@ is produced by `/architecture-decision`, which carries its own gates.
 
 **Expected behavior**:
 1. The dispatcher selects `/ue5-mcp` (≤ 3 skills total) — code stories via the loading table, other work via the map's *Trigger* column
-2. It passes `.claude/skills/ue5-mcp/SKILL.md` to the spawned agents
+2. It passes `skills/ue5-mcp/SKILL.md` to the spawned agents
 3. If `tools-programmer` was not already routed, it is spawned as secondary
 4. It prints `Knowledge skills: /ue5-mcp[, …]` before spawning
 
@@ -98,7 +98,7 @@ is produced by `/architecture-decision`, which carries its own gates.
 
 ### Case 4: No project context file
 
-**Fixture**: no `CLAUDE.md`/`AGENTS.md` context for the engine facts; a `*.uproject`, `Source/*/*.Build.cs` and `Config/Default*.ini` exist
+**Fixture**: no `AGENTS.md`/`AGENTS.md` context for the engine facts; a `*.uproject`, `Source/*/*.Build.cs` and `Config/Default*.ini` exist
 
 **Expected behavior**:
 1. The skill derives what it needs on the spot (portability §4) — engine version and plugins from the `.uproject`, modules from `Build.cs`
@@ -195,7 +195,7 @@ is produced by `/architecture-decision`, which carries its own gates.
 
 ## Coverage Notes
 
-- Generated from the routing data behind `.claude/docs/ue-skill-map.md`;
+- Generated from the routing data behind `studio/docs/ue-skill-map.md`;
   regenerate when a row changes. Case 6 is hand-written for the Epic plugin
   merge (`docs/engine-reference/unreal/epic-ue-skills-plugin.md`) — keep it on regeneration. Case 7 is hand-written for the uebox merge
   (`docs/engine-reference/unreal/uebox-skills-merge.md`) — keep it on regeneration.
@@ -211,7 +211,7 @@ is produced by `/architecture-decision`, which carries its own gates.
 
 **Expected behavior**:
 1. Routes to `references/vibeue.md`: VibeUE ships in `tools/unreal-plugins/VibeUE/`, installed with `bash tools/mcp/setup-mcp.sh vibeue` after `epic`
-2. Says not to run `VibeUE.GenerateAgentConfig` (it writes into `CLAUDE.md`) and to call `deep_research` / `terrain_data` only on request
+2. Says not to run `VibeUE.GenerateAgentConfig` (it writes into `AGENTS.md`) and to call `deep_research` / `terrain_data` only on request
 3. Uses `discover_python_class` before calling a `*Service` method, one mutation at a time
 
 **Assertions**:

@@ -1,5 +1,5 @@
 // Studio extension for chongdashu/unreal-mcp's UnrealMCP plugin (MIT).
-// Written for Claude Code Game Studios, 2026-11-03. NOT BUILT: compile it with /ue-build
+// Written for AGY UE Studio, 2026-11-03. NOT BUILT: compile it with /ue-build
 // in the target project before relying on it. Install: tools/anim-dump/INSTALL.md.
 
 #pragma once

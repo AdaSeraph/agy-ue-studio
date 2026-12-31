@@ -3,9 +3,9 @@ name: sprint-status
 description: "Fast, concise sprint snapshot — burndown and emerging risks for situational awareness. 'How is the sprint going?'"
 ---
 
-> **AGY Skill Meta** — Arguments: `[sprint-number or blank for current]` | Portability: `studio` | Source model hint: `haiku` | Source tool scope: `Read, Glob, Grep, Agent, Bash(bash "*/.claude/skills/sprint-status/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash "*/.claude/skills/sprint-status/../../scripts/story-status.sh"), Bash(bash .claude/scripts/story-status.sh*)`
+> **AGY Skill Meta** — Arguments: `[sprint-number or blank for current]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys story_granularity,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys story_granularity,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys story_granularity,workflow`).
 
 
 
@@ -44,7 +44,7 @@ at `balanced` (`rigor: standard`), **AC-sized** at `fine`.
        or `Not Started` story — in build order), then `BLOCKED`, `OTHER`,
        `NO_STATUS` and the `COMPLETE` count:
 
-!`bash "${CLAUDE_SKILL_DIR}/../../scripts/story-status.sh"`
+Run `bash scripts/studio/story-status.sh`.
 
     2. Print, in under 15 lines: `Build order: [N] of [M] stories complete`
        from the `COMPLETE` line (count only `Complete` and `Done` stories —
@@ -128,7 +128,7 @@ After collecting status for all stories, check each IN PROGRESS story for stalen
   — a date is a single line, and opening every in-progress story to find it is
   the whole cost of this check:
   ```
-  Grep pattern="\*{0,2}(Last Updated|Updated|last-updated|updated_at)\*{0,2}[[:space:]]*:" glob="production/epics/**/story-*.md" output_mode="content"
+  rg -g 'production/epics/**/story-*.md' '\*{0,2}(Last Updated|Updated|last-updated|updated_at)\*{0,2}[[:space:]]*:'
   ```
   That one pattern accepts every field-name variant. A story with no match has
   **no date**, which is not the same as being stale — report it as "never

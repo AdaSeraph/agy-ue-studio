@@ -3,7 +3,7 @@ name: ue-audio-system
 description: "Audio in UE. Triggers on UAudioComponent, PlaySoundAtLocation, SoundCue, MetaSound, attenuation, submix, concurrency, spatial audio, music system, SFX. 中文触发：音频/音效/音乐/MetaSound/衰减/空间音频。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[audio question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[audio question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Audio System
 

@@ -3,9 +3,9 @@ name: changelog
 description: "Auto-generate a changelog from git commits and sprint data. Internal and player-facing versions."
 ---
 
-> **AGY Skill Meta** — Arguments: `[version|sprint-number]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/changelog/../../hooks/yaml-helper.sh" resolve_config *), Bash(git log *), Bash(git tag --list*), Bash(git rev-parse *)`
+> **AGY Skill Meta** — Arguments: `[version | sprint-number]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -19,16 +19,20 @@ every file write follows `studio/docs/automation-modes.md`
 
 Recent commits:
 
-!`git log --oneline -30 2>/dev/null || true`
+```bash
+git log --oneline -30 2>/dev/null || true
+```
 
 Recent tags (newest first):
 
-!`git tag --list --sort=-v:refname 2>/dev/null | head -5`
+```bash
+git tag --list --sort=-v:refname 2>/dev/null | head -5
+```
 
 ## Provenance check — before trusting the history above
 
-**The commits above may not belong to this game.** This skill's history blocks are
-auto-resolved *before* the body runs, so the read has already happened — what this
+**The commits above may not belong to this game.** Run the history commands above
+first — what this
 check governs is whether that output is usable, not whether it is fetched.
 
 1. Read the injected commit subjects above. **If there are none — the log is
@@ -76,7 +80,7 @@ command ran, never that its subject is your game.
 
 ---
 
-Both blocks are resolved before this skill runs. Use them as the starting point
+Run both commands above first and use their output as the starting point
 for Phase 2 rather than re-running the same commands.
 
 ---
@@ -112,7 +116,7 @@ rather than widening blindly.
 
 Read sprint reports from `production/sprints/` for the relevant period to understand planned work and context behind changes.
 
-Read completed design documents from `design/gdd/` for any new features implemented during this period. Read them by section: find the headings you need with the Grep tool (pattern `^#`, content mode) and Read those ranges with offset and limit.
+Read completed design documents from `design/gdd/` for any new features implemented during this period. Read them by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 
 ---
 

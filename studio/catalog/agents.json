@@ -10,20 +10,11 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-input-system",
+      "ue-lyra-input",
+      "ue-lyra-ui"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [],
     "routedCommands": [
       "/team-audio",
@@ -44,25 +35,19 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-ai-combat-behavior",
+      "ue-ai-navigation",
+      "ue-build",
+      "ue-cpp-foundations",
+      "ue-cpp-shooter-framework",
+      "ue-gameplay-abilities",
+      "ue-mass-entity",
+      "ue-procedural-terrain-animation",
+      "ue-spawning-gamemode",
+      "ue-state-trees"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
-    "ownedCommands": [
-      "/ue-ai-combat-behavior",
-      "/ue-ai-navigation",
-      "/ue-state-trees"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/design-review",
       "/design-system",
@@ -82,27 +67,7 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill",
-      "Agent"
-    ],
-    "droppedSourceTools": [
-      "Skill",
-      "Agent"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [
-      "als-architect",
-      "ue-als-blueprint-architecture",
-      "ue-animation-system",
-      "ue-animation-transition-math"
-    ],
+    "skills": [],
     "ownedCommands": [
       "/als-architect"
     ],
@@ -122,27 +87,7 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill",
-      "Agent"
-    ],
-    "droppedSourceTools": [
-      "Skill",
-      "Agent"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [
-      "als-gasp-architect",
-      "ue-als-gasp-hybrid-architecture",
-      "ue-gasp-overlay-layering",
-      "ue-animation-system"
-    ],
+    "skills": [],
     "ownedCommands": [
       "/als-gasp-architect"
     ],
@@ -162,19 +107,6 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [],
     "ownedCommands": [
       "/als-reconstruct"
@@ -196,20 +128,6 @@
       "manage_task",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "WebSearch",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
     "skills": [],
     "ownedCommands": [],
     "routedCommands": [
@@ -229,28 +147,7 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill",
-      "Agent"
-    ],
-    "droppedSourceTools": [
-      "Skill",
-      "Agent"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [
-      "anim-architect",
-      "ue-animation-system",
-      "ue-blueprint-specialist",
-      "ue-anim-morphology-generalization",
-      "ue-anim-capability-extension"
-    ],
+    "skills": [],
     "ownedCommands": [
       "/anim-architect"
     ],
@@ -269,20 +166,10 @@
       "edit_file",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "WebSearch",
-      "Skill"
+    "skills": [
+      "ue-materials-rendering",
+      "ue-toon-character-shading"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [
       "/art-bible",
       "/asset-spec"
@@ -309,20 +196,9 @@
       "edit_file",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "WebSearch",
-      "Skill"
+    "skills": [
+      "ue-audio-system"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [
       "/team-audio"
     ],
@@ -341,18 +217,6 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [],
     "ownedCommands": [],
     "routedCommands": [
@@ -371,19 +235,6 @@
       "edit_file",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "WebSearch",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "opus",
     "skills": [],
     "ownedCommands": [
       "/brainstorm",
@@ -410,23 +261,13 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-build",
+      "ue-module-build-system",
+      "ue-thirdparty-library"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
     "ownedCommands": [
-      "/settings",
-      "/ue-build"
+      "/settings"
     ],
     "routedCommands": [
       "/team-release"
@@ -442,18 +283,6 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
     "skills": [],
     "ownedCommands": [],
     "routedCommands": [
@@ -474,30 +303,34 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-actor-component-architecture",
+      "ue-async-threading",
+      "ue-build",
+      "ue-controlflows",
+      "ue-cpp-foundations",
+      "ue-data-assets-tables",
+      "ue-engine-shader-modification",
+      "ue-gasp-cpp-performance",
+      "ue-gaussian-splatting-renderer",
+      "ue-gpu-driven-rendering",
+      "ue-mass-entity",
+      "ue-memory-stack",
+      "ue-module-build-system",
+      "ue-niagara-compute-integration",
+      "ue-performance-optimization",
+      "ue-physics-collision",
+      "ue-procedural-generation",
+      "ue-rdg-compute-shaders",
+      "ue-save-game-system",
+      "ue-scene-view-extension",
+      "ue-serialization-savegames",
+      "ue-testing-debugging",
+      "ue-thirdparty-library",
+      "ue-virtual-shadow-maps",
+      "ue-world-level-streaming"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
-    "ownedCommands": [
-      "/ue-async-threading",
-      "/ue-controlflows",
-      "/ue-data-assets-tables",
-      "/ue-mass-entity",
-      "/ue-memory-stack",
-      "/ue-save-game-system",
-      "/ue-serialization-savegames",
-      "/ue-world-level-streaming"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/design-system",
       "/dev-story",
@@ -515,22 +348,7 @@
       "edit_file",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "WebSearch",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [
-      "balance-check"
-    ],
+    "skills": [],
     "ownedCommands": [
       "/balance-check",
       "/consistency-check",
@@ -557,28 +375,53 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-action-system",
+      "ue-actor-component-architecture",
+      "ue-ai-combat-behavior",
+      "ue-ai-navigation",
+      "ue-animation-system",
+      "ue-animation-transition-math",
+      "ue-async-threading",
+      "ue-audio-system",
+      "ue-build",
+      "ue-character-movement",
+      "ue-controlflows",
+      "ue-cpp-foundations",
+      "ue-cpp-shooter-framework",
+      "ue-data-assets-tables",
+      "ue-game-features",
+      "ue-gameplay-abilities",
+      "ue-gameplay-cameras",
+      "ue-gameplay-framework",
+      "ue-gasp-animgraph-warping",
+      "ue-gasp-data-contracts",
+      "ue-gasp-motion-matching-data",
+      "ue-gasp-mover-pipeline",
+      "ue-gasp-rebuild",
+      "ue-input-system",
+      "ue-k2node-custom-nodes",
+      "ue-lyra-experiences",
+      "ue-lyra-input",
+      "ue-lyra-interaction",
+      "ue-lyra-inventory-equipment",
+      "ue-materials-rendering",
+      "ue-network-replication",
+      "ue-networking-replication",
+      "ue-niagara-effects",
+      "ue-performance-optimization",
+      "ue-physics-collision",
+      "ue-procedural-terrain-animation",
+      "ue-projectiles",
+      "ue-save-game-system",
+      "ue-sequencer-cinematics",
+      "ue-serialization-savegames",
+      "ue-spawning-gamemode",
+      "ue-state-trees",
+      "ue-testing-debugging",
+      "ue-unlua"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
-    "ownedCommands": [
-      "/ue-character-movement",
-      "/ue-gasp-mover-pipeline",
-      "/ue-input-system",
-      "/ue-physics-collision",
-      "/ue-projectiles",
-      "/ue-spawning-gamemode"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/design-review",
       "/design-system",
@@ -600,27 +443,7 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill",
-      "Agent"
-    ],
-    "droppedSourceTools": [
-      "Skill",
-      "Agent"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [
-      "gasp-architect",
-      "ue-animation-system",
-      "ue-gasp-motion-matching-data",
-      "ue-gasp-animgraph-warping"
-    ],
+    "skills": [],
     "ownedCommands": [
       "/gasp-architect"
     ],
@@ -640,23 +463,18 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Agent",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Agent",
-      "Skill"
-    ],
-    "sourceModel": "opus",
     "skills": [
-      "tech-debt"
+      "ue-actor-component-architecture",
+      "ue-build",
+      "ue-cpp-foundations",
+      "ue-game-features",
+      "ue-gameplay-framework",
+      "ue-gasp-data-contracts",
+      "ue-gasp-rebuild",
+      "ue-lyra-experiences",
+      "ue-project-context",
+      "ue-rpg-fullstack-architecture",
+      "ue-stylized-render-pipeline"
     ],
     "ownedCommands": [
       "/code-review",
@@ -685,19 +503,14 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
+    "skills": [
+      "ue-ai-navigation",
+      "ue-lyra-interaction",
+      "ue-procedural-generation",
+      "ue-sequencer-cinematics",
+      "ue-spawning-gamemode",
+      "ue-world-level-streaming"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [
       "/team-level"
     ],
@@ -717,18 +530,6 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
     "skills": [],
     "ownedCommands": [
       "/team-live-ops"
@@ -747,19 +548,6 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
     "skills": [],
     "ownedCommands": [
       "/localize"
@@ -780,20 +568,9 @@
       "edit_file",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "WebSearch",
-      "Skill"
+    "skills": [
+      "ue-sequencer-cinematics"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [
       "/team-narrative"
     ],
@@ -817,24 +594,26 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-anti-cheat-surface",
+      "ue-async-threading",
+      "ue-build",
+      "ue-character-movement",
+      "ue-common-user-online",
+      "ue-controlflows",
+      "ue-cpp-foundations",
+      "ue-gameplay-abilities",
+      "ue-gameplay-framework",
+      "ue-gasp-mover-pipeline",
+      "ue-gasp-multiplayer-replication",
+      "ue-http-json",
+      "ue-network-replication",
+      "ue-networking-replication",
+      "ue-projectiles",
+      "ue-websocket-tcp",
+      "ue-world-level-streaming"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
-    "ownedCommands": [
-      "/ue-http-json",
-      "/ue-websocket-tcp"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/design-review",
       "/dev-story",
@@ -854,24 +633,21 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-async-threading",
+      "ue-gasp-cpp-performance",
+      "ue-gpu-driven-rendering",
+      "ue-mass-entity",
+      "ue-megalights",
+      "ue-memory-stack",
+      "ue-mobile-tbdr-perf",
+      "ue-performance-optimization",
+      "ue-realtime-gi-landscape",
+      "ue-virtual-shadow-maps"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [
       "/perf-profile",
-      "/team-polish",
-      "/ue-performance-optimization"
+      "/team-polish"
     ],
     "routedCommands": [
       "/design-review",
@@ -891,24 +667,7 @@
       "manage_task",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "WebSearch",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "opus",
-    "skills": [
-      "scope-check",
-      "estimate"
-    ],
+    "skills": [],
     "ownedCommands": [
       "/adopt",
       "/content-audit",
@@ -944,20 +703,9 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-cpp-shooter-framework"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
     "ownedCommands": [
       "/prototype",
       "/vertical-slice"
@@ -976,22 +724,8 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
     "skills": [
-      "bug-report",
-      "release-checklist"
+      "ue-testing-debugging"
     ],
     "ownedCommands": [
       "/bug-report",
@@ -1028,24 +762,13 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-gameplay-abilities",
+      "ue-testing-debugging"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [
       "/test-helpers",
-      "/test-setup",
-      "/ue-testing-debugging"
+      "/test-setup"
     ],
     "routedCommands": [
       "/code-review",
@@ -1071,23 +794,8 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
     "skills": [
-      "release-checklist",
-      "changelog",
-      "patch-notes"
+      "ue-common-user-online"
     ],
     "ownedCommands": [
       "/changelog",
@@ -1111,23 +819,19 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-anti-cheat-surface",
+      "ue-common-user-online",
+      "ue-http-json",
+      "ue-network-replication",
+      "ue-networking-replication",
+      "ue-save-game-system",
+      "ue-serialization-savegames",
+      "ue-thirdparty-library",
+      "ue-websocket-tcp"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [
-      "/security-audit",
-      "/ue-anti-cheat-surface"
+      "/security-audit"
     ],
     "routedCommands": [
       "/team-release"
@@ -1143,22 +847,11 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
+    "skills": [
+      "ue-audio-system",
+      "ue-niagara-effects"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
-    "ownedCommands": [
-      "/ue-audio-system"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/design-system",
       "/team-audio",
@@ -1176,19 +869,11 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
+    "skills": [
+      "ue-action-system",
+      "ue-data-assets-tables",
+      "ue-spawning-gamemode"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [],
     "routedCommands": [
       "/design-review",
@@ -1209,27 +894,38 @@
       "manage_task",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "WebSearch",
-      "WebFetch",
-      "Agent",
-      "Skill"
+    "skills": [
+      "ue-animation-system",
+      "ue-animation-transition-math",
+      "ue-build",
+      "ue-engine-shader-modification",
+      "ue-gameplay-cameras",
+      "ue-gasp-animgraph-warping",
+      "ue-gasp-asset-migration",
+      "ue-gasp-motion-matching-data",
+      "ue-gasp-overlay-layering",
+      "ue-gaussian-splatting-renderer",
+      "ue-gpu-driven-rendering",
+      "ue-materials-rendering",
+      "ue-megalights",
+      "ue-mobile-tbdr-perf",
+      "ue-niagara-compute-integration",
+      "ue-niagara-effects",
+      "ue-physics-collision",
+      "ue-procedural-generation",
+      "ue-procedural-terrain-animation",
+      "ue-projectiles",
+      "ue-rdg-compute-shaders",
+      "ue-realtime-gi-landscape",
+      "ue-scene-view-extension",
+      "ue-sequencer-cinematics",
+      "ue-stylized-render-pipeline",
+      "ue-toon-character-shading",
+      "ue-uasset-forensics",
+      "ue-virtual-shadow-maps"
     ],
-    "droppedSourceTools": [
-      "Agent",
-      "Skill"
-    ],
-    "sourceModel": "opus",
-    "skills": [],
     "ownedCommands": [
-      "/asset-audit",
-      "/ue-sequencer-cinematics"
+      "/asset-audit"
     ],
     "routedCommands": [
       "/art-bible",
@@ -1258,23 +954,13 @@
       "manage_task",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "WebSearch",
-      "Agent",
-      "Skill"
+    "skills": [
+      "ue-engine-shader-modification",
+      "ue-project-context",
+      "ue-realtime-gi-landscape",
+      "ue-rpg-fullstack-architecture",
+      "ue-stylized-render-pipeline"
     ],
-    "droppedSourceTools": [
-      "Agent",
-      "Skill"
-    ],
-    "sourceModel": "opus",
-    "skills": [],
     "ownedCommands": [
       "/architecture-decision",
       "/architecture-review",
@@ -1304,42 +990,42 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-build",
+      "ue-cpp-foundations",
+      "ue-editor-tools",
+      "ue-gasp-asset-migration",
+      "ue-http-json",
+      "ue-k2node-custom-nodes",
+      "ue-mcp-skill-sync",
+      "ue-module-build-system",
+      "ue-slate-standalone-program",
+      "ue-toolset-authoring",
+      "ue-uasset-forensics",
+      "ue-ui-umg-slate",
+      "ue-unlua",
+      "ue5-mcp"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
     "ownedCommands": [
+      "/agy-studio-cli",
       "/setup-mcp",
       "/skill-hunt",
       "/skill-improve",
       "/skill-test",
       "/studio-doctor",
-      "/ue-mcp-skill-sync",
-      "/ue-slate-standalone-program",
-      "/ue-toolset-authoring",
-      "/ue5-mcp"
+      "/studio-hot-update"
     ],
     "routedCommands": [
       "/dev-story",
       "/team-polish"
     ],
     "mcpChannels": [
+      "anim-dump",
+      "blueprint-dump",
+      "blueprint-reader",
       "epic",
       "ue-mcp",
-      "vibeue",
-      "blueprint-dump",
-      "anim-dump",
-      "blueprint-reader"
+      "vibeue"
     ]
   },
   {
@@ -1353,41 +1039,29 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-animation-system",
       "ue-als-blueprint-architecture",
       "ue-als-gasp-hybrid-architecture",
+      "ue-anim-capability-extension",
       "ue-anim-morphology-generalization",
-      "ue-anim-capability-extension"
+      "ue-animation-system",
+      "ue-animation-transition-math",
+      "ue-character-movement",
+      "ue-cpp-foundations",
+      "ue-gameplay-cameras",
+      "ue-gasp-animgraph-warping",
+      "ue-gasp-asset-migration",
+      "ue-gasp-cpp-performance",
+      "ue-gasp-data-contracts",
+      "ue-gasp-motion-matching-data",
+      "ue-gasp-mover-pipeline",
+      "ue-gasp-multiplayer-replication",
+      "ue-gasp-overlay-layering",
+      "ue-gasp-rebuild",
+      "ue-procedural-terrain-animation",
+      "ue-uasset-forensics"
     ],
-    "ownedCommands": [
-      "/ue-animation-system",
-      "/ue-animation-transition-math",
-      "/ue-gasp-animgraph-warping",
-      "/ue-gasp-cpp-performance",
-      "/ue-gasp-data-contracts",
-      "/ue-gasp-motion-matching-data",
-      "/ue-gasp-overlay-layering",
-      "/ue-gasp-rebuild",
-      "/ue-procedural-terrain-animation",
-      "/ue-als-blueprint-architecture",
-      "/ue-als-gasp-hybrid-architecture",
-      "/ue-anim-morphology-generalization",
-      "/ue-anim-capability-extension"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/als-architect",
       "/als-gasp-architect",
@@ -1396,10 +1070,10 @@
       "/gasp-architect"
     ],
     "mcpChannels": [
-      "ue-mcp",
-      "blueprint-dump",
       "anim-dump",
-      "animloco"
+      "animloco",
+      "blueprint-dump",
+      "ue-mcp"
     ]
   },
   {
@@ -1413,27 +1087,17 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-editor-tools"
+      "ue-data-assets-tables",
+      "ue-editor-tools",
+      "ue-gasp-asset-migration",
+      "ue-mcp-skill-sync",
+      "ue-module-build-system",
+      "ue-toolset-authoring",
+      "ue-uasset-forensics",
+      "ue5-mcp"
     ],
-    "ownedCommands": [
-      "/ue-editor-tools",
-      "/ue-gasp-asset-migration",
-      "/ue-uasset-forensics"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/asset-audit",
       "/dev-story"
@@ -1452,22 +1116,15 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
+    "skills": [
+      "ue-cpp-foundations",
+      "ue-gasp-overlay-layering",
+      "ue-k2node-custom-nodes",
+      "ue-unlua",
+      "ue5-mcp"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
     "ownedCommands": [
-      "/ue-k2node-custom-nodes",
-      "/ue-unlua"
+      "/blueprint-reader"
     ],
     "routedCommands": [
       "/als-architect",
@@ -1478,12 +1135,12 @@
       "/setup-engine"
     ],
     "mcpChannels": [
-      "epic",
-      "ue-mcp",
-      "blueprint-dump",
       "anim-dump",
+      "animloco",
+      "blueprint-dump",
       "blueprint-reader",
-      "animloco"
+      "epic",
+      "ue-mcp"
     ]
   },
   {
@@ -1497,21 +1154,16 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-gameplay-abilities"
+      "ue-action-system",
+      "ue-ai-combat-behavior",
+      "ue-cpp-foundations",
+      "ue-gameplay-abilities",
+      "ue-input-system",
+      "ue-lyra-experiences",
+      "ue-lyra-input",
+      "ue-lyra-interaction",
+      "ue-lyra-inventory-equipment"
     ],
     "ownedCommands": [],
     "routedCommands": [
@@ -1533,27 +1185,15 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-materials-rendering"
+      "ue-engine-shader-modification",
+      "ue-materials-rendering",
+      "ue-mobile-tbdr-perf",
+      "ue-scene-view-extension",
+      "ue-stylized-render-pipeline",
+      "ue-toon-character-shading"
     ],
-    "ownedCommands": [
-      "/ue-materials-rendering",
-      "/ue-mobile-tbdr-perf",
-      "/ue-toon-character-shading"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/dev-story",
       "/team-polish"
@@ -1571,26 +1211,15 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-niagara-effects"
+      "ue-materials-rendering",
+      "ue-niagara-compute-integration",
+      "ue-niagara-effects",
+      "ue-physics-collision",
+      "ue-projectiles",
+      "ue-rdg-compute-shaders"
     ],
-    "ownedCommands": [
-      "/ue-niagara-effects",
-      "/ue-niagara-compute-integration"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/dev-story",
       "/team-polish"
@@ -1610,25 +1239,14 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-procedural-generation"
+      "ue-gpu-driven-rendering",
+      "ue-materials-rendering",
+      "ue-physics-collision",
+      "ue-procedural-generation",
+      "ue-procedural-terrain-animation"
     ],
-    "ownedCommands": [
-      "/ue-procedural-generation"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/dev-story",
       "/team-level"
@@ -1646,26 +1264,16 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-module-build-system"
+      "ue-anti-cheat-surface",
+      "ue-build",
+      "ue-cpp-foundations",
+      "ue-editor-tools",
+      "ue-game-features",
+      "ue-module-build-system",
+      "ue-thirdparty-library"
     ],
-    "ownedCommands": [
-      "/ue-module-build-system",
-      "/ue-thirdparty-library"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/dev-story",
       "/team-release"
@@ -1683,29 +1291,18 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-stylized-render-pipeline"
+      "ue-engine-shader-modification",
+      "ue-materials-rendering",
+      "ue-megalights",
+      "ue-rdg-compute-shaders",
+      "ue-realtime-gi-landscape",
+      "ue-scene-view-extension",
+      "ue-stylized-render-pipeline",
+      "ue-toon-character-shading",
+      "ue-virtual-shadow-maps"
     ],
-    "ownedCommands": [
-      "/ue-stylized-render-pipeline",
-      "/ue-engine-shader-modification",
-      "/ue-megalights",
-      "/ue-realtime-gi-landscape",
-      "/ue-virtual-shadow-maps"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/dev-story",
       "/team-polish"
@@ -1723,28 +1320,17 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-scene-view-extension"
+      "ue-engine-shader-modification",
+      "ue-gaussian-splatting-renderer",
+      "ue-gpu-driven-rendering",
+      "ue-materials-rendering",
+      "ue-niagara-compute-integration",
+      "ue-rdg-compute-shaders",
+      "ue-scene-view-extension",
+      "ue-stylized-render-pipeline"
     ],
-    "ownedCommands": [
-      "/ue-scene-view-extension",
-      "/ue-gaussian-splatting-renderer",
-      "/ue-gpu-driven-rendering",
-      "/ue-rdg-compute-shaders"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/dev-story",
       "/team-polish"
@@ -1762,25 +1348,15 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-anti-cheat-surface",
+      "ue-common-user-online",
+      "ue-cpp-foundations",
+      "ue-gasp-multiplayer-replication",
+      "ue-network-replication",
+      "ue-networking-replication"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
-    "ownedCommands": [
-      "/ue-gasp-multiplayer-replication",
-      "/ue-network-replication",
-      "/ue-networking-replication"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/dev-story",
       "/lyra-bootstrap",
@@ -1799,26 +1375,13 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-lyra-ui"
+      "ue-cpp-foundations",
+      "ue-lyra-ui",
+      "ue-ui-umg-slate",
+      "ue-umg-ui"
     ],
-    "ownedCommands": [
-      "/ue-ui-umg-slate",
-      "/ue-umg-ui"
-    ],
+    "ownedCommands": [],
     "routedCommands": [
       "/dev-story",
       "/lyra-bootstrap",
@@ -1837,20 +1400,18 @@
       "run_command",
       "manage_task"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "Skill"
+    "skills": [
+      "ue-build",
+      "ue-controlflows",
+      "ue-cpp-foundations",
+      "ue-input-system",
+      "ue-lyra-input",
+      "ue-lyra-interaction",
+      "ue-lyra-inventory-equipment",
+      "ue-lyra-ui",
+      "ue-ui-umg-slate",
+      "ue-umg-ui"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
-    "skills": [],
     "ownedCommands": [],
     "routedCommands": [
       "/design-review",
@@ -1875,34 +1436,28 @@
       "manage_task",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Bash",
-      "WebSearch",
-      "Agent",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Agent",
-      "Skill"
-    ],
-    "sourceModel": "sonnet",
     "skills": [
-      "ue-cpp-foundations"
+      "ue-actor-component-architecture",
+      "ue-ai-navigation",
+      "ue-cpp-foundations",
+      "ue-cpp-shooter-framework",
+      "ue-editor-tools",
+      "ue-game-features",
+      "ue-gameplay-cameras",
+      "ue-gameplay-framework",
+      "ue-lyra-experiences",
+      "ue-mcp-skill-sync",
+      "ue-module-build-system",
+      "ue-project-context",
+      "ue-rpg-fullstack-architecture",
+      "ue-slate-standalone-program",
+      "ue-state-trees",
+      "ue-toolset-authoring",
+      "ue5-mcp"
     ],
     "ownedCommands": [
       "/learn-engine-api",
-      "/setup-engine",
-      "/ue-actor-component-architecture",
-      "/ue-cpp-foundations",
-      "/ue-gameplay-cameras",
-      "/ue-gameplay-framework",
-      "/ue-project-context",
-      "/ue-rpg-fullstack-architecture"
+      "/setup-engine"
     ],
     "routedCommands": [
       "/architecture-decision",
@@ -1930,20 +1485,10 @@
       "edit_file",
       "search_web"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "WebSearch",
-      "Skill"
+    "skills": [
+      "ue-lyra-ui",
+      "ue-umg-ui"
     ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
-    "skills": [],
     "ownedCommands": [
       "/team-ui",
       "/ux-design",
@@ -1965,18 +1510,6 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
     "skills": [],
     "ownedCommands": [],
     "routedCommands": [
@@ -1995,18 +1528,6 @@
       "write_file",
       "edit_file"
     ],
-    "sourceTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Write",
-      "Edit",
-      "Skill"
-    ],
-    "droppedSourceTools": [
-      "Skill"
-    ],
-    "sourceModel": "inherit",
     "skills": [],
     "ownedCommands": [],
     "routedCommands": [

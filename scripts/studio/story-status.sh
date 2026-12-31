@@ -3,7 +3,7 @@
 # route takes them. Injected into /help and /sprint-status before the model reads
 # either skill:
 #
-#   !`bash "${CLAUDE_SKILL_DIR}/../../scripts/story-status.sh"`
+#   bash scripts/studio/story-status.sh
 #
 # WHY A SCRIPT. The route's rule is "an In Review story is next (its work is
 # written; close it), else an In Progress one, else the first Ready or Not
@@ -13,7 +13,7 @@
 # first: its work is already written, /story-done is quick, and closing it
 # keeps finished work from piling up behind started work.)
 #
-# OBSERVATIONS ONLY (CLAUDE.md): each line is a story and the status as written.
+# OBSERVATIONS ONLY (AGENTS.md): each line is a story and the status as written.
 # The skill decides what the first line means; nothing here says "next".
 #
 # Output, one line per unfinished story, file-name (build) order within a group:
@@ -26,7 +26,7 @@
 #   COMPLETE     <done> of <total>
 # or `STORIES      none` when there are no story files.
 #
-# Reads the same files and Status formats as statusline.sh's story count
+# Reads the project's story files and Status formats
 # (production/epics/*/story-*.md; `Status: X`, `**Status:** X`,
 # `> **Status**: X`, `- **Status**: X`) and counts "done" by the same rule --
 # the value's leading word, in any case, is Complete or Done: `Done.` counts,

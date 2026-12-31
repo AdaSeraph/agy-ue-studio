@@ -3,7 +3,7 @@
 > **Provenance.** Adapted from `skills/unreal-mcp/references/setup.md` in
 > EpicGames/unreal-engine-skills-for-claude-code-plugin 3.1.2 (`0e27bde`; step 5 added 2026-11-02), MIT,
 > Copyright (c) 2026 Epic Games, Inc. Changes from upstream are marked **[adapted]**.
-> 本文改编自 Epic 官方 Claude Code 插件的 setup 文档；与上游不同处标 **[adapted]**。
+> 本文改编自 Epic 官方 MCP 插件的 setup 文档；与上游不同处标 **[adapted]**。
 
 Read this for first-time configuration of Epic's `ModelContextProtocol` server, or
 to install the optional proxy. Steps 1–3 give direct HTTP access; step 4 adds a
@@ -13,7 +13,7 @@ The goal is three things:
 
 1. Enable the `ModelContextProtocol` and `AllToolsets` plugins in the project.
 2. Make the editor auto-start the MCP server on launch.
-3. Generate the `.mcp.json` Claude Code reads to connect.
+3. Generate the `.mcp.json` MCP client config to connect.
 
 **[adapted]** In this template, `bash tools/mcp/setup-mcp.sh epic` performs steps 1–3 (and
 step 4 with `--proxy`), asking before each write and keeping the `.uproject`'s formatting; run it
@@ -104,10 +104,10 @@ Where the file lands depends on the build kind:
   alongside `Engine/` — not next to the `.uproject`.
 - **Installed / launcher build:** written next to the `.uproject`.
 
-**[adapted]** Claude Code reads a project's `.mcp.json` from the directory it was
+**[adapted]** Many MCP clients read a project's `.mcp.json` from the directory they were
 started in. If that is `<PROJECT>` and the editor wrote the file at a source-build
-workspace root, the session will not see it — copy it to `<PROJECT>` (or start Claude
-Code where the file is). Claude Code asks once to approve a project-scoped server
+workspace root, the session will not see it — copy it to `<PROJECT>` (or start the client
+where the file is). AGY asks once to approve a project-scoped server
 before its first use.
 
 **Without launching the editor first** (scripting a fresh-project bootstrap),
@@ -202,7 +202,7 @@ With the editor running, the plugins enabled and auto-start on:
 
 - The Output Log shows MCP server startup messages.
 - `list_toolsets` (one of the three tool-search meta-tools) returns successfully.
-- `/mcp` in Claude Code lists `unreal-mcp` — or `unreal-mcp-proxy` when installed — as
+- Your MCP client (AGY MCP panel) lists `unreal-mcp` — or `unreal-mcp-proxy` when installed — as
   connected.
 
 A connected proxy or visible cached tools do not prove Unreal is reachable. Confirm

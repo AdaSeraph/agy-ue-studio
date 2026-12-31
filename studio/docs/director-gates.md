@@ -10,7 +10,7 @@ ID in lowercase.
 all key Tier 2 leads. Any skill, team orchestrator, or workflow may invoke these gates.
 
 **When a skill spawns a director for a gate, it must NOT read the gate definition
-file itself. Include the gate definition file path in the `Agent` prompt and instruct
+file itself. Include the gate definition file path in the `invoke_subagent` prompt and instruct
 the director agent to read it first, then pass only the context fields that gate's
 row requires. Gate definitions are read by the spawned agent, in the agent's own
 context window.**
@@ -88,8 +88,8 @@ narrative consistency check, not an optional review.
 **MANDATORY: apply the review mode before every gate spawn.**
 
 The value is already resolved — skills call
-`` !`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode` ``
-(with the matching `allowed-tools` grant — see `config-resolution.md`)
+`node cli/agy-ue-studio.mjs config resolve --keys review_mode`
+(see `config-resolution.md` for full resolution order)
 and read `review_mode` from the emitted block. Do **not** re-derive it here. The
 full chain (`project.local.yaml` → `project.yaml` → `production/review-mode.txt`
 → `modes.rigor` expansion, `standard`→`lean`), its defaults and its failure modes are specified in
@@ -114,14 +114,14 @@ Apply the resolved mode:
 ```
 # Apply mode check, then:
 Spawn `[agent-name]` via `invoke_subagent`:
-- Gate: [GATE-ID] — `Agent` prompt instructs the agent to read
+- Gate: [GATE-ID] — `invoke_subagent` prompt instructs the agent to read
   `studio/docs/director-gates/[gate-id].md` FIRST (parent must not read it)
 - Context: [fields under that gate's **Context to pass**]
 - Await the verdict before proceeding.
 ```
 
 For parallel spawning (multiple directors at one gate point): apply the mode
-check per gate, then spawn all surviving agents simultaneously — issue all `Agent`
+check per gate, then spawn all surviving agents simultaneously — issue all `invoke_subagent`
 calls before waiting for any result; collect all verdicts before proceeding.
 
 ---
@@ -177,7 +177,7 @@ For phase gates, record in `docs/architecture/architecture.md` or
 At checkpoints needing multiple directors (most common at `/gate-check`):
 
 ```
-Spawn in parallel (issue all `Agent` calls before waiting for any result):
+Spawn in parallel (issue all `invoke_subagent` calls before waiting for any result):
 creative-director → CD-PHASE-GATE, technical-director → TD-PHASE-GATE,
 producer → PR-PHASE-GATE, art-director → AD-PHASE-GATE
 

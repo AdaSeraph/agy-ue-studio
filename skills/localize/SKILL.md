@@ -3,9 +3,9 @@ name: localize
 description: "Localization pipeline — find hardcoded strings, extract string tables, cultural review, VO, RTL, enforce string freeze."
 ---
 
-> **AGY Skill Meta** — Arguments: `[scan|extract|validate|status|brief|cultural-review|vo-pipeline|rtl-check|freeze|qa]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/localize/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[scan | extract | validate | status | brief | cultural-review | vo-pipeline | rtl-check | freeze | qa]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation`).
 
 
 
@@ -139,8 +139,7 @@ external translation team or localisation vendor alongside the string table expo
 
 Read:
 - `design/gdd/` — extract game genre, tone, setting, character names. Read the
-  GDDs by section: find the headings you need with the Grep tool (pattern `^#`,
-  content mode) and Read those ranges with offset and limit.
+  GDDs by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 - `assets/data/strings/strings-en.json` — the source string table
 - Any existing lore or narrative documents in `design/narrative/`
 

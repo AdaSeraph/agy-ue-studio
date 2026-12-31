@@ -1,4 +1,4 @@
-// CCGS minimal Lyra template. Studio-written, not Epic source — see templates/README.md.
+// AGY UE Studio minimal Lyra template. Studio-written, not Epic source — see templates/README.md.
 
 #include "Widgets/GameSettingListEntry.h"
 

@@ -86,7 +86,7 @@ in-memory changes with the narrowest `--discard-unsaved=` prefix (its content is
 
 ## 5. Build stages
 
-See `.claude/skills/als-reconstruct/references/stages.md`. Checkpoint: `<Target>/Saved/ALSR/pipeline-state.json`.
+See `skills/als-reconstruct/references/stages.md`. Checkpoint: `<Target>/Saved/ALSR/pipeline-state.json`.
 
 ```
 py -3 tools/als-reconstruction/scripts/pipeline/pipeline.py sanitize --project <ProjectDir> --port <port>
@@ -142,7 +142,7 @@ compiles every Blueprint and compares its messages with the reference compile, c
 `rediff_exports.py <verify export dir>` re-compares an earlier verify's exports with the current recipes and diff rules
 offline (after a rule change that does not touch built assets; not a verify). `landscape_audit.py <reference level
 export> <target level export>` reports a landscape's edit layers, weightmap allocations, heightmap textures per texel
-(heights and normals) and components, reference against target (`.claude/skills/als-reconstruct/references/landscape-audit.md`).
+(heights and normals) and components, reference against target (`skills/als-reconstruct/references/landscape-audit.md`).
 `backfill_build_sha.py` records `build_sha` on items built before it existed, only after regenerating the exact recipe
 they were built from out of preserved raw evidence (sha must match the recorded `recipe_sha`).
 
@@ -220,7 +220,7 @@ footsteps follow random destinations). `--ref-port` / `--tgt-port` select the ed
 Diagnostic scenarios (no pass/fail of their own): `diverge` (first frame and value at which two projects differ, idle),
 `curves` (run forward; every curve per anim instance, each state machine's current state and relevant asset player).
 `--control` runs one side twice to prove determinism. Bit-level diagnostics (added 2026-10-02 for the multiplayer
-ragdoll divergence, see `.claude/skills/als-reconstruct/references/deviations.md` § "Found and fixed: rounded Control
+ragdoll divergence, see `skills/als-reconstruct/references/deviations.md` § "Found and fixed: rounded Control
 Rig hierarchy"): `pose_exact` (animation output pose, every double as its bit pattern, idle and walking), `ragdoll_frames`
 (every frame around the first ground contact: rigid-body states, joint drive targets and the animation pose, bit-exact;
 physics particle inventory with mass, inertia, damping, materials and collision responses), `ragdoll_floor` /
@@ -235,7 +235,7 @@ pose comparison's 1e-6 rounding hides last-digit differences, which a ragdoll (p
 amplifies to centimetres, so a scenario that feeds animation into physics needs the exact diagnostics, not the rounded
 pose, to locate a cause.
 
-## 7b. Deviation checks (user decisions of 2026-10-03; `.claude/skills/als-reconstruct/references/deviations.md`)
+## 7b. Deviation checks (user decisions of 2026-10-03; `skills/als-reconstruct/references/deviations.md`)
 
 `spec/accepted-deviations.json` is part of the spec: `exceptions` (accepted, applied by `semantic_diff.py` to exactly the
 listed asset package, object and field, and only when the value satisfies the entry's rule). Entries change only on the
@@ -336,7 +336,7 @@ ragdoll physics; multiplayer: network timing) against the reference's own run-to
 records; acceptance uses the core v4 and D-12 v3 protocols, § 7b).
 Fresh-session acceptance (requirement H): `procedures/acceptance-handoff.md`. `scripts/acceptance/prepare_h_workspace.py`
 builds an isolated attempt (sparse checkout of the frozen commit, input bundle from `bootstrap_project.py make-bundle`,
-the session's request, environment and permission settings, hashes), `run_h_session.py` starts the new headless
+the session's request, environment and boundary-policy manifest, hashes), `run_h_session.py` starts the new headless
 session, `audit_h_session.py` records and flags its tool calls.
 `coverage`: every scope-manifest item accounted for (built PASS, retained source with the pinned sha256, input installed or
 sanitized, level external package's actor/folder present in its level's recipe). `references`: no undeclared reference

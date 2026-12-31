@@ -3,9 +3,9 @@ name: playtest-report
 description: "Structured playtest report template, or turn existing playtest notes into structured feedback."
 ---
 
-> **AGY Skill Meta** — Arguments: `[new|analyze path-to-notes] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/playtest-report/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[new | analyze path-to-notes] [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation`).
 
 Resolved above — use as-is; `--review` overrides `review_mode` for this run. No
 block → defaults in `studio/docs/config-resolution.md`.
@@ -106,7 +106,7 @@ In `new` mode, stop here with: Verdict: **COMPLETE** — blank template output; 
 
 ## Phase 2B: Analyze Mode
 
-Read the raw notes at the provided path. Cross-reference with existing design documents, reading each by section: find the headings you need with the Grep tool (pattern `^#`, content mode) and Read those ranges with offset and limit. Fill in the template above with structured findings. Flag any playtest observations that conflict with design intent.
+Read the raw notes at the provided path. Cross-reference with existing design documents, reading each by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`). Fill in the template above with structured findings. Flag any playtest observations that conflict with design intent.
 
 An observation that describes a defect — a crash, a framerate drop, a softlock,
 something that plainly breaks rather than plays badly — goes in the **Bugs

@@ -3,9 +3,9 @@ name: map-systems
 description: "Decompose a concept into individual systems, map dependencies, prioritize design order, create the systems index."
 ---
 
-> **AGY Skill Meta** — Arguments: `[next | system-name] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, AskUserQuestion, TaskCreate, TaskGet, TaskList, TaskUpdate, Agent, Bash(bash "*/.claude/skills/map-systems/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[next | system-name] [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,workflow,docs.density,project.stage`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,workflow,docs.density,project.stage` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,workflow,docs.density,project.stage`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.
@@ -73,8 +73,7 @@ every section you author.
 
 Read the game concept and any existing design work. This provides the raw material
 for systems decomposition. Read each doc by section: find the headings you need with
-the Grep tool (pattern `^#`, content mode) and Read those ranges with offset and
-limit.
+`rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 
 **Required:**
 - Read `design/gdd/game-concept.md` (at `minimal`, read `design/game-brief.md`
@@ -418,7 +417,7 @@ describe what collaborative mode requires, not universal behavior.
 This skill follows the collaborative design principle at every phase:
 
 1. **Question -> Options -> Decision -> Draft -> Approval** at every step
-2. **AskUserQuestion** at every decision point (Explain -> Capture pattern):
+2. **ask_question** at every decision point (Explain -> Capture pattern):
    - Phase 2: "Missing systems? Combine or split?"
    - Phase 3: "Dependency ordering correct?"
    - Phase 4: "Priority assignments match your vision?"
@@ -440,7 +439,7 @@ This skill follows the collaborative design principle at every phase:
 If context reaches or exceeds 70% at any point, append this notice:
 
 > **Context is approaching the limit (≥70%).** The systems index is saved to
-> `design/gdd/systems-index.md`. Open a fresh Claude Code session to continue
+> `design/gdd/systems-index.md`. Open a fresh AGY session to continue
 > designing individual GDDs — run `/map-systems next` to pick up where you left off.
 
 ---

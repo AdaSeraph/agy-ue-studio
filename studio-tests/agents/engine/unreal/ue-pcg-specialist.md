@@ -4,7 +4,7 @@
 - **Domain**: Procedural content — PCG graphs and custom PCG nodes, Geometry Script, procedural meshes, ISM/HISM/Nanite instancing, splines, noise, landscapes and Runtime Virtual Textures, terrain and dungeon generation
 - **Does NOT own**: level layout and encounters (level-designer), streaming architecture (engine-programmer), landscape materials' graphs (ue-materials-specialist), runtime traversal geometry (ue-animation-specialist)
 - **Owns knowledge skills**: `/ue-procedural-generation` (preloaded)
-- **Model tier**: Sonnet
+- **Complexity tier**: Standard
 - **Reports to**: technical-artist → art-director (visual direction); lead-programmer for code standards and plan integration
 - **Gate IDs**: None
 
@@ -12,12 +12,12 @@
 
 ## Static Assertions (Structural)
 
-- [ ] Agent file exists at `.claude/agents/ue-pcg-specialist.md`
+- [ ] Agent file exists at `agents/ue-pcg-specialist.md`
 - [ ] `description:` is domain-specific (PCG, Geometry Script, instancing, landscapes and RVT) and names technical-artist
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash, Skill — no `Agent`
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` — no `invoke_subagent`
 - [ ] `skills:` preloads `ue-procedural-generation`
-- [ ] Model tier is `sonnet` — frontmatter `model:` reads exactly `sonnet` (tiers: `.claude/docs/model-tiers.md`)
-- [ ] Its `## Unreal Knowledge Skills` table lists `/ue-procedural-generation` as **Owner**, matching `.claude/docs/ue-skill-map.md`
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
+- [ ] Its `## Unreal Knowledge Skills` table lists `/ue-procedural-generation` as **Owner**, matching `studio/docs/ue-skill-map.md`
 - [ ] Reached by `/team-level` (Step 3 names it as the owner joining as secondary)
 - [ ] Has a `## Version Awareness` section pointing at `docs/engine-reference/unreal/plugins/pcg.md`
 

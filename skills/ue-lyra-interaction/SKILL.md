@@ -3,7 +3,7 @@ name: ue-lyra-interaction
 description: "Lyra architecture (★ layer 1, every project) for interactables and pickups. Triggers on IInteractableTarget, InteractionOption, GrantNearbyInteraction, interact prompt, press E to interact, pickups, doors, hold-to-interact. 中文触发：交互/互动/拾取/按 E 交互/交互提示。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[interactable or interaction-flow question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[interactable or interaction-flow question]` | Portability: `universal`
 
 # Lyra Interaction System
 

@@ -29,7 +29,7 @@ module named means `<Module>` is **undecidable** — ask, do not guess.
 4. Otherwise: **unresolved.**
 
 The hooks already implement exactly this as `resolve_code_root()` in
-`hooks/legacy-bash/yaml-helper.sh`. Skills must match its semantics so that a hook
+`hooks/lib/project-config.mjs` (`cli/agy-ue-studio.mjs config code-root`). Skills must match its semantics so that a hook
 and a skill never disagree about where the code lives.
 
 ## Unresolved does not default to a guess

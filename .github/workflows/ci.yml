@@ -74,11 +74,15 @@ jobs:
       - name: Check shell script syntax (Ubuntu)
         if: runner.os == 'Linux'
         run: |
-          set -e
-          for f in scripts/install.sh scripts/ship.sh bin/agy-ue-studio tools/mcp/setup-mcp.sh tools/mcp/install-studio-mcp.sh; do
+          set -euo pipefail
+          bash -n bin/agy-ue-studio
+          echo "OK bash -n: bin/agy-ue-studio"
+          count=1
+          while IFS= read -r -d '' f; do
             bash -n "$f"
-            echo "OK bash -n: $f"
-          done
+            count=$((count + 1))
+          done < <(find . -name '*.sh' -not -path './.git/*' -not -path './tools/blueprint-reader/node_modules/*' -not -path './.agents/teamwork/*' -print0 | sort -z)
+          echo "Checked $count shell scripts, errors=0"
 
       - name: Build release package & verify checksums
         run: node scripts/package.mjs --out dist

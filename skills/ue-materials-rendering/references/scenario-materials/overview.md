@@ -4,7 +4,7 @@
 >
 > **Engine: UNVERIFIED.** Upstream targets UE 5.8 on macOS and states that nothing here was run inside Unreal; `[verify]` marks stay open. Check the project's engine pin (this template: `docs/engine-reference/unreal/VERSION.md`; else the `.uproject`) and confirm an engine API against the engine source before relying on it. Not in the code-pipeline Loading Table.
 >
-> **In this template** (studio routing; skip a path the project does not have). Substrate and graph authoring also live in `references/substrate.md` and `references/material-graph-authoring.md`; toon and cel looks route through `/ue-stylized-render-pipeline` and `/ue-toon-character-shading`. Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with Grep (`^#`) and read that range.
+> **In this template** (studio routing; skip a path the project does not have). Substrate and graph authoring also live in `references/substrate.md` and `references/material-graph-authoring.md`; toon and cel looks route through `/ue-stylized-render-pipeline` and `/ue-toon-character-shading`. Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with `rg` / `grep_search` (`^#`) and read that range.
 
 **Upstream triggers.** Use when a UE5 task involves materials or textures: a master material and instances for a kit, Substrate or legacy, Blendable vs Adaptive GBuffer, glass, emissive screens, decals, edge wear and dirt, landscape layers and RVT, toon or cel shading, "too many shaders" or shader permutations, static switches, usage flags, texture compression (BC7, normal maps, ORM packing, sRGB), texture memory, or "is this material expensive".
 
@@ -204,5 +204,5 @@ yet run in Unreal**: run P0 first.
   computer-use agent.
 - [`references/scenario-materials/sources.md`](sources.md): every source, credential, URL, best timestamps,
   revision history.
-- [`tools/scenario-unreal/scenario-unreal-materials/scripts/ue_materials.py`](../../../../../tools/scenario-unreal/scenario-unreal-materials/scripts/ue_materials.py): texture policy, value checks, cost census,
+- [`tools/scenario-unreal/scenario-unreal-materials/scripts/ue_materials.py`](../../../../tools/scenario-unreal/scenario-unreal-materials/scripts/ue_materials.py): texture policy, value checks, cost census,
   graph lint, permutation census, Substrate ini, builders, cooked texture memory, probe.

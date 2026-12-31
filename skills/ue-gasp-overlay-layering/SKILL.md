@@ -3,7 +3,7 @@ name: ue-gasp-overlay-layering
 description: "Weapon/prop overlay poses on GASP Motion Matching (ALS overlay port, GASPALS). Triggers on overlay pose/state, upper-body override, rifle/pistol aiming overlays, Linked Anim Layer, layered blend per bone. 中文触发：上半身叠加/持枪姿势/武器叠加层/动画分层。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[overlay or GASP layering question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[overlay or GASP layering question]` | Portability: `universal` | Version: `1.2.0`
 
 # GASP Overlay Layering (ALS Overlays on Motion Matching)
 
@@ -222,12 +222,12 @@ PublicDependencyModuleNames.AddRange(new[] {
 
 ## Verification Checklist
 
-- [ ] **基础图未被叠加层改动** —— 运动数据仍然只流经 Motion Matching 主干
+- [ ] **基础图未被叠加层改动** —— 运动数据仍然只流经 Motion Matching 主干（含 `PSS_Loops` 双 `Phase` 曲线与 `PoseHistory` `PoseCount >= 6`，不因叠加层导致 `Idle` 卡死）
 - [ ] 叠加通过 Linked Anim Layer 供给，不是在基础图里加分支
-- [ ] 逐骨混合根节点选对了（`spine_01` / `spine_02`）—— 选错是「上半身对了下半身歪了」的最常见原因
-- [ ] 混合权重曲线覆盖了全部骨骼层级，没有骨骼落在权重空档里
-- [ ] 武器挂载与叠加层切换是同一处状态驱动，不会出现「换了武器没换姿态」
-- [ ] 采用了正文 Option A（单层按状态选）还是 Option B（按武器换实现）有明确理由
+- [ ] 逐骨混合根节点选对了（`spine_01` / `spine_02`），且显式将 `Layering_Legs = 0`、`Layering_Pelvis = 0`、开启 `Mesh Space Rotation Blend`（下蹲瞄准腿部漂移 `< 1.0°`）
+- [ ] 混合权重曲线覆盖了全部骨骼层级，`Enable_HandIK_L` 仅在双手持握态（`Rifle`/`Pistol2H`/`Barrel`）启用 `TwoBoneIK`（`HandIK_Left <= 1.5–2.0 cm`，`JointTarget` 极向量对齐防肘腕扭转与抖动），单手持握（`Pistol1H`/`Torch`/`Binoculars`/`Box`）与 `Bow`（`HandIK_Right`）不被强行拉扯左手
+- [ ] 武器/道具挂载（Mesh、Socket、相对位置/旋转/缩放）与叠加层切换同一处状态驱动，切枪后挂点与姿态均一致
+- [ ] 采用了正文 Option A（单层按状态选）还是 Option B（按武器换实现）有明确理由，且支持近景四视角视觉复核（正/侧/3Q/顶）
 - [ ] 从 GASPALS 插件迁移的部分按正文 §Migrating 逐条对过
 
 

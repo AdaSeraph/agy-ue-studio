@@ -10,6 +10,8 @@
 #include "AnimGraphNode_Base.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/ActorComponent.h"
+#include "Components/SceneComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "ControlRigBlueprintFactory.h"
 #include "ControlRigBlueprintLegacy.h"
 #include "Rigs/RigHierarchyController.h"
@@ -23,6 +25,8 @@
 #include "Engine/BlueprintGeneratedClass.h"
 #include "Engine/SCS_Node.h"
 #include "Engine/SimpleConstructionScript.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
 #include "InputCoreTypes.h"
 #include "K2Node_BreakStruct.h"
 #include "K2Node_CallFunction.h"
@@ -711,6 +715,7 @@ FString UAnimLocoGaspCoreLibrary::ManageSCSComponents(const FString& RequestJson
 	const FString ParentNameRaw = ReadString(*Request, TEXT("parent"));
 	const FString ParentName = ParentNameRaw.IsEmpty() ? ReadString(*Request, TEXT("parent_name")) : ParentNameRaw;
 	USCS_Node* Parent = nullptr;
+	USceneComponent* NativeParentComp = nullptr;
 	if (!ParentName.IsEmpty())
 	{
 		for (USCS_Node* Cand : Blueprint->SimpleConstructionScript->GetAllNodes())
@@ -719,6 +724,47 @@ FString UAnimLocoGaspCoreLibrary::ManageSCSComponents(const FString& RequestJson
 			{
 				Parent = Cand;
 				break;
+			}
+		}
+		if (!Parent)
+		{
+			UClass* TargetClass = Blueprint->GeneratedClass ? Blueprint->GeneratedClass.Get() : Blueprint->ParentClass.Get();
+			if (TargetClass)
+			{
+				if (AActor* CDO = Cast<AActor>(TargetClass->GetDefaultObject()))
+				{
+					const FName ParentFName(*ParentName);
+					for (UActorComponent* ActorComp : CDO->GetComponents())
+					{
+						if (USceneComponent* SceneComp = Cast<USceneComponent>(ActorComp))
+						{
+							if (SceneComp->GetFName() == ParentFName)
+							{
+								NativeParentComp = SceneComp;
+								break;
+							}
+						}
+					}
+					if (!NativeParentComp && (ParentName.Equals(TEXT("Mesh"), ESearchCase::IgnoreCase) || ParentFName == ACharacter::MeshComponentName))
+					{
+						if (ACharacter* CharCDO = Cast<ACharacter>(CDO))
+						{
+							NativeParentComp = CharCDO->GetMesh();
+						}
+					}
+					if (!NativeParentComp)
+					{
+						if (FObjectPropertyBase* CompProp = FindFProperty<FObjectPropertyBase>(TargetClass, ParentFName))
+						{
+							NativeParentComp = Cast<USceneComponent>(CompProp->GetObjectPropertyValue_InContainer(CDO));
+						}
+					}
+				}
+			}
+			if (!NativeParentComp)
+			{
+				Guard.Error = FString::Printf(TEXT("parent component not found: %s"), *ParentName);
+				return Guard.Finish(Out, false);
 			}
 		}
 	}
@@ -737,6 +783,12 @@ FString UAnimLocoGaspCoreLibrary::ManageSCSComponents(const FString& RequestJson
 		if (Parent)
 		{
 			Parent->AddChildNode(Node, true);
+		}
+		else if (NativeParentComp)
+		{
+			Blueprint->SimpleConstructionScript->AddNode(Node);
+			Node->SetParent(NativeParentComp);
+			Blueprint->SimpleConstructionScript->ValidateSceneRootNodes();
 		}
 		else
 		{
@@ -764,6 +816,28 @@ FString UAnimLocoGaspCoreLibrary::ManageSCSComponents(const FString& RequestJson
 		}
 		Blueprint->SimpleConstructionScript->ValidateSceneRootNodes();
 	}
+	else if (NativeParentComp)
+	{
+		// Native-parented SCS nodes MUST stay in RootNodes with bIsParentComponentNative = true.
+		if (!Blueprint->SimpleConstructionScript->GetRootNodes().Contains(Node))
+		{
+			if (USCS_Node* OldParent = Blueprint->SimpleConstructionScript->FindParentNode(Node))
+			{
+				OldParent->RemoveChildNode(Node, true);
+			}
+			Blueprint->SimpleConstructionScript->AddNode(Node);
+		}
+		Node->SetParent(NativeParentComp);
+		Blueprint->SimpleConstructionScript->ValidateSceneRootNodes();
+	}
+
+	if (Request->HasField(TEXT("attach_socket")))
+	{
+		const FString AttachSocket = ReadString(*Request, TEXT("attach_socket"));
+		Node->Modify();
+		Node->AttachToName = AttachSocket.IsEmpty() ? NAME_None : FName(*AttachSocket);
+	}
+
 	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
 	Out->SetStringField(TEXT("component"), Node->GetVariableName().ToString());
 	Out->SetStringField(TEXT("internal_variable_name"), Node->GetVariableName().ToString());
@@ -771,6 +845,15 @@ FString UAnimLocoGaspCoreLibrary::ManageSCSComponents(const FString& RequestJson
 	if (Parent)
 	{
 		Out->SetStringField(TEXT("parent"), Parent->GetVariableName().ToString());
+	}
+	else if (NativeParentComp)
+	{
+		Out->SetStringField(TEXT("parent"), NativeParentComp->GetFName().ToString());
+		Out->SetBoolField(TEXT("is_parent_component_native"), Node->bIsParentComponentNative);
+	}
+	if (Node->AttachToName != NAME_None)
+	{
+		Out->SetStringField(TEXT("attach_socket"), Node->AttachToName.ToString());
 	}
 	return Guard.Finish(Out, true);
 }

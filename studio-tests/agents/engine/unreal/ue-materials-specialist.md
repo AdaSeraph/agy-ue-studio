@@ -4,7 +4,7 @@
 - **Domain**: Unreal materials and shading — master materials, instances, MIDs, material parameter collections, post-process materials (ladder rung 2), Substrate, decals, render targets, texture compression, toon/cel character shading in materials, shader-level and mobile TBDR cost
 - **Does NOT own**: the ladder decision or the render plan (technical-artist), engine shading source (ue-render-pipeline-specialist, by ADR), C++ render passes (ue-render-plugin-specialist), palette and style values (art-director), the gameplay that drives parameters (gameplay-programmer)
 - **Owns knowledge skills**: `/ue-materials-rendering` (preloaded), `/ue-mobile-tbdr-perf`, `/ue-toon-character-shading`
-- **Model tier**: Sonnet
+- **Complexity tier**: Standard
 - **Reports to**: technical-artist → art-director (visual direction); lead-programmer for code standards and plan integration
 - **Gate IDs**: None
 
@@ -12,12 +12,12 @@
 
 ## Static Assertions (Structural)
 
-- [ ] Agent file exists at `.claude/agents/ue-materials-specialist.md`
+- [ ] Agent file exists at `agents/ue-materials-specialist.md`
 - [ ] `description:` is domain-specific (materials, MIDs, Substrate, toon shading, TBDR cost) and names technical-artist
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash, Skill — no `Agent` (an implementer, dispatched by technical-artist)
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` — no `invoke_subagent` (an implementer, dispatched by technical-artist)
 - [ ] `skills:` preloads `ue-materials-rendering`
-- [ ] Model tier is `sonnet` — frontmatter `model:` reads exactly `sonnet` (tiers: `.claude/docs/model-tiers.md`)
-- [ ] Its `## Unreal Knowledge Skills` table lists exactly the three owned skills as **Owner**, matching `.claude/docs/ue-skill-map.md` (`/studio-doctor routing` checks this mechanically)
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
+- [ ] Its `## Unreal Knowledge Skills` table lists exactly the three owned skills as **Owner**, matching `studio/docs/ue-skill-map.md` (`/studio-doctor routing` checks this mechanically)
 - [ ] Has a `## Version Awareness` section pointing at `docs/engine-reference/unreal/`
 - [ ] Named in `technical-artist`'s *Render Sub-Specialists* table as rung 2
 

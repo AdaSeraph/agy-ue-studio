@@ -1,13 +1,13 @@
-# Studio Tests — Claude Instructions
+# Studio Tests — AGY Instructions
 
-This folder is the quality assurance layer for the Claude Code Game Studios skill/agent
+This folder is the quality assurance layer for the AGY UE Studio skill/agent
 framework. It is self-contained and separate from any game project.
 
 ## Key files
 
 | File | Purpose |
 |------|---------|
-| `catalog.yaml` | Master registry for all 161 skills and 48 agents. Contains category, spec path, and last-test tracking fields. Always read this first when running any test command. |
+| `catalog.yaml` | Master registry for all 172 skills and 52 agents. Contains category, spec path, and last-test tracking fields. Always read this first when running any test command. |
 | `quality-rubric.md` | Category-specific pass/fail metrics. Read the matching `###` section for the skill's category when running `/skill-test category`. |
 | `skills/[category]/[name].md` | Behavioral spec for a skill — 5 or more test cases + protocol compliance assertions. |
 | `agents/[tier]/[name].md` | Behavioral spec for an agent — 5 or more test cases + protocol compliance assertions. |
@@ -34,7 +34,8 @@ authoring   → design-system, quick-design, architecture-decision, art-bible,
               create-architecture, ux-design, ux-review
 readiness   → story-readiness, story-done
 pipeline    → create-epics, create-stories, dev-story, create-control-manifest,
-              propagate-design-change, map-systems, vertical-slice
+              propagate-design-change, map-systems, vertical-slice,
+              als-architect, als-gasp-architect, gasp-architect, als-reconstruct
 analysis    → consistency-check, balance-check, content-audit, code-review,
               tech-debt, scope-check, estimate, perf-profile, asset-audit,
               security-audit, test-evidence-review, test-flakiness
@@ -42,8 +43,8 @@ team        → team-combat, team-narrative, team-audio, team-level, team-ui,
               team-qa, team-release, team-polish, team-live-ops
 sprint      → sprint-plan, sprint-status, milestone-review, retrospective,
               changelog, patch-notes
-knowledge   → the 81 ue-* Unreal knowledge skills (routing: .claude/docs/ue-skill-map.md)
-utility     → all remaining skills
+knowledge   → the 84 ue-* Unreal knowledge skills + ue5-mcp (routing: studio/docs/ue-skill-map.md)
+utility     → all remaining skills (incl. agy-studio-cli, blueprint-reader, studio-hot-update)
 ```
 
 ## Agent tiers
@@ -58,6 +59,9 @@ specialists    → gameplay-programmer, engine-programmer, network-programmer,
                  writer, world-builder
 engine/unreal  → unreal-specialist, ue-gas-specialist, ue-replication-specialist,
                  ue-umg-specialist, ue-blueprint-specialist, ue-animation-specialist;
+                 anim-blueprint-architect, als-blueprint-architect,
+                 als-gasp-blueprint-architect, gasp-blueprint-architect,
+                 als-reconstruction-engineer;
                  technical-artist's render sub-specialists ue-materials-specialist,
                  ue-render-plugin-specialist, ue-render-pipeline-specialist,
                  ue-niagara-specialist, ue-pcg-specialist; technical-director's
@@ -77,11 +81,11 @@ A tier is the directory a spec lives in. The rubric category is the agent's
 
 1. Read `catalog.yaml` to get the `spec:` path and `category:` — from the
    `skills:` entry for a skill, the `agents:` entry for an agent
-2. Read the skill at `.claude/skills/[name]/SKILL.md` and every file in its
-   `references/` folder, or the agent at `.claude/agents/[name].md`
-3. Read the project `CLAUDE.md` and the files it imports with `@`: every
-   subagent receives them, so a rule stated there (for example a redirect in
-   `coordination-rules.md`) counts as the skill's or agent's own
+2. Read the skill at `skills/[name]/SKILL.md` and every file in its
+   `references/` folder, or the agent at `agents/[name].md`
+3. Read `rules/AGENTS.md` (and any referenced `studio/rules/*.md` domain rule): every
+   session receives `rules/AGENTS.md`, so rules stated there count as the skill's
+   or agent's own
 4. Read the spec at the `spec:` path
 5. Evaluate the spec's Static Assertions, each case's assertions, and its
    Protocol Compliance list
@@ -101,7 +105,7 @@ modes:
 
 - A setting the case's Fixture names wins over the block, and an explicit
   sub-knob (`modes.workflow`, `modes.review_mode`, `qa.level`, …) wins over the
-  `rigor` preset (`.claude/docs/config-resolution.md` § Defaults).
+  `rigor` preset (`studio/docs/config-resolution.md`).
 - A case that says `project.yaml` sets no `modes` keys, or that there is no
   `project.yaml`, runs without the block: it tests the unset defaults.
 - There is no `project.local.yaml` unless the case names one.
@@ -129,8 +133,9 @@ correct the spec toward the right behavior, not toward what the skill currently 
 
 ## This folder is deletable
 
-Nothing in `.claude/` imports from here, and every other CCGS skill and agent works
-without it — but `/skill-test` and `/skill-improve` read it by path. Without it,
-`/skill-test static` still works, `/skill-test spec` and `/skill-test category`
-stop working, `/skill-test audit` reports that no catalog exists, and
-`/skill-improve` skips its category checks (the table in `README.md` has the detail).
+Nothing in `rules/`, `skills/`, `agents/`, `cli/`, `mcp/`, or `hooks/` imports from here,
+and every other AGY UE Studio skill and agent works without it — but `/skill-test` and
+`/skill-improve` read it by path. Without it, `/skill-test static` still works,
+`/skill-test spec` and `/skill-test category` stop working, `/skill-test audit` reports
+that no catalog exists, and `/skill-improve` skips its category checks (the table in
+`README.md` has the detail).

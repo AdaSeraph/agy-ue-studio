@@ -3,7 +3,7 @@ name: ue-stylized-render-pipeline
 description: "Director skill for any stylized/NPR look built in the render pipeline: decompose the style, route each feature to material, shading model, MeshDrawPass, GI or post. Triggers on NPR, toon/cel, outline, halftone, watercolor, art style. 中文触发：风格化渲染/画风/三渲二/描边/美漫/油画/水彩。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[stylized look question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[stylized look question]` | Portability: `universal`
 
 # UE5 stylized (NPR) render pipeline: choosing where to intervene
 

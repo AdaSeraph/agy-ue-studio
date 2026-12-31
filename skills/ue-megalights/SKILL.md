@@ -3,7 +3,7 @@ name: ue-megalights
 description: "MegaLights many-light rendering (stochastic sampling + denoise). Triggers on MegaLights, r.MegaLights.*, many shadow-casting lights, light complexity, adding lights tanks framerate, MegaLights vs Lumen vs shadow maps. 中文触发：多光源/大量灯光/灯光性能/光源太多掉帧。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[MegaLights question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[MegaLights question]` | Portability: `universal` | Version: `1.0.0`
 
 # Megalights — 多光源渲染 / the many-light path
 

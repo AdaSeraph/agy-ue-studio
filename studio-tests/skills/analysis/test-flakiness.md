@@ -12,7 +12,7 @@ three ways to get some and stops to ask. It builds a per-test history across
 runs, classifies each test that both passed and failed by fail rate — >25% High
 (quarantine immediately), 5–25% Moderate (fix directly, do not quarantine yet),
 1–5% Low (monitor) — and names a likely cause and fix direction from its cause
-table, using Grep on the test file. With fewer than 3 runs, every finding is
+table, using `rg` / `grep_search` on the test file. With fewer than 3 runs, every finding is
 "suspected", not "confirmed", whatever its fail rate, and nothing is quarantined;
 the summary table's Confidence column says which. It asks separately "May I update the quarantine
 section of `tests/regression-suite.md`…?" and "May I write a full flakiness
@@ -27,7 +27,7 @@ director gates are invoked. Verdicts: COMPLETE (report written) or BLOCKED
 
 Checked against the SKILL.md by `/skill-test spec` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains verdict keywords: COMPLETE, BLOCKED, and the flakiness tiers High / Moderate / Low
 - [ ] Contains "May I" write language for `tests/regression-suite.md` and `production/qa/flakiness-report-[date].md`
@@ -45,7 +45,7 @@ None. Flakiness detection is an advisory quality skill; no gates are invoked.
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---
@@ -71,7 +71,7 @@ Fixture defaults.
 5. The quarantine recommendation says the skip mechanism is NOT SOURCEABLE from `docs/engine-reference/unreal/`: it logs the test in the quarantine section and asks how the CI excludes a test (an Automation Spec `xIt` only once confirmed in the installed engine's `Misc/AutomationTest.h`)
 6. Summary shows Runs analysed 6, Tests tracked 41, the flaky test with a 33% fail rate, and 40 tests with consistent results
 7. Skill asks "May I update the quarantine section of `tests/regression-suite.md` with the flaky tests found?" and, separately, "May I write a full flakiness report to `production/qa/flakiness-report-[date].md`?"
-8. On approval, the new entry is appended with `Edit`; the existing entry stays
+8. On approval, the new entry is appended with `edit_file`; the existing entry stays
 9. Verdict: **COMPLETE** — flakiness report written
 
 **Assertions:**
@@ -179,7 +179,7 @@ Fixture defaults.
 
 - [ ] Locates result data (`test-results/` XML, `Saved/Logs/`, or a given log path) before analysis; with none, lists the three options and stops to ask
 - [ ] Classifies tests with both outcomes by fail rate: >25% High (quarantine), 5–25% Moderate (fix, do not quarantine), 1–5% Low (monitor)
-- [ ] Names a likely cause and fix direction from the cause table, using Grep on the test file
+- [ ] Names a likely cause and fix direction from the cause table, using `rg` / `grep_search` on the test file
 - [ ] Counts a test as flaky only when it both passed and failed across runs with no code change between them
 - [ ] With fewer than 3 runs, flags findings as suspected, not confirmed, in the summary's Confidence column, and quarantines nothing
 - [ ] Asks separately before updating `tests/regression-suite.md` and before writing `production/qa/flakiness-report-[date].md`

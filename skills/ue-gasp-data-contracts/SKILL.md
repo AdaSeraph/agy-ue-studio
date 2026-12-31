@@ -3,7 +3,7 @@ name: ue-gasp-data-contracts
 description: "GASP-style locomotion data contracts: one 4-function interface plus per-consumer structs, so CMC/Mover backends swap with no downstream change. Triggers on locomotion architecture, CMC to Mover, decouple animation from pawn. 中文触发：角色数据契约/动画和角色解耦/BPI 接口/蓝图到处 Cast。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[locomotion data-contract question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Risk: `safe` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[locomotion data-contract question]` | Portability: `universal` | Version: `1.1.0` | Risk: `safe`
 
 # GASP 数据契约层
 

@@ -2,7 +2,7 @@
 
 Adds three read-only MCP tools — `dump_anim_bp`, `dump_blueprint`, `dump_chooser_table` — to
 **chongdashu/unreal-mcp** (MIT; Python FastMCP server ↔ C++ `UnrealMCP` plugin over TCP
-`127.0.0.1:55557`). Channel row: `anim-dump` in `.claude/docs/workflow-skill-map.md` § MCP channels.
+`127.0.0.1:55557`). Channel row: `anim-dump` in `studio/docs/workflow-skill-map.md` § MCP channels.
 
 > **Not built here.** The C++ was written against UE 5.4–5.8 APIs the vendored
 > BlueprintDumpTool already compiles on (`ExportTextItem_Direct`, the 5.5 `FInstancedStruct`
@@ -18,7 +18,7 @@ upstream), copies the patched `UnrealMCP` plugin into the project and enables it
 and smoke check) is still yours. The manual steps below are what the script does.
 
 Every step below changes files in **the user's project or their clone of unreal-mcp**: ask
-first (`CLAUDE.md` Collaboration Protocol), show the diff, then write.
+first (`AGENTS.md` Collaboration Protocol), show the diff, then write.
 
 ## 1. Prerequisites
 
@@ -94,7 +94,7 @@ register_anim_dump_tools(mcp)
 ```
 
 Register the server for this developer only (never a committed `.mcp.json`,
-`tools/mcp/README.md`), e.g. `claude mcp add --scope local unrealMCP -- uv --directory <unreal-mcp>/Python run unreal_mcp_server.py`.
+`tools/mcp/README.md`), e.g. add an `unrealMCP` stdio entry running `uv --directory <unreal-mcp>/Python run unreal_mcp_server.py` to `.mcp.json` / `mcp_config.json`.
 
 ## 6. Smoke check (the gate)
 

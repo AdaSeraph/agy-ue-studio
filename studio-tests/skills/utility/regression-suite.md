@@ -31,7 +31,7 @@ director gates apply.
 
 Checked against the SKILL.md by `/skill-test spec` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains verdict keywords: COMPLETE, BLOCKED, NOT ASSESSED
 - [ ] Contains "May I write" language before writing `tests/regression-suite.md`
@@ -41,9 +41,9 @@ Checked against the SKILL.md by `/skill-test spec` — no fixture needed.
 
 ## Director Gate Checks
 
-None. `/regression-suite` is a QA utility. It spawns no agents while it runs; its only `Agent` use is the closing
+None. `/regression-suite` is a QA utility. It spawns no agents while it runs; its only `invoke_subagent` use is the closing
 **Agent handoff** to `qa-lead`, offered once and spawned only on a yes
-(`.claude/docs/workflow-skill-map.md`) and no director gates apply.
+(`studio/docs/workflow-skill-map.md`) and no director gates apply.
 
 ---
 
@@ -51,7 +51,7 @@ None. `/regression-suite` is a QA utility. It spawns no agents while it runs; it
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---
@@ -112,7 +112,7 @@ Fixture defaults.
    "Without this test, this bug can silently return in a future sprint."
 3. Report shows the Bug Regression Coverage table with BUG-0012 marked NO
 4. After the "May I write/update" ask, new entries are appended with targeted
-   `Edit` insertions; the 6 existing entries remain
+   `edit_file` insertions; the 6 existing entries remain
 5. Skill says the next sprint should include a story to write the missing test;
    verdict COMPLETE
 

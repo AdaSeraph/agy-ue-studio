@@ -1,6 +1,6 @@
 ---
 paths:
-  - ".claude/agent-memory/**"
+  - "production/agent-memory/**"
 ---
 
 # Agent Memory Rules
@@ -15,7 +15,7 @@ are named in `rules/AGENTS.md`:
   new file under `production/`, `docs/` or `tests/`, only at a path the skill's
   prompt names (never one you chose), and only inside a phase the user approved.
 
-`.claude/agent-memory/` is gitignored, per-agent, and never ships. Its exemption
+`production/agent-memory/` is gitignored, per-agent, and never ships. Its exemption
 exists because the memory is the agent's own working notes about how to do its
 job, not a project artifact.
 
@@ -30,7 +30,7 @@ used to record something the user declined to have written.
 This is the failure this file exists to prevent, and this repo is unusually
 exposed to it.
 
-**CCGS ships as a template the user clones *as their game*.** So on day one every
+**AGY UE Studio ships as a template the user clones *as their game*.** So on day one every
 agent observes the same things — no `Source/`, no GDDs, no engine configured, no
 `tests/performance/` — and every one of those observations is **guaranteed to
 stop being true**. A memory reading *"this repo is the framework, not a game;
@@ -48,7 +48,7 @@ So:
   A reader with no other context must be able to tell whether the note still
   holds.
 - **Never record absence of a game, of assets, of tests or of config as a
-  settled property of the project.** Those are the states CCGS exists to move a
+  settled property of the project.** Those are the states AGY UE Studio exists to move a
   user out of.
 
 ## Disclose the write

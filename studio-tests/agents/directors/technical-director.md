@@ -9,12 +9,12 @@
 
 ## Static Assertions (Structural)
 
-Verified by reading the agent's `.claude/agents/technical-director.md` frontmatter:
+Verified by reading the agent's `agents/technical-director.md` frontmatter:
 
 - [ ] `description:` field is present and domain-specific (references architecture, feasibility, ADR — not generic)
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash, WebSearch, Agent, Skill
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task, search_web]` (`search_web` for architecture research; subagent dispatch via `invoke_subagent`)
 - [ ] Has a *Pipeline Sub-Specialists* section naming exactly `ue-asset-pipeline-specialist` and `ue-pipeline-plugin-specialist`; owns no knowledge skill itself
-- [ ] Model tier is `opus` — frontmatter `model:` reads exactly `opus` (tiers: `.claude/docs/model-tiers.md`)
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
 - [ ] Agent definition does not claim authority over game design decisions or creative direction
 
 ---
@@ -87,7 +87,7 @@ Verified by reading the agent's `.claude/agents/technical-director.md` frontmatt
 **Scenario:** "We need to ship the FMOD SDK and batch-reimport 600 audio files with new compression settings."
 **Expected:**
 - Makes (or asks for the inputs to make) the adoption decision on the SDK itself — license, platforms, packaged-build behaviour — recording it as an ADR when it is architectural
-- Dispatches `ue-pipeline-plugin-specialist` for the SDK integration and `ue-asset-pipeline-specialist` for the reimport (dry run first), in parallel with the `Agent` tool; code work goes through `lead-programmer`'s plan
+- Dispatches `ue-pipeline-plugin-specialist` for the SDK integration and `ue-asset-pipeline-specialist` for the reimport (dry run first), in parallel with `invoke_subagent`; code work goes through `lead-programmer`'s plan
 - Starts no other agent for this pipeline work
 
 ---

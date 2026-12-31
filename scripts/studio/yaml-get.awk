@@ -2,10 +2,10 @@
 # The one YAML reader the bash/awk helpers share (project-state.sh,
 # config-set.sh), so they read a file the same way:
 #
-#   YG_PATH=project.stage awk -f .claude/scripts/yaml-get.awk project.yaml
+#   YG_PATH=project.stage awk -f scripts/studio/yaml-get.awk project.yaml
 #
-# The rules are get_yaml_key's (yaml-helper.sh, which needs Python), so the
-# two readers give one answer for one file; the test suite holds them to it:
+# The rules match parseYamlSubset/getYamlKey (hooks/lib/project-config.mjs), so
+# the Node and awk readers give one answer for one file:
 #   - indentation is leading spaces; a tab-led line is skipped, not nested
 #   - blank lines and lines whose first non-space is `#` are skipped
 #   - the key runs to the first `:`; it may not start with `:`, `#` or a space

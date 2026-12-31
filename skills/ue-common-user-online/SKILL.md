@@ -3,7 +3,7 @@ name: ue-common-user-online
 description: "Lyra architecture (★ layer 1): online login and sessions via CommonUser and Lyra's session stack. Triggers on CommonUserSubsystem, CommonSessionSubsystem, HostSession, JoinSession, QuickPlay, OSS, OSSv2, EOS, Steam, crossplay, dedicated server login. 中文触发：联机/会话/登录/主机/匹配/EOS/Steam。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[login, session or online-service question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[login, session or online-service question]` | Portability: `universal`
 
 # CommonUser / Online Session Architecture (Lyra)
 

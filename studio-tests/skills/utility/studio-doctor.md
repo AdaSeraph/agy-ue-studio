@@ -16,8 +16,8 @@ FAIL is present. It diagnoses; it does not rewrite the library.
 
 Verified automatically by `/skill-test static` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`, `portability`
-- [ ] `argument-hint` lists every section `doctor.sh` implements, including `routing`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys), `portability`
+- [ ] `> **AGY Skill Meta** — Arguments:` lists every section `doctor.sh` implements, including `routing`
 - [ ] Documents each section and why it exists
 - [ ] The engine section derives the pin — no literal version in `doctor.sh`
 - [ ] Has `## Activation` and `## Verification Checklist` sections

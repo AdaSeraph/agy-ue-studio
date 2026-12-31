@@ -6,7 +6,7 @@
 
 ## Static Assertions
 
-- [ ] Frontmatter has `name`, `description`, `portability: studio`, `allowed-tools` with `Agent`, `user-invocable`, and `model`.
+- [ ] Frontmatter has required AGY fields (`name`, `description`); body metadata notes `portability: studio` and subagent orchestration via `invoke_subagent`.
 - [ ] Description is at most 320 characters and contains `中文触发：`.
 - [ ] The body contains `## Activation`, `## Verification checklist`, and `## Agent handoff`.
 - [ ] `CONTRACT.md` and every file named in `references/` exist.

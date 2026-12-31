@@ -1,7 +1,7 @@
 # Available Skills (Slash Commands)
 
-169 slash commands: 84 workflow skills organized by phase, plus 85 Unreal Engine
-knowledge skills. Type `/` in Claude Code to access any of them. The machine-readable
+172 slash commands: 84 workflow skills organized by phase, 85 Unreal Engine
+knowledge skills, plus 3 AGY-native operational skills. Type `/` in AGY to access any of them. The machine-readable
 inventory of all of them (tier, risk, provenance, verification) is
 `studio/docs/skills-index.json` — regenerate with `bash skills/studio-doctor/gen-index.sh`. Which agent owns
 each workflow command, which agents it reaches and which MCP channels it touches:
@@ -17,7 +17,7 @@ each workflow command, which agents it reaches and which MCP channels it touches
 | `/setup-engine` | Pin the Unreal Engine version and C++/Blueprint balance, detect knowledge gaps, populate version-aware reference docs |
 | `/lyra-bootstrap` | Write the Lyra architecture into a blank C++ project (route B): framework plugins, Experiences/PawnData/init chain, input, UI layers, then GAS the Lyra way — staged, `/ue-build`-gated, with a class map |
 | `/adopt` | Brownfield format audit — checks internal structure of existing GDDs/ADRs/stories, produces migration plan |
-| `/setup-mcp` | Install or check the studio's Unreal MCP channels from Claude Code — picks the set for the engine (5.8+: Epic + VibeUE + BlueprintDumpTool; 5.4–5.7: ue-mcp + BlueprintDumpTool; `--with-anim-dump`), shows the dry-run plan, installs after one approval |
+| `/setup-mcp` | Install or check the studio's Unreal MCP channels from AGY — picks the set for the engine (5.8+: Epic + VibeUE + BlueprintDumpTool; 5.4–5.7: ue-mcp + BlueprintDumpTool; `--with-anim-dump`), shows the dry-run plan, installs after one approval |
 | `/settings` | View or change project config — effective merged values, or set locally in `project.local.yaml` with `--local` |
 
 ## Game Design
@@ -139,8 +139,11 @@ Health and growth of the agent layer itself, plus the engine-source verification
 
 | Command | Purpose |
 |---------|---------|
+| `/agy-studio-cli` | Operate the unified AGY UE Studio CLI (`status`, `doctor`, `list`, `search`, `route`, `config`, `mcp`, `animloco`, `blueprint-read`, `update`, `package`, `ship`) |
+| `/blueprint-reader` | Parse Unreal BlueprintUE links and clipboard text offline into connected graphs via `@ibrews/blueprint-reader` |
 | `/learn-engine-api` | Read the local engine source to learn post-cutoff APIs (`learn`), fix code from compiler diagnostics (`fix`), and reconcile the engine path and version pin (`doctor`) |
 | `/studio-doctor` | Health check for the agent layer: unreachable skill dirs, foreign-convention regressions, dead paths, portability, engine pin, hook wiring, index drift, knowledge-skill routing |
+| `/studio-hot-update` | Check, apply, verify, or roll back AGY UE Studio hot-updates from GitHub Releases (`stable`) or `update-feed` (`canary`) |
 | `/skill-hunt` | Search public skill registries, dedupe against the local library, vet for injection / engine version / dead paths, and absorb in project format — also fills Implementation Plan §5 gaps |
 
 ## Reconstruction Pipelines
@@ -269,22 +272,22 @@ Coordinate multiple agents on a single feature area:
 | `/team-live-ops` | live-ops-designer + economy-designer + community-manager + analytics-engineer |
 | `/team-qa` | qa-lead + qa-tester + gameplay-programmer + producer |
 
-## Overlap with Claude Code's bundled skills
+## Skill Name Overlap Notes
 
-Claude Code ships its own skills, and one name collides with CCGS's.
+Some host CLIs ship bundled skills whose names can overlap with AGY UE Studio's:
 
 | You type | You get | Use it for |
 |---------|---------|-----------|
-| `/code-review` | **CCGS's** — project skills take the bare name | Architectural review against this project's coding standards, SOLID, testability and the control manifest. Knows about ADRs, stories and `docs/architecture/`. |
-| `/review` | **Claude Code's bundled** review — the alias of its `/code-review`, which CCGS's skill shadows | Reviewing a pull request or a plain diff for correctness bugs, with no knowledge of CCGS's design documents or gates. |
+| `/code-review` | **AGY UE Studio's** — project skills take the bare name | Architectural review against this project's coding standards, SOLID, testability and the control manifest. Knows about ADRs, stories and `docs/architecture/`. |
+| `/review` | **Host-bundled** review alias (if present in your runtime) | Reviewing a pull request or a plain diff for correctness bugs, with no knowledge of AGY UE Studio's design documents or gates. |
 
-Both are useful; they answer different questions. Reach for the CCGS one during
+Both are useful; they answer different questions. Reach for AGY UE Studio's `/code-review` during
 `/dev-story` and before `/story-done`, because it checks the things the gates
 later check. Reach for the bundled one when you want a general review of a diff
 that has nothing to do with a story.
 
-CCGS does **not** turn the bundled skills off. `disableBundledSkills` would
+AGY UE Studio does **not** disable host-bundled commands; host settings would
 remove all of them, including `/debug`, `/security-review` and `/simplify`,
 which are worth keeping. If you want a bundled skill hidden, use
-`skillOverrides` in your own `.claude/settings.local.json` rather than disabling
+your host runtime's local override config rather than disabling
 the whole set.

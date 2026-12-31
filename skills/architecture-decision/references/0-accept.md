@@ -52,7 +52,7 @@ never leaves.
    a step to be inferred.
 5. **Find the stories this will unblock, BEFORE the prompt in step 4.** Grep
    every story for a Blocked Status line —
-   `Grep pattern="Status\**:\**\s*Blocked" path="production/epics" glob="**/story-*.md" output_mode="files_with_matches"`,
+   `rg -l -g '**/story-*.md' 'Status\**:\**\s*Blocked' production/epics`,
    which matches `> **Status**: Blocked` (the form `/create-stories` writes),
    `**Status:** Blocked` and `Status: Blocked` — and keep the files that name
    this ADR's id as the reason they are blocked. That pairing is what "blocked
@@ -71,7 +71,7 @@ never leaves.
    rather than a generic claim: **the user is being asked to authorise an effect, and should be
    shown the effect.** If none match, say "no stories are waiting on this" — that
    is useful information, not an empty result to omit.
-6. On confirmation, `Edit` the `## Status` line to `Accepted`. Leave an existing
+6. On confirmation, `edit_file` the `## Status` line to `Accepted`. Leave an existing
    `## Date` as it is: it records when the ADR was written, and `/create-stories`
    stamps stories with it (or `## Last Verified`), so rewriting it on acceptance
    would make every story drafted against the Proposed ADR look out of date to

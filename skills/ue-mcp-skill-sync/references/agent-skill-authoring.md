@@ -7,7 +7,7 @@
 
 An Unreal **Agent Skill** is a named, reusable bundle of instructions registered with
 the MCP server and loaded by the in-editor agent through `AgentSkillToolset`
-(`ListSkills` / `GetSkills`). It is a different thing from a Claude Code skill under
+(`ListSkills` / `GetSkills`). It is a different thing from an AGY skill under
 `skills/`: it has two fields — a description and an instruction body — and no
 frontmatter, sections or attachments.
 

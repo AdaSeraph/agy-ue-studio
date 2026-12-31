@@ -4,7 +4,7 @@
 >
 > **Engine: UNVERIFIED.** Upstream targets UE 5.8 on macOS and states that nothing here was run inside Unreal; `[verify]` marks stay open. Check the project's engine pin (this template: `docs/engine-reference/unreal/VERSION.md`; else the `.uproject`) and confirm an engine API against the engine source before relying on it. Not in the code-pipeline Loading Table.
 >
-> **In this template** (studio routing; skip a path the project does not have). Motion Matching, GASP and Mover depth is in the `/ue-gasp-*` family; IK retargeting also in `references/ik-retargeting.md`. Locomotion is built on Lyra's pawn and ability stack (`/ue-lyra-experiences`, `/ue-gameplay-abilities`). Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with Grep (`^#`) and read that range.
+> **In this template** (studio routing; skip a path the project does not have). Motion Matching, GASP and Mover depth is in the `/ue-gasp-*` family; IK retargeting also in `references/ik-retargeting.md`. Locomotion is built on Lyra's pawn and ability stack (`/ue-lyra-experiences`, `/ue-gameplay-abilities`). Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with `rg` / `grep_search` (`^#`) and read that range.
 
 **Upstream triggers.** Use when a UE5 task involves characters in motion: "import FBX from Maya" with a skeleton, "retarget animations", IK Rig, IK Retargeter, feet sinking or floating after retarget, mocap cleanup, Motion Matching, Pose Search, Choosers, GASP, state machine vs motion matching, root motion, offset root bone, foot IK, Control Rig, Animation Blueprint cost, "animation is expensive", budget allocator, URO, MetaHuman LODs, ML Deformer, cloth.
 
@@ -17,7 +17,7 @@ AnimBPs instead of drawing graphs, measures contact numerically, then looks at f
 **REQUIRED BACKGROUND:** `/ue-editor-tools` (scenario-expert) (channels, review loop, 5.8 traps).
 
 **Status (2026-09-24):** Unreal is not installed. The offline layer of
-[`tools/scenario-unreal/scenario-unreal-animation/scripts/ue_anim.py`](../../../../../tools/scenario-unreal/scenario-unreal-animation/scripts/ue_anim.py) passed 30 tests
+[`tools/scenario-unreal/scenario-unreal-animation/scripts/ue_anim.py`](../../../../tools/scenario-unreal/scenario-unreal-animation/scripts/ue_anim.py) passed 30 tests
 (`python3 <upstream-build>/tests/code/unreal-animation/run_all.py --offline`). Every in-editor snippet is **not yet
 run in Unreal**; `[verify]` names are answered by `job_00_anim_probe.py`. Import:
 `sys.path[:0] = ["tools/scenario-unreal/scenario-unreal-animation/scripts", "tools/scenario-unreal/scenario-unreal-expert/scripts"]; import ue_anim as A`.

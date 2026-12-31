@@ -3,9 +3,9 @@ name: qa-plan
 description: "QA test plan for a sprint — classifies stories by Logic/Integration/Visual/UI, covers automated tests, manual cases, smoke scope."
 ---
 
-> **AGY Skill Meta** — Arguments: `[sprint | feature: system-name | story: path]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/qa-plan/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[sprint | feature: system-name | story: path]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,qa.level,system_overrides`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,qa.level,system_overrides` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,qa.level,system_overrides`).
 
 Resolved above — use as-is. No block → defaults in
 `studio/docs/config-resolution.md`.
@@ -45,7 +45,7 @@ No level drops the Visual/Feel and UI screenshot rows — tests are waived at
 
 ## Phase 1: Parse Scope
 
-**Argument:** `$ARGUMENTS` (blank = ask user via AskUserQuestion)
+**Argument:** `$ARGUMENTS` (blank = ask user via `ask_question`)
 
 Determine scope from the argument:
 
@@ -98,9 +98,9 @@ not need its implementation notes, out-of-scope boundaries or ADR rationale, and
 reading N stories whole to reach two sections is where this phase's cost lives:
 
 ```
-Grep pattern="^## Acceptance Criteria" glob="production/epics/**/story-*.md" output_mode="content" -A 15
-Grep pattern="^> \*\*(Type|Status|Estimate)\*\*" glob="production/epics/**/story-*.md" output_mode="content"
-Grep pattern="^## (Context|Dependencies)" glob="production/epics/**/story-*.md" output_mode="content" -A 8
+rg -A 15 -g 'production/epics/**/story-*.md' '^## Acceptance Criteria'
+rg -g 'production/epics/**/story-*.md' '^> \*\*(Type|Status|Estimate)\*\*'
+rg -A 8 -g 'production/epics/**/story-*.md' '^## (Context|Dependencies)'
 ```
 
 (Scope the globs to the sprint plan's story paths in `sprint` mode.) From those:
@@ -127,8 +127,7 @@ After reading stories, load supporting context once (not per story):
   (**Acceptance Criteria** and **Edge Cases** always, plus **Formulas** for any
   system that defines numeric rules); at `minimal`, **Acceptance
   Criteria only**. Do not load the full GDD
-  text. Find the section headings with the Grep tool (pattern `^#`, content mode) and Read
-  those ranges with offset and limit. These sections contain the testable requirements, the math
+  text. Find the section headings with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`). These sections contain the testable requirements, the math
   to verify, and the boundary conditions tests must cover. If an Edge Cases section is absent (or
   not expected at minimal), note per GDD: "No Edge Cases section found — edge case
   coverage will be inferred from acceptance criteria only."

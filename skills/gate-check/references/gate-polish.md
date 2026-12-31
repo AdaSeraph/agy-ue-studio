@@ -19,7 +19,7 @@
 - [ ] Fun hypothesis from Game Concept has been explicitly validated or revised
 
 **Quality Checks:**
-- [ ] Tests are passing (run test suite via Bash)
+- [ ] Tests are passing (run test suite via `run_command`)
 - [ ] No open S1 Critical bugs in any bug tracker or known issues
 - [ ] Core loop plays as designed (compare to GDD acceptance criteria)
 - [ ] Performance is within budget (check `performance.*` in `project.yaml`, else technical-preferences.md targets)

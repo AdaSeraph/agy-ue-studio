@@ -8,12 +8,12 @@
 # milestone review would otherwise run by hand, so they all read the same
 # counts.
 #
-# EMITS OBSERVATIONS, NOT A VERDICT (CLAUDE.md, "Helpers in .claude/scripts/").
+# EMITS OBSERVATIONS, NOT A VERDICT (AGENTS.md, "Helpers in scripts/studio/").
 # Whether a FIXME blocks a release is the checklist's rule. A scan that found
 # nothing because there was nothing to scan says so: scanned_files 0, and exit
 # 3 when the code root itself is unknown.
 #
-# Usage: bash .claude/scripts/code-markers.sh [--root DIR] [--long N] [--exclude PATTERN ...] [PATH ...]
+# Usage: bash scripts/studio/code-markers.sh [--root DIR] [--long N] [--exclude PATTERN ...] [PATH ...]
 #   PATH          folders or files to scan, relative to the root or absolute;
 #                 default: the code root project-state.sh resolves (src/,
 #                 Assets/ or Source/)
@@ -25,9 +25,9 @@
 #
 # What counts:
 #   source files  .gd .cs .cpp .cc .c .h .hpp .rs .py .js .ts .lua .java .kt:
-#                 every extension the hooks and helpers already treat as code
-#                 (session-start, statusline, project-state, detect-gaps,
-#                 validate-commit), scene and resource files left out
+#                 core source extensions scanned here (hooks/lib/guards.mjs also
+#                 covers .inl, .usf, .ush, and .hlsl); scene and resource files
+#                 left out
 #   markers       TODO, FIXME and HACK as whole words in capitals, anywhere in
 #                 the line (a marker is a marker in a comment or a string)
 #   debug calls   by language: GDScript print, prints, printt, printraw,

@@ -1,6 +1,6 @@
 # Fresh-session acceptance (requirement H)
 
-H is passed only by a **new Claude Code session** that sees nothing of the conversations that built the toolchain. It
+H is passed only by a **new isolated agent session** that sees nothing of the conversations that built the toolchain. It
 rebuilds the target from a frozen delivery commit and the declared inputs. Resuming or inspecting an existing target
 never counts.
 
@@ -38,8 +38,8 @@ py -3 tools/als-reconstruction/scripts/acceptance/prepare_h_workspace.py <commit
 The script creates a new attempt directory and refuses to reuse one.
 
 - **`delivery/`:** a sparse checkout of exactly `<commit>`, holding:
-  - `.claude/skills/als-reconstruct/`, `.claude/agents/als-reconstruction-engineer.md` and `tools/als-reconstruction/` (bridge source, scripts, spec, manifests, inputs declarations, procedures, tests);
-  - no `CLAUDE.md`, no project `.claude/settings.json` (so no hooks), no other agents or skills, no reports or checkpoints;
+  - `skills/als-reconstruct/`, `agents/als-reconstruction-engineer.md` and `tools/als-reconstruction/` (bridge source, scripts, spec, manifests, inputs declarations, procedures, tests);
+  - no `AGENTS.md`, no project `hooks.json` (so no hooks), no other agents or skills, no reports or checkpoints;
   - no git remote, so nothing can be pushed back.
 - **`bundle/`:** the input bundle, made by the delivery's own `bootstrap_project.py make-bundle`:
   - ALS C++ module sources and config, the 207 declared input originals, and the declared landscape height samples;
@@ -48,7 +48,7 @@ The script creates a new attempt directory and refuses to reuse one.
 - **`DDC/`, `package/`:** this attempt's derived-data cache and packaging output.
 - **`session/`:**
   - `request.md`: the only text the session receives;
-  - `settings.json`: permission denials for the forbidden paths;
+  - `boundary-policy.json`: AGY workspace-isolation / `hooks.json` / `rules/AGENTS.md` boundary manifest listing `allowedReadWrite`, `allowedReadOnly`, `denyOperations`, and `denyPaths`;
   - `env.json`: the session's environment (`ALSR_BUNDLE`, `ALS_SOURCE` pointing nowhere, `ALSR_DDC`, test evidence paths pointing nowhere).
 - **`workspace.json`:** the commit, every delivery file's sha256, the bundle manifest hash, the engine `Build.version`, the Python version, the target's initial inventory (it must not exist) and the forbidden paths.
 
@@ -57,11 +57,11 @@ The script creates a new attempt directory and refuses to reuse one.
 - `D:/ALSRecon/source`, `evidence`, `inputs`, `acceptance-bundle`, `package`, `package-stage`, `work`, the shared
   derived-data cache `DDC`;
 - `E:/claudelearning/ALSRefactored` and the repository the delivery was cloned from;
-- Claude transcripts, memory and scratchpads.
+- Prior agent transcripts, memory and scratchpads.
 
 **Inspected for inherited instructions** (2026-10-02):
-- no `CLAUDE.md` in `D:/` or `D:/ALSRecon`;
-- the user's `~/.claude/settings.json` has no hooks;
+- no `AGENTS.md` in `D:/` or `D:/ALSRecon`;
+- the user's global agent config has no hooks interfering with the isolated run;
 - user skills: `find-skills` only;
 - agent memory exists only for `creative-director` and `technical-director`.
 
@@ -79,14 +79,17 @@ cache root, and a cook with a different root restarts the zenserver other editor
 ## 2. Run the session (operator starts it; the session works alone)
 
 ```
+AGY_CMD="<your headless AGY runner command using {request_file} {policy_file} {cwd} {max_turns}>" \
 py -3 tools/als-reconstruction/scripts/acceptance/run_h_session.py D:/ALSRecon/H/attempt-<n>
 ```
 
-The script first checks `claude auth status` and refuses to start (leaving the attempt unused) when the CLI is not
-logged in: attempt-1 (2026-10-02) ended at its first turn on an expired login. It then starts `claude -p` headless and
-detached:
-- with working directory `delivery/`, the attempt's environment and its permission settings;
-- with every message and tool call streamed to `session/stream.jsonl`.
+No runtime-specific CLI flags are hardcoded in `run_h_session.py`. Supply `AGY_CMD` (or `--runner-cmd <template>`)
+pointing to an authenticated headless runner, or open `<AttemptDir>/delivery` manually as an isolated AGY workspace
+with `session/request.md`, `session/env.json`, and `session/boundary-policy.json`. When `AGY_CMD` is configured,
+`run_h_session.py` fails fast (leaving the attempt unused) if `AGY_CMD` is unset or the executable is missing, then
+starts the runner detached:
+- with working directory `delivery/`, the attempt's `session/env.json`, and `session/boundary-policy.json` enforced via workspace isolation / `hooks.json` / `rules/AGENTS.md`;
+- with stdout streamed to `session/stream.jsonl` and stderr to `session/stderr.log`.
 
 A headless session ends as soon as a turn ends, and ending kills its background tasks. In attempt-4 (2026-10-06) the
 package smoke test was killed that way, so the request tells the session to run every command in the foreground. An

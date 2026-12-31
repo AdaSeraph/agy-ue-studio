@@ -6,9 +6,10 @@
  * used by MCP 2024-11-05+/2025-03-26 stdio transport and Content-Length framing).
  *
  * Exposes:
- *   - 19 studio tools (catalog, routing, search, doctor, guard checks, UE plugin
- *     inspection, project config reader, AnimLoco T0-T7 catalog, hot-update check,
- *     UE MCP config generator, and optional live Streamable-HTTP Unreal MCP proxy)
+ *   - 20 studio tools (catalog, routing, search, doctor, guard checks, UE plugin
+ *     inspection, project config reader, AnimLoco catalog + safe CLI wrapper,
+ *     hot-update check, UE MCP config generator, and optional live Streamable-HTTP
+ *     Unreal MCP proxy)
  *   - 6 resources (studio://manifest, studio://catalog/*, studio://rules/agents)
  *   - 4 prompts (ue-studio-start, ue-feature-pipeline, ue-anim-architect, ue-studio-doctor)
  */
@@ -16,15 +17,45 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   evaluateCommand,
   evaluateReadPath,
   evaluateWritePath,
+  isValidAnimLocoPort,
 } from '../hooks/lib/guards.mjs';
+import {
+  resolveCodeRoot,
+  resolveConfig,
+  validateProjectConfig,
+} from '../hooks/lib/project-config.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(process.env.PLUGIN_ROOT || path.resolve(__dirname, '..'));
+
+const EXPECTED_CATALOGS = [
+  'agents.json',
+  'animloco-tools.json',
+  'mcp-channels.json',
+  'rules.json',
+  'skills.json',
+  'ue-skill-map.json',
+  'vibeue-skills.json',
+  'workflows.json',
+];
+
+const ANIMLOCO_CLI_SUBCOMMANDS = [
+  'status',
+  'export-raw',
+  'import-raw',
+  'build-clean-hub',
+  'audit-clean-hub',
+  'report-final',
+  'verify',
+  'reconstruct',
+  'extend',
+];
 
 function readJson(relPath, fallback = null) {
   try {
@@ -45,7 +76,7 @@ function readText(relPath, fallback = '') {
 }
 
 function getManifest() {
-  return readJson('plugin.json', { name: 'agy-ue-studio', version: '1.0.0' });
+  return readJson('plugin.json', { name: 'agy-ue-studio', version: '1.1.0' });
 }
 
 function loadCatalogs() {
@@ -57,8 +88,59 @@ function loadCatalogs() {
     animlocoTools: readJson('studio/catalog/animloco-tools.json', []),
     ueSkillMap: readJson('studio/catalog/ue-skill-map.json', []),
     rules: readJson('studio/catalog/rules.json', []),
-    legacyHooks: readJson('studio/catalog/legacy-hooks.json', []),
     vibeueSkills: readJson('studio/catalog/vibeue-skills.json', []),
+  };
+}
+
+/**
+ * Normalize either animloco-tools.json v1 (array of toolset modules) or
+ * v2 (object with toolsetClassCount/decoratorCount/unique* counts & toolsets[]).
+ */
+function normalizeAnimlocoCatalog(raw) {
+  const toolsets = Array.isArray(raw) ? raw : Array.isArray(raw?.toolsets) ? raw.toolsets : [];
+  const decoratorCount =
+    typeof raw?.decoratorCount === 'number'
+      ? raw.decoratorCount
+      : typeof raw?.totalTools === 'number'
+        ? raw.totalTools
+        : toolsets.reduce((sum, ts) => sum + (ts.toolCount || (ts.tools ? ts.tools.length : 0)), 0);
+
+  let toolsetClassCount = typeof raw?.toolsetClassCount === 'number' ? raw.toolsetClassCount : 0;
+  let uniquePerModuleCount = typeof raw?.uniquePerModuleCount === 'number' ? raw.uniquePerModuleCount : 0;
+  let uniqueGlobalCount = typeof raw?.uniqueGlobalCount === 'number' ? raw.uniqueGlobalCount : 0;
+
+  if (!toolsetClassCount || !uniquePerModuleCount || !uniqueGlobalCount) {
+    const clsSet = new Set();
+    const globalNames = new Set();
+    let perModSum = 0;
+    for (const ts of toolsets) {
+      if (Array.isArray(ts.classes)) {
+        for (const c of ts.classes) clsSet.add(c);
+      }
+      const modNames = new Set();
+      for (const t of ts.tools || []) {
+        if (t.className) clsSet.add(t.className);
+        if (t.name) {
+          modNames.add(t.name);
+          globalNames.add(t.name);
+        }
+      }
+      perModSum += modNames.size;
+    }
+    if (!toolsetClassCount) toolsetClassCount = clsSet.size || toolsets.length;
+    if (!uniquePerModuleCount) uniquePerModuleCount = perModSum;
+    if (!uniqueGlobalCount) uniqueGlobalCount = globalNames.size;
+  }
+
+  return {
+    schemaVersion: Array.isArray(raw) ? 1 : raw?.schemaVersion || 2,
+    toolsetCount: toolsets.length,
+    toolsetClassCount,
+    decoratorCount,
+    totalTools: decoratorCount,
+    uniquePerModuleCount,
+    uniqueGlobalCount,
+    toolsets,
   };
 }
 
@@ -243,6 +325,77 @@ export function runDoctorCheck() {
     checks.push({ name: 'mcp_config.json', ok: serverScriptOk && servers.length > 0, servers });
   }
 
+  // 7. Native config schema & resolver check
+  const cfgSchema = checkJson('studio/config-schema.json');
+  const projCfgOk = fs.existsSync(path.join(PLUGIN_ROOT, 'hooks', 'lib', 'project-config.mjs'));
+  if (!projCfgOk) errors.push('Missing hooks/lib/project-config.mjs');
+  const schemaShapeOk = Boolean(
+    cfgSchema && cfgSchema.enums && cfgSchema.locallyOverridable && cfgSchema.rigorPresets,
+  );
+  if (cfgSchema && !schemaShapeOk) {
+    errors.push('studio/config-schema.json missing required keys (enums, locallyOverridable, rigorPresets)');
+  }
+  checks.push({ name: 'config-schema', ok: schemaShapeOk && projCfgOk });
+
+  // 8. Catalogs existence & JSON validity (all 8 expected catalogs)
+  let validCatalogs = 0;
+  for (const fname of EXPECTED_CATALOGS) {
+    const parsed = checkJson(`studio/catalog/${fname}`);
+    if (parsed !== null) validCatalogs += 1;
+  }
+  checks.push({
+    name: 'catalogs',
+    ok: validCatalogs === EXPECTED_CATALOGS.length,
+    count: validCatalogs,
+    expected: EXPECTED_CATALOGS.length,
+  });
+
+  // 9. Deleted legacy files must NOT exist
+  const legacyPaths = [
+    'hooks/legacy-bash',
+    'studio/catalog/legacy-hooks.json',
+    'studio/statusline.sh',
+  ];
+  const lingeringLegacy = legacyPaths.filter((rel) => fs.existsSync(path.join(PLUGIN_ROOT, rel)));
+  for (const rel of lingeringLegacy) {
+    errors.push(`Legacy artifact must be removed: ${rel}`);
+  }
+  checks.push({ name: 'legacy-removed', ok: lingeringLegacy.length === 0, lingering: lingeringLegacy });
+
+  // 10. Runtime entry points must have zero legacy dot-dir references
+  const runtimeDirsStrict = ['cli', 'mcp', 'hooks', 'rules'];
+  const claudeHitsStrict = [];
+  const claudeHitsShell = [];
+  const legacyDirToken = `${'.'}${'claude'}`;
+  const legacyDirRe = new RegExp(`\\${legacyDirToken}(?:/|\\\\|\\b)`);
+  const scanDir = (relDir, targetArr) => {
+    const full = path.join(PLUGIN_ROOT, relDir);
+    if (!fs.existsSync(full)) return;
+    for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+      const childRel = `${relDir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        scanDir(childRel, targetArr);
+      } else if (entry.isFile() && /\.(mjs|js|md|sh|json|awk)$/.test(entry.name)) {
+        const txt = fs.readFileSync(path.join(PLUGIN_ROOT, childRel), 'utf8');
+        if (legacyDirRe.test(txt)) targetArr.push(childRel);
+      }
+    }
+  };
+  for (const d of runtimeDirsStrict) scanDir(d, claudeHitsStrict);
+  scanDir('scripts/studio', claudeHitsShell);
+  for (const f of claudeHitsStrict) {
+    errors.push(`Unexpected ${legacyDirToken}/ reference in runtime file: ${f}`);
+  }
+  for (const f of claudeHitsShell) {
+    warnings.push(`Pending ${legacyDirToken}/ reference in scripts/studio/: ${f}`);
+  }
+  checks.push({
+    name: 'runtime-no-claude-refs',
+    ok: claudeHitsStrict.length === 0,
+    strictHits: claudeHitsStrict.length,
+    scriptWarnings: claudeHitsShell.length,
+  });
+
   return {
     ok: errors.length === 0,
     pluginRoot: PLUGIN_ROOT,
@@ -418,7 +571,7 @@ const TOOL_DEFS = [
   },
   {
     name: 'studio_list_hooks',
-    description: 'List active native AGY lifecycle hooks (hooks.json) and all 19 preserved legacy bash hooks.',
+    description: 'List active native AGY lifecycle hooks (hooks.json), router, guards, and config resolver.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -428,12 +581,54 @@ const TOOL_DEFS = [
   },
   {
     name: 'studio_animloco_catalog',
-    description: 'Return the AST-extracted catalog of all AnimLoco T0-T7 Python MCP toolsets and tools.',
+    description: 'Return the AST-extracted catalog of all AnimLoco Python MCP toolset modules, toolset classes, and @tool_call tools.',
     inputSchema: {
       type: 'object',
       properties: {
-        module: { type: 'string', description: 'Optional toolset module substring filter (e.g., layering, chooser, verify).' },
+        module: { type: 'string', description: 'Optional toolset module substring filter (e.g., layering, chooser, clean_room, verify).' },
+        className: { type: 'string', description: 'Optional UToolsetDefinition class name filter (e.g., AnimLocoCleanRoomTools, AnimLocoControlRigTools).' },
+        tool: { type: 'string', description: 'Optional tool name or qualifiedName substring filter.' },
+        query: { type: 'string', description: 'Optional substring filter matching module, className, tool name, or summary.' },
       },
+    },
+  },
+  {
+    name: 'studio_animloco_cli',
+    description: 'Safe wrapper around tools/anim-build/animloco_cli.py supporting status, export-raw, import-raw, build-clean-hub, audit-clean-hub, report-final, verify, reconstruct, and extend. Enforces isolated port range 8011..8029 (default 8017; port 8000 is strictly forbidden).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        subcommand: {
+          type: 'string',
+          enum: ANIMLOCO_CLI_SUBCOMMANDS,
+          description: 'animloco_cli.py subcommand to invoke.',
+        },
+        project: { type: 'string', description: 'Optional path to .uproject or project directory (--project).' },
+        port: { type: 'integer', description: 'Optional AnimLoco MCP port in 8011..8029 (default 8017; port 8000 and out-of-range ports are rejected).' },
+        source: { type: 'string', description: 'Optional export-raw --source (e.g., als, uefn, gaspals-overlays, gaspals-ragdoll).' },
+        target: { type: 'string', description: 'Optional build-clean-hub --target (e.g., all, human, dog, fish, hub, widget).' },
+        arch: { type: 'string', description: 'Optional build-clean-hub --arch (e.g., all, gasp, als, als-slide, als-gasp).' },
+        mode: { type: 'string', description: 'Optional --mode value (e.g., snapshot-v4, full).' },
+        params: {
+          description: 'Optional --params JSON string or object.',
+          oneOf: [{ type: 'string' }, { type: 'object' }],
+        },
+        force: { type: 'boolean', description: 'Pass --force.' },
+        dryRun: { type: 'boolean', description: 'Pass --dry-run (plan without mutating).' },
+        run: { type: 'boolean', description: 'Pass --run (for verify).' },
+        requireColdBoot: { type: 'boolean', description: 'Pass --require-cold-boot.' },
+        skipExisting: { type: 'boolean', description: 'Pass --skip-existing.' },
+        allowNoAbParity: { type: 'boolean', description: 'Pass --allow-no-ab-parity.' },
+        outPath: { type: 'string', description: 'Optional --out-path.' },
+        outDir: { type: 'string', description: 'Optional --out-dir.' },
+        stagingRoot: { type: 'string', description: 'Optional --staging-root.' },
+        extraArgs: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional additional CLI flags (--port/--po*/-port flags are rejected here; use validated port field).',
+        },
+      },
+      required: ['subcommand'],
     },
   },
   {
@@ -455,7 +650,7 @@ const TOOL_DEFS = [
   },
   {
     name: 'studio_validate_path_guard',
-    description: 'Test a file path or shell command against AGY UE Studio safety guards (.uasset/.umap, AnimLoco port 8017, build flags, secrets).',
+    description: 'Test a file path or shell command against AGY UE Studio safety guards (.uasset/.umap, AnimLoco ports 8011..8029 default 8017, build flags, secrets).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -481,12 +676,12 @@ const TOOL_DEFS = [
   },
   {
     name: 'studio_generate_ue_mcp_config',
-    description: 'Generate ready-to-paste AGY mcp_config.json snippets for Epic UE 5.8+, ue-mcp, AnimLoco (port 8017), or anim-dump.',
+    description: 'Generate ready-to-paste AGY mcp_config.json snippets for Epic UE 5.8+, ue-mcp, AnimLoco (ports 8011..8029, default 8017, never 8000), or anim-dump.',
     inputSchema: {
       type: 'object',
       properties: {
         channel: { type: 'string', enum: ['epic', 'ue-mcp', 'animloco', 'all'] },
-        port: { type: 'integer', description: 'Optional HTTP port override (default 8000 for epic, 8017 for animloco).' },
+        port: { type: 'integer', description: 'Optional HTTP port override for single-channel epic (default 8000) or animloco (8011..8029, default 8017, never 8000). Ignored when channel is "all".' },
       },
       required: ['channel'],
     },
@@ -520,7 +715,8 @@ async function handleToolCall(name, args = {}) {
   const pj = getManifest();
 
   switch (name) {
-    case 'studio_info':
+    case 'studio_info': {
+      const anim = normalizeAnimlocoCatalog(cat.animlocoTools);
       return {
         name: pj.name,
         displayName: pj.displayName,
@@ -531,15 +727,19 @@ async function handleToolCall(name, args = {}) {
           skills: cat.skills.length,
           workflows: cat.workflows.length,
           rules: cat.rules.length,
-          legacyHooks: cat.legacyHooks.length,
           mcpChannels: cat.mcpChannels.length,
-          animlocoToolsets: cat.animlocoTools.length,
-          animlocoTools: cat.animlocoTools.reduce((a, b) => a + (b.toolCount || 0), 0),
+          animlocoToolsets: anim.toolsetCount,
+          animlocoToolsetClasses: anim.toolsetClassCount,
+          animlocoTools: anim.decoratorCount,
+          animlocoDecoratorCount: anim.decoratorCount,
+          animlocoUniquePerModule: anim.uniquePerModuleCount,
+          animlocoUniqueGlobal: anim.uniqueGlobalCount,
           vibeueContentSkills: cat.vibeueSkills.length,
           builtinMcpTools: TOOL_DEFS.length,
         },
         repository: pj.repository,
       };
+    }
 
     case 'studio_list_agents': {
       let list = cat.agents;
@@ -626,7 +826,9 @@ async function handleToolCall(name, args = {}) {
       return {
         nativeHooks: readJson('hooks.json', {}),
         router: 'hooks/agy-hook-router.mjs',
-        legacyBashHooks: cat.legacyHooks,
+        guards: 'hooks/lib/guards.mjs',
+        configResolver: 'hooks/lib/project-config.mjs',
+        configSchema: 'studio/config-schema.json',
       };
 
     case 'studio_list_mcp_channels':
@@ -638,26 +840,249 @@ async function handleToolCall(name, args = {}) {
       };
 
     case 'studio_animloco_catalog': {
-      let list = cat.animlocoTools;
+      const anim = normalizeAnimlocoCatalog(cat.animlocoTools);
+      let list = anim.toolsets;
       if (args.module) {
         const q = String(args.module).toLowerCase();
-        list = list.filter((m) => m.module.toLowerCase().includes(q) || m.summary.toLowerCase().includes(q));
+        list = list.filter(
+          (m) =>
+            m.module.toLowerCase().includes(q) ||
+            (m.summary || '').toLowerCase().includes(q),
+        );
       }
+      if (args.className) {
+        const q = String(args.className).toLowerCase();
+        list = list
+          .map((m) => {
+            const matchedTools = (m.tools || []).filter((t) =>
+              (t.className || '').toLowerCase().includes(q),
+            );
+            if (matchedTools.length > 0) {
+              const matchedClasses = Array.from(
+                new Set(matchedTools.map((t) => t.className).filter(Boolean)),
+              );
+              return { ...m, classes: matchedClasses, toolCount: matchedTools.length, tools: matchedTools };
+            }
+            const matchedClasses = (m.classes || []).filter((c) => c.toLowerCase().includes(q));
+            if (matchedClasses.length > 0) return { ...m, classes: matchedClasses, toolCount: 0, tools: [] };
+            return null;
+          })
+          .filter(Boolean);
+      }
+      if (args.tool) {
+        const q = String(args.tool).toLowerCase();
+        list = list
+          .map((m) => {
+            const matchedTools = (m.tools || []).filter(
+              (t) =>
+                (t.name || '').toLowerCase().includes(q) ||
+                (t.qualifiedName || '').toLowerCase().includes(q),
+            );
+            if (matchedTools.length > 0) {
+              const matchedClasses = Array.from(
+                new Set(matchedTools.map((t) => t.className).filter(Boolean)),
+              );
+              return { ...m, classes: matchedClasses, toolCount: matchedTools.length, tools: matchedTools };
+            }
+            return null;
+          })
+          .filter(Boolean);
+      }
+      if (args.query) {
+        const q = String(args.query).toLowerCase();
+        list = list
+          .map((m) => {
+            const moduleNameMatch = m.module.toLowerCase().includes(q);
+            const classMatches = (m.classes || []).some((c) => c.toLowerCase().includes(q));
+            if (classMatches && !moduleNameMatch) {
+              const matchedTools = (m.tools || []).filter(
+                (t) => (t.className || '').toLowerCase().includes(q),
+              );
+              if (matchedTools.length > 0) {
+                const matchedClasses = Array.from(
+                  new Set(matchedTools.map((t) => t.className).filter(Boolean)),
+                );
+                return { ...m, classes: matchedClasses, toolCount: matchedTools.length, tools: matchedTools };
+              }
+            }
+            const modMatch = moduleNameMatch || (m.summary || '').toLowerCase().includes(q);
+            if (modMatch) return m;
+            const matchedTools = (m.tools || []).filter(
+              (t) =>
+                (t.name || '').toLowerCase().includes(q) ||
+                (t.qualifiedName || '').toLowerCase().includes(q) ||
+                (t.className || '').toLowerCase().includes(q) ||
+                (t.summary || '').toLowerCase().includes(q),
+            );
+            if (matchedTools.length > 0) {
+              const matchedClasses = Array.from(
+                new Set(matchedTools.map((t) => t.className).filter(Boolean)),
+              );
+              return { ...m, classes: matchedClasses, toolCount: matchedTools.length, tools: matchedTools };
+            }
+            return null;
+          })
+          .filter(Boolean);
+      }
+
+      const filteredDecCount = list.reduce(
+        (sum, m) => sum + (Array.isArray(m.tools) ? m.tools.length : m.toolCount || 0),
+        0,
+      );
+      const clsSet = new Set();
+      const globalNames = new Set();
+      let uniquePerMod = 0;
+      for (const m of list) {
+        const modNames = new Set();
+        for (const c of m.classes || []) clsSet.add(c);
+        for (const t of m.tools || []) {
+          if (t.className) clsSet.add(t.className);
+          if (t.name) {
+            modNames.add(t.name);
+            globalNames.add(t.name);
+          }
+        }
+        uniquePerMod += modNames.size;
+      }
+
       return {
+        schemaVersion: anim.schemaVersion,
         toolsetCount: list.length,
-        totalTools: list.reduce((a, b) => a + (b.toolCount || 0), 0),
+        toolsetClassCount: clsSet.size || list.length,
+        totalTools: filteredDecCount,
+        decoratorCount: filteredDecCount,
+        uniquePerModuleCount: uniquePerMod,
+        uniqueGlobalCount: globalNames.size,
+        catalogTotals: {
+          toolsetCount: anim.toolsetCount,
+          toolsetClassCount: anim.toolsetClassCount,
+          decoratorCount: anim.decoratorCount,
+          uniquePerModuleCount: anim.uniquePerModuleCount,
+          uniqueGlobalCount: anim.uniqueGlobalCount,
+        },
         toolsets: list,
+      };
+    }
+
+    case 'studio_animloco_cli': {
+      const sub = String(args.subcommand || '').trim();
+      if (!ANIMLOCO_CLI_SUBCOMMANDS.includes(sub)) {
+        throw new Error(
+          `Disallowed animloco_cli subcommand '${sub}'. Allowed: ${ANIMLOCO_CLI_SUBCOMMANDS.join(', ')}`,
+        );
+      }
+      if (args.port !== undefined && args.port !== null) {
+        if (!isValidAnimLocoPort(args.port)) {
+          throw new Error(
+            `Rejected port '${args.port}': AnimLoco MCP requires an isolated port in 8011..8029 (default 8017; port 8000 is reserved for Epic MCP).`,
+          );
+        }
+      }
+
+      const cliScript = path.join(PLUGIN_ROOT, 'tools', 'anim-build', 'animloco_cli.py');
+      if (!fs.existsSync(cliScript)) {
+        throw new Error(`Missing animloco_cli.py at ${cliScript}`);
+      }
+
+      const cliArgs = [sub];
+      const pushFlag = (flag, val) => {
+        if (val !== undefined && val !== null && String(val) !== '') {
+          cliArgs.push(flag, String(val));
+        }
+      };
+      pushFlag('--project', args.project);
+      if (args.port !== undefined && args.port !== null) {
+        cliArgs.push('--port', String(args.port));
+      }
+      pushFlag('--source', args.source);
+      pushFlag('--target', args.target);
+      pushFlag('--arch', args.arch);
+      pushFlag('--mode', args.mode);
+      if (args.params !== undefined && args.params !== null) {
+        const paramStr = typeof args.params === 'string' ? args.params : JSON.stringify(args.params);
+        cliArgs.push('--params', paramStr);
+      }
+      if (args.force) cliArgs.push('--force');
+      if (args.dryRun) cliArgs.push('--dry-run');
+      if (args.run) cliArgs.push('--run');
+      if (args.requireColdBoot) cliArgs.push('--require-cold-boot');
+      if (args.skipExisting) cliArgs.push('--skip-existing');
+      if (args.allowNoAbParity) cliArgs.push('--allow-no-ab-parity');
+      pushFlag('--out-path', args.outPath);
+      pushFlag('--out-dir', args.outDir);
+      pushFlag('--staging-root', args.stagingRoot);
+
+      if (Array.isArray(args.extraArgs)) {
+        for (const a of args.extraArgs) {
+          const s = String(a);
+          if (/^(--p(?:o(?:r(?:t)?)?)?|-port)(?:=|$)/i.test(s)) {
+            throw new Error(
+              `Rejected port flag '${s}' in extraArgs: pass the isolated port (8011..8029, default 8017) via args.port instead.`,
+            );
+          }
+          cliArgs.push(s);
+        }
+      }
+
+      // Defensive invariant: at most one --port flag in cliArgs, strictly in 8011..8029.
+      let portCount = 0;
+      for (let i = 0; i < cliArgs.length; i += 1) {
+        const tok = cliArgs[i];
+        if (/^(--p(?:o(?:r(?:t)?)?)?|-port)$/i.test(tok)) {
+          portCount += 1;
+          const val = cliArgs[i + 1];
+          if (portCount > 1 || !isValidAnimLocoPort(val)) {
+            throw new Error(
+              `Rejected port configuration '${tok} ${val}': expected at most one --port in 8011..8029 (default 8017).`,
+            );
+          }
+        } else if (/^(--p(?:o(?:r(?:t)?)?)?|-port)=/i.test(tok)) {
+          portCount += 1;
+          const val = tok.slice(tok.indexOf('=') + 1);
+          if (portCount > 1 || !isValidAnimLocoPort(val)) {
+            throw new Error(
+              `Rejected port flag '${tok}': expected at most one --port in 8011..8029 (default 8017).`,
+            );
+          }
+        }
+      }
+
+      const py = process.platform === 'win32' ? 'python' : 'python3';
+      const res = spawnSync(py, [cliScript, ...cliArgs], {
+        cwd: PLUGIN_ROOT,
+        encoding: 'utf8',
+        timeout: 60000,
+        maxBuffer: 4 * 1024 * 1024,
+      });
+      return {
+        ok: res.status === 0,
+        exitCode: res.status ?? 1,
+        subcommand: sub,
+        args: cliArgs,
+        stdout: (res.stdout || '').slice(0, 32768),
+        stderr: (res.stderr || '').slice(0, 32768),
       };
     }
 
     case 'studio_search': {
       const q = String(args.query || '').toLowerCase();
       const lim = Number.isInteger(args.limit) && args.limit > 0 ? args.limit : 15;
+      const anim = normalizeAnimlocoCatalog(cat.animlocoTools);
       const animTools = [];
-      for (const ts of cat.animlocoTools) {
+      for (const ts of anim.toolsets) {
         for (const t of ts.tools || []) {
-          if (t.name.toLowerCase().includes(q) || (t.summary || '').toLowerCase().includes(q)) {
-            animTools.push({ module: ts.module, name: t.name, summary: t.summary });
+          const hay = [t.name, t.qualifiedName, t.className, t.summary, ts.module]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          if (hay.includes(q)) {
+            animTools.push({
+              module: ts.module,
+              className: t.className || null,
+              name: t.name,
+              qualifiedName: t.qualifiedName || (t.className ? `${t.className}.${t.name}` : t.name),
+              summary: t.summary,
+            });
           }
         }
       }
@@ -713,7 +1138,29 @@ async function handleToolCall(name, args = {}) {
           mcpConfig = { error: err.message };
         }
       }
-      return { workspacePath: ws, uprojects, hasProjectYaml: Boolean(projectYaml), projectYamlPreview: projectYaml, mcpConfigRedacted: mcpConfig };
+      const hasLocalYaml = fs.existsSync(path.join(ws, 'project.local.yaml'));
+      const resolvedConfig = resolveConfig({ projectRoot: ws });
+      const configValidation = validateProjectConfig(ws);
+      const codeRoot = resolveCodeRoot(ws);
+      return {
+        workspacePath: ws,
+        uprojects,
+        hasProjectYaml: Boolean(projectYaml),
+        hasLocalYaml,
+        projectYamlPreview: projectYaml,
+        resolvedConfig: {
+          values: resolvedConfig.values,
+          sources: resolvedConfig.sources,
+          notes: resolvedConfig.notes,
+        },
+        configValidation: {
+          ok: configValidation.ok,
+          errors: configValidation.errors,
+          warnings: configValidation.warnings,
+        },
+        codeRoot,
+        mcpConfigRedacted: mcpConfig,
+      };
     }
 
     case 'studio_inspect_ue_plugin_catalog': {
@@ -724,6 +1171,7 @@ async function handleToolCall(name, args = {}) {
           upluginExists: fs.existsSync(path.join(PLUGIN_ROOT, 'tools/unreal-plugins/AnimLoco/AnimLoco.uplugin')),
           engine: 'UE 5.8+',
           port: 8017,
+          portRange: '8011..8029 (default 8017, never 8000)',
           install: 'bash tools/mcp/setup-mcp.sh animloco --project <UPROJECT> --port 8017 --junction',
           license: 'MIT',
         },
@@ -756,8 +1204,28 @@ async function handleToolCall(name, args = {}) {
     }
 
     case 'studio_generate_ue_mcp_config': {
-      const epicPort = args.port || 8000;
-      const animPort = args.port || 8017;
+      const hasPort = args.port !== undefined && args.port !== null;
+      let epicPort = 8000;
+      let animlocoPort = 8017;
+      if (args.channel === 'epic' && hasPort) {
+        const p = Number(args.port);
+        if (!Number.isInteger(p) || p < 1 || p > 65535) {
+          throw new Error(`Invalid Epic MCP port '${args.port}': expected integer 1..65535.`);
+        }
+        epicPort = p;
+      } else if (args.channel === 'animloco' && hasPort) {
+        if (!isValidAnimLocoPort(args.port)) {
+          throw new Error(
+            `Rejected port '${args.port}': AnimLoco MCP requires an isolated port in 8011..8029 (default 8017; port 8000 is reserved for Epic MCP).`,
+          );
+        }
+        animlocoPort = Number(args.port);
+      }
+      if ((args.channel === 'animloco' || args.channel === 'all') && !isValidAnimLocoPort(animlocoPort)) {
+        throw new Error(
+          `Rejected AnimLoco port '${animlocoPort}': must be in 8011..8029 (default 8017; port 8000 is reserved for Epic MCP).`,
+        );
+      }
       const servers = {
         'agy-ue-studio': { command: 'node', args: ['mcp/agy-ue-studio-mcp.mjs'] },
       };
@@ -765,7 +1233,7 @@ async function handleToolCall(name, args = {}) {
         servers['agy-ue-epic-mcp'] = { url: `http://127.0.0.1:${epicPort}/mcp` };
       }
       if (args.channel === 'animloco' || args.channel === 'all') {
-        servers['agy-ue-animloco'] = { url: `http://127.0.0.1:${animPort}/mcp` };
+        servers['agy-ue-animloco'] = { url: `http://127.0.0.1:${animlocoPort}/mcp` };
       }
       if (args.channel === 'ue-mcp' || args.channel === 'all') {
         servers['agy-ue-community-mcp'] = { command: 'npx', args: ['-y', 'ue-mcp@1.4.11'] };
@@ -788,7 +1256,7 @@ const RESOURCE_DEFS = [
   { uri: 'studio://manifest', name: 'Plugin Manifest', mimeType: 'application/json', description: 'AGY UE Studio plugin.json' },
   { uri: 'studio://catalog/agents', name: 'Agents Catalog', mimeType: 'application/json', description: 'All 52 role agents metadata' },
   { uri: 'studio://catalog/skills', name: 'Skills Catalog', mimeType: 'application/json', description: 'All 172 skills metadata' },
-  { uri: 'studio://catalog/workflows', name: 'Workflows Catalog', mimeType: 'application/json', description: 'All 84 workflow command routes' },
+  { uri: 'studio://catalog/workflows', name: 'Workflows Catalog', mimeType: 'application/json', description: 'All 87 command routes (84 studio workflows + 3 AGY-native ops)' },
   { uri: 'studio://catalog/mcp-channels', name: 'UE MCP Channels', mimeType: 'application/json', description: 'All 8 Unreal MCP channels' },
   { uri: 'studio://rules/agents', name: 'Core Studio Rules', mimeType: 'text/markdown', description: 'Always-on rules/AGENTS.md' },
 ];
@@ -836,7 +1304,7 @@ function getPrompt(name, args = {}) {
   const prompts = {
     'ue-studio-start': `Inspect the UE5 project${args.projectPath ? ` at ${args.projectPath}` : ''} using studio_read_project_config, run studio_info, and guide me through the /start onboarding flow (engine version pin, Lyra baseline, rigor mode, and MCP channel setup).`,
     'ue-feature-pipeline': `Route the feature "${args.feature || '<feature>'}" using studio_route_workflow, read the relevant /ue-* skills and owning agent definitions, verify UE5 APIs against source/docs before coding, and propose a draft plan for approval before editing any files.`,
-    'ue-anim-architect': `Read skills/anim-architect/SKILL.md and agents/anim-blueprint-architect.md, inspect AnimLoco tools via studio_animloco_catalog, and prepare a guarded /Game/_AnimBuild/ port-8017 architecture plan for "${args.target || '<target>'}".`,
+    'ue-anim-architect': `Read skills/anim-architect/SKILL.md and agents/anim-blueprint-architect.md, inspect AnimLoco tools via studio_animloco_catalog, and prepare a guarded /Game/_AnimBuild/ isolated-port (8011..8029, default 8017, never 8000) architecture plan for "${args.target || '<target>'}".`,
     'ue-studio-doctor': `Run studio_doctor, summarize any warnings or errors, and inspect studio_list_mcp_channels plus studio_list_hooks.`,
   };
   if (!prompts[name]) throw new Error(`Unknown prompt: ${name}`);
@@ -876,7 +1344,7 @@ async function handleRequest(msg) {
           },
           serverInfo: {
             name: 'agy-ue-studio',
-            version: getManifest().version || '1.0.0',
+            version: getManifest().version || '1.1.0',
           },
         };
         break;

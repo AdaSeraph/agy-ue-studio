@@ -3,9 +3,9 @@ name: patch-notes
 description: "Player-facing patch notes from git history and changelogs. Translates developer language into player communication."
 ---
 
-> **AGY Skill Meta** — Arguments: `[version] [--style brief|detailed|full]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/patch-notes/../../hooks/yaml-helper.sh" resolve_config *), Bash(git log *)`
+> **AGY Skill Meta** — Arguments: `[version] [--style brief | detailed | full]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -26,7 +26,7 @@ before Phase 2 and stop if it fails.
 2. **Classify every commit in the range, one at a time**, into exactly one of:
    - **Game** — changes the game the player plays: mechanics, content, balance,
      art, audio, UI, a bug in any of those.
-   - **Framework / maintenance** — changes CCGS itself or the project's tooling:
+   - **Framework / maintenance** — changes AGY UE Studio itself or the project's tooling:
      subjects naming skills, hooks, agents, the test plan, CI, the framework's
      own docs. **Excluded from player-facing notes, but not a reason to stop.**
    - **Unclear** — treat as framework. A commit you cannot confidently place is

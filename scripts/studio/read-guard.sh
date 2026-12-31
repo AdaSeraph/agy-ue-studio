@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # read-guard.sh -- whether a Read is a whole-file read of a large design doc,
-# and that doc's headings, so it can be read by section instead. The hook
-# validate-read.sh calls `check` and refuses the read when it prints a LARGE
-# row; a skill or another tool's hook can call it the same way, because hooks
-# do not run in every tool.
+# and that doc's headings, so it can be read by section instead. Native AGY
+# hooks enforce this via evaluateReadPath in hooks/lib/guards.mjs; a skill or
+# another tool's hook can call `check` the same way, because hooks do not run
+# in every tool.
 #
-# EMITS OBSERVATIONS, NOT A VERDICT (CLAUDE.md, "Helpers in .claude/scripts/").
+# EMITS OBSERVATIONS, NOT A VERDICT (AGENTS.md, "Helpers in scripts/studio/").
 #
-# Usage: bash .claude/scripts/read-guard.sh [--root DIR] <command> <path> [options]
+# Usage: bash scripts/studio/read-guard.sh [--root DIR] <command> <path> [options]
 #   check <path> [--bounded yes|no]
 #                what the guard sees for a read of <path> (project-relative):
 #                --bounded yes when the read gives an offset or a limit

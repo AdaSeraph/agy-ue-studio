@@ -3,9 +3,9 @@ name: retrospective
 description: "Sprint or milestone retrospective from completed work, velocity, blockers. Actionable insights for the next iteration."
 ---
 
-> **AGY Skill Meta** — Arguments: `[sprint-N|milestone-name]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/retrospective/../../hooks/yaml-helper.sh" resolve_config *), Bash(git log *)`
+> **AGY Skill Meta** — Arguments: `[sprint-N | milestone-name]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,qa.level`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,qa.level` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,qa.level`).
 
 # Retrospective
 
@@ -105,10 +105,10 @@ are `NOT ASSESSED — NO DATA`.
 
 Extract: planned tasks, estimated effort, owners, and goals.
 
-Run git log for the sprint period to understand what was actually committed and when. Use the Bash tool (which uses Git Bash on Windows — the `2>/dev/null` is bash syntax, not PowerShell):
+Run git log for the sprint period to understand what was actually committed and when. Use `run_command` (which uses Git Bash on Windows — the `2>/dev/null` is bash syntax, not PowerShell):
 
 ```
-Bash: git log --oneline --since="4 weeks ago" 2>/dev/null || git log --oneline -20
+Run: git log --oneline --since="4 weeks ago" 2>/dev/null || git log --oneline -20
 ```
 
 Adjust the `--since` date to match the sprint duration if known from the sprint plan.

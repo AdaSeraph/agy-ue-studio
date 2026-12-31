@@ -3,7 +3,7 @@ name: ue-physics-collision
 description: "Collision, traces and physics in UE. Triggers on collision channels, LineTrace, sweep, overlap, hit result, OnHit, OnBeginOverlap, physics body, Chaos, physics simulation. 中文触发：碰撞/射线检测/重叠/物理模拟/碰撞通道。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[collision or trace question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[collision or trace question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Physics & Collision
 

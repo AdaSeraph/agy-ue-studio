@@ -24,6 +24,7 @@ RECIPE = json.load(open(P["recipe_path"], encoding="utf-8"))
 EXT = json.load(open(P["ext_path"], encoding="utf-8"))
 PAIRING = json.load(open(P["pairing_path"], encoding="utf-8"))
 STAGE1 = json.load(open(P["stage1_report_path"], encoding="utf-8"))
+MORPH = PAIRING.get("morphology", "biped")
 
 MV = RECIPE["movement_defaults"]["ground_2d"]
 HEIGHT = float(PAIRING.get("height") or 180.0)
@@ -78,8 +79,8 @@ def add_key(key_name, x, y):
     })["id"]
 
 
-if EA.does_asset_exist(BP_PATH):
-    bp = unreal.load_asset(BP_PATH)
+bp = unreal.load_asset(BP_PATH) if EA.does_asset_exist(BP_PATH) else None
+if bp:
     for _gn_clr in ("EventGraph", "UpdateMovementSettings", "TryTraversalAction"):
         try:
             for _n in list(B.get_nodes_in_graph(BP_PATH, _gn_clr, 0, "", False) or []):
@@ -89,6 +90,19 @@ if EA.does_asset_exist(BP_PATH):
         except Exception:
             pass
 else:
+    _tr_pkg = unreal.find_object(None, "/Engine/Transient")
+    for _z in (unreal.find_object(None, f"{BP_PATH}.{BP_NAME}"), unreal.find_package(BP_PATH)):
+        if _z:
+            try:
+                _z.rename(f"__zombie_{BP_NAME}_{id(_z)}", _tr_pkg)
+            except Exception:
+                try:
+                    _z.rename(f"__zombie_{BP_NAME}_{id(_z)}")
+                except Exception:
+                    pass
+    import gc as _gc
+    _gc.collect()
+    unreal.SystemLibrary.collect_garbage()
     jcall(GC.create_blueprint_asset, {
         "package_path": TARGET_ROOT,
         "asset_name": BP_NAME,
@@ -97,27 +111,35 @@ else:
         "target_path": BP_PATH,
         "dry_run": False,
     })
-    bp = unreal.load_asset(BP_PATH)
+    bp = unreal.find_object(None, f"{BP_PATH}.{BP_NAME}") or unreal.load_asset(BP_PATH)
     unreal.BlueprintEditorLibrary.compile_blueprint(bp)
     EA.save_asset(BP_PATH, only_if_is_dirty=False)
-    bp = unreal.load_asset(BP_PATH)
+    bp = unreal.find_object(None, f"{BP_PATH}.{BP_NAME}") or unreal.load_asset(BP_PATH)
 if not bp:
     raise RuntimeError(f"Failed loading or creating {BP_PATH}")
 
 # --- 1. SCS Components: SpringArm -> Camera, MotionWarpingComponent (idempotent + persisted!)
 _existing_scs = {str(c.component_name) for c in (B.list_components(BP_PATH) or [])}
-for _nm, _cls, _par in [
-    ("SpringArm", "/Script/Engine.SpringArmComponent", None),
-    ("Camera", "/Script/Engine.CameraComponent", "SpringArm"),
-    ("MotionWarping", "/Script/MotionWarping.MotionWarpingComponent", None),
+for _nm, _cls, _par, _sock in [
+    ("SpringArm", "/Script/Engine.SpringArmComponent", "Mesh", "root"),
+    ("Camera", "/Script/Engine.CameraComponent", "SpringArm", None),
+    ("MotionWarping", "/Script/MotionWarping.MotionWarpingComponent", None, None),
 ]:
-    if _nm not in _existing_scs:
+    if _nm not in _existing_scs or _nm == "SpringArm":
         _pay = {"blueprint": BP_PATH, "name": _nm, "component_class": _cls, "target_path": BP_PATH, "dry_run": False}
         if _par:
             _pay["parent"] = _par
+        if _sock:
+            _pay["attach_socket"] = _sock
         jcall(GC.manage_scs_components, _pay)
+bp = unreal.load_asset(BP_PATH)
 unreal.BlueprintEditorLibrary.compile_blueprint(bp)
 EA.save_asset(BP_PATH, only_if_is_dirty=False)
+bp = unreal.load_asset(BP_PATH)
+_verify_scs = {str(c.component_name) for c in (B.list_components(BP_PATH) or [])}
+for _req_scs in ("SpringArm", "Camera", "MotionWarping"):
+    if _req_scs not in _verify_scs:
+        raise RuntimeError(f"SCS component {_req_scs} failed to persist on {BP_PATH}: {_verify_scs}")
 
 # --- 2. Variables (movement/gait/slide/land/traversal state!)
 VARS = [
@@ -130,7 +152,13 @@ VARS = [
     {"name": "bJustLandedLight", "type": "bool", "default": "false"},
     {"name": "bJustLandedHeavy", "type": "bool", "default": "false"},
     {"name": "bDoingTraversal", "type": "bool", "default": "false"},
+    {"name": "bWantsToCrouch", "type": "bool", "default": "false"},
+    {"name": "bMoveF", "type": "bool", "default": "false"},
+    {"name": "bMoveB", "type": "bool", "default": "false"},
+    {"name": "bMoveL", "type": "bool", "default": "false"},
+    {"name": "bMoveR", "type": "bool", "default": "false"},
     {"name": "SlideTimeRemaining", "type": "double", "default": "0.0"},
+    {"name": "SlideElapsed", "type": "double", "default": "0.0"},
     {"name": "SlideExitTimer", "type": "double", "default": "0.0"},
     {"name": "LandFlagTimer", "type": "double", "default": "0.0"},
     {"name": "GaitIndex", "type": "double", "default": "1.0"},
@@ -178,6 +206,9 @@ VARS = [
     {"name": "TraversalInputStruct", "type": f"{TARGET_ROOT}/Data/F_GASP_TraversalInput"},
     {"name": "FrontWallLoc", "type": "vector"},
     {"name": "bHasFrontLedge", "type": "bool", "default": "false"},
+    {"name": "SpringArmBaseZ", "type": "double", "default": "140.0" if MORPH == "biped" else "60.0"},
+    {"name": "CamSmoothedZ", "type": "double", "default": "0.0"},
+    {"name": "CamSpringStateZ", "type": "/Script/Engine.FloatSpringState"},
 ]
 jcall(GC.manage_blueprint_variables, {
     "blueprint": BP_PATH, "target_path": BP_PATH, "variables": VARS, "dry_run": False,
@@ -196,6 +227,7 @@ cdo.set_editor_property("RunSpeed", float(MV["max_walk_speed_run"]))
 cdo.set_editor_property("SprintSpeed", float(MV["max_walk_speed_sprint"]))
 cdo.set_editor_property("CrouchSpeed", float(MV["max_walk_speed_crouched"]))
 cdo.set_editor_property("HeavyLandThreshold", 650.0)
+cdo.set_editor_property("SpringArmBaseZ", 140.0 if MORPH == "biped" else 60.0)
 
 cap = cdo.get_editor_property("capsule_component")
 cap.set_editor_property("capsule_half_height", CAPSULE_HH)
@@ -217,20 +249,23 @@ mesh.set_editor_property("anim_class", abp.generated_class())
 mesh.set_editor_property("relative_location", unreal.Vector(0.0, 0.0, -(CAPSULE_HH + 1.9)))
 mesh.set_editor_property("relative_rotation", unreal.Rotator(0.0, 0.0, -90.0))
 mesh.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
+mesh.set_editor_property("bounds_scale", 2.0)
 
 cmc = cdo.get_editor_property("character_movement")
 cmc.set_editor_property("max_walk_speed", float(MV["max_walk_speed_run"]))
 cmc.set_editor_property("max_walk_speed_crouched", float(MV["max_walk_speed_crouched"]))
 cmc.set_editor_property("crouched_half_height", CROUCH_HH)
-cmc.set_editor_property("max_acceleration", float(MV["max_acceleration_base"]))
+cmc.set_editor_property("max_acceleration", 500.0)
+cmc.set_editor_property("min_analog_walk_speed", 150.0)
 cmc.set_editor_property("braking_deceleration_walking", float(MV["braking_deceleration_moving"]))
 cmc.set_editor_property("braking_friction_factor", float(MV["braking_friction_factor"]))
-cmc.set_editor_property("use_separate_braking_friction", False)
-cmc.set_editor_property("ground_friction", float(MV["ground_friction_base"]))
+cmc.set_editor_property("use_separate_braking_friction", True)
+cmc.set_editor_property("braking_friction", 3.0)
+cmc.set_editor_property("ground_friction", 5.0)
 cmc.set_editor_property("jump_z_velocity", float(MV["jump_z_velocity"]))
 cmc.set_editor_property("air_control", float(MV["air_control"]))
 cmc.set_editor_property("falling_lateral_friction", 0.0)
-cmc.set_editor_property("rotation_rate", unreal.Rotator(pitch=0.0, yaw=360.0, roll=0.0))
+cmc.set_editor_property("rotation_rate", unreal.Rotator(pitch=0.0, yaw=-1.0, roll=0.0))
 cmc.set_editor_property("max_step_height", 45.0)
 cmc.set_editor_property("walkable_floor_angle", 45.0)
 cmc.set_editor_property("gravity_scale", float(MV["gravity_scale"]))
@@ -253,9 +288,9 @@ for n in bp.simple_construction_script.get_all_nodes() if hasattr(bp, "simple_co
         tmpl.set_editor_property("inherit_yaw", True)
         tmpl.set_editor_property("inherit_roll", False)
         tmpl.set_editor_property("do_collision_test", True)
-        tmpl.set_editor_property("enable_camera_lag", True)
+        tmpl.set_editor_property("enable_camera_lag", False)
         tmpl.set_editor_property("target_arm_length", 350.0)
-        tmpl.set_editor_property("relative_location", unreal.Vector(0.0, 0.0, 40.0))
+        tmpl.set_editor_property("relative_location", unreal.Vector(0.0, 0.0, 140.0 if MORPH == "biped" else 60.0))
     elif vnm == "Camera":
         tmpl = n.component_template
         tmpl.set_editor_property("use_pawn_control_rotation", False)
@@ -307,16 +342,20 @@ for key_name, var_name, yy in [
     must_link("EventGraph", kn, "Pressed", sp, "execute")
     must_link("EventGraph", kn, "Released", sr, "execute")
 
-# C -> Toggle Crouch / UnCrouch
+# C -> Toggle Crouch / UnCrouch (persisting bWantsToCrouch across Traversal!)
 kc = add_key("C", -800, 1250)
-is_cr = add_call("EventGraph", "/Script/Engine.Character", "bIsCrouched", -550, 1340) if False else add_var("EventGraph", "bIsCrouched", False, -550, 1340)
+is_cr = add_var("EventGraph", "bIsCrouched", False, -550, 1340)
 br_c = B.create_node_by_key(BP_PATH, "EventGraph", "NODE K2Node_IfThenElse", -350, 1250)
-do_uncr = add_call("EventGraph", "/Script/Engine.Character", "UnCrouch", -100, 1200)
-do_cr = add_call("EventGraph", "/Script/Engine.Character", "Crouch", -100, 1310)
+swtc_f = add_var("EventGraph", "bWantsToCrouch", True, -200, 1180, {"bWantsToCrouch": "false"})
+swtc_t = add_var("EventGraph", "bWantsToCrouch", True, -200, 1330, {"bWantsToCrouch": "true"})
+do_uncr = add_call("EventGraph", "/Script/Engine.Character", "UnCrouch", 60, 1200)
+do_cr = add_call("EventGraph", "/Script/Engine.Character", "Crouch", 60, 1310)
 must_link("EventGraph", kc, "Pressed", br_c, "execute")
 must_link("EventGraph", is_cr, "bIsCrouched", br_c, "Condition")
-must_link("EventGraph", br_c, "then", do_uncr, "execute")
-must_link("EventGraph", br_c, "else", do_cr, "execute")
+must_link("EventGraph", br_c, "then", swtc_f, "execute")
+must_link("EventGraph", swtc_f, "then", do_uncr, "execute")
+must_link("EventGraph", br_c, "else", swtc_t, "execute")
+must_link("EventGraph", swtc_t, "then", do_cr, "execute")
 
 # RightMouseButton -> hold bWantsToAim only (never flip bWantsToStrafe on Aim!); Q -> toggle bWantsToStrafe
 krmb = add_key("RightMouseButton", -800, 1500)
@@ -363,44 +402,43 @@ must_link("EventGraph", kalt, "Pressed", sl_br, "execute")
 must_link("EventGraph", sl_ok, "ReturnValue", sl_br, "Condition")
 
 ss_on = add_var("EventGraph", "bIsSliding", True, -320, 1750, {"bIsSliding": "true"})
-ss_tm = add_var("EventGraph", "SlideTimeRemaining", True, -80, 1750, {"SlideTimeRemaining": "1.35"})
-ss_cap = add_var("EventGraph", "CapsuleComponent", False, -80, 1840)
-ss_chh = add_call("EventGraph", "/Script/Engine.CapsuleComponent", "SetCapsuleHalfHeight", 160, 1750, {"HalfHeight": "44.0", "bUpdateOverlaps": "true"})
-ss_dz = add_call("EventGraph", "/Script/Engine.Actor", "K2_AddActorWorldOffset", 420, 1750, {"DeltaLocation": f"0.000000,0.000000,{round(-(CAPSULE_HH - 44.0), 2)}", "bSweep": "false", "bTeleport": "true"})
+ss_tm = add_var("EventGraph", "SlideTimeRemaining", True, -80, 1750)
 ss_msh = add_var("EventGraph", "Mesh", False, 420, 1850)
-ss_mz = add_call("EventGraph", "/Script/Engine.SceneComponent", "K2_SetRelativeLocation", 680, 1750, {"NewLocation": "0.000000,0.000000,-44.000000", "bSweep": "false", "bTeleport": "false"})
 ss_fr = add_var("EventGraph", "GroundFriction", True, 940, 1750, {"GroundFriction": "0.25"}) if False else jcall(GC.add_k2_variable_node, {"blueprint": BP_PATH, "graph": "EventGraph", "variable": "GroundFriction", "class_path": "/Script/Engine.CharacterMovementComponent", "is_set": True, "x": 940, "y": 1750, "pin_defaults": {"GroundFriction": "0.25"}, "target_path": BP_PATH, "dry_run": False})["id"]
-ss_bk = jcall(GC.add_k2_variable_node, {"blueprint": BP_PATH, "graph": "EventGraph", "variable": "BrakingDecelerationWalking", "class_path": "/Script/Engine.CharacterMovementComponent", "is_set": True, "x": 1180, "y": 1750, "pin_defaults": {"BrakingDecelerationWalking": "220.0"}, "target_path": BP_PATH, "dry_run": False})["id"]
+ss_bk = jcall(GC.add_k2_variable_node, {"blueprint": BP_PATH, "graph": "EventGraph", "variable": "BrakingDecelerationWalking", "class_path": "/Script/Engine.CharacterMovementComponent", "is_set": True, "x": 1180, "y": 1750, "target_path": BP_PATH, "dry_run": False})["id"]
 ss_fwd = add_call("EventGraph", "/Script/Engine.Actor", "GetActorForwardVector", 1180, 1870)
 ss_loc = add_call("EventGraph", "/Script/Engine.Actor", "K2_GetActorLocation", 1180, 1960)
 ss_end = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "Subtract_VectorVector", 1340, 1960, {"B": "0,0,150"})
 ss_tr = add_call("EventGraph", "/Script/Engine.KismetSystemLibrary", "LineTraceSingle", 1500, 1750, {"TraceChannel": "TraceTypeQuery1", "DrawDebugType": "None", "bIgnoreSelf": "true"})
 ss_bh = add_call("EventGraph", "/Script/Engine.GameplayStatics", "BreakHitResult", 1500, 1960)
 ss_dot = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "Dot_VectorVector", 1680, 1960)
+ss_up_chk = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "Less_DoubleDouble", 1820, 2060, {"B": "-0.05"})
+ss_up_and = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", 1960, 2060)
+ss_brk_sel = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", 2100, 2060, {"A": "650.0", "B": "220.0"})
+ss_spd_sel = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", 2100, 2140, {"A": "460.0", "B": "720.0"})
+ss_tm_sel = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", 2100, 2220, {"A": "0.65", "B": "1.15"})
 ss_nproj = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "Multiply_VectorFloat", 1820, 1960)
 ss_proj = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "Subtract_VectorVector", 1960, 1870)
 ss_snrm = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "Normal", 2100, 1870)
 ss_sdir = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "SelectVector", 2240, 1870)
-ss_bv = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "Multiply_VectorFloat", 2380, 1870, {"B": "780.0"})
+ss_bv = add_call("EventGraph", "/Script/Engine.KismetMathLibrary", "Multiply_VectorFloat", 2380, 1870)
 ss_sv = jcall(GC.add_k2_variable_node, {"blueprint": BP_PATH, "graph": "EventGraph", "variable": "Velocity", "class_path": "/Script/Engine.MovementComponent", "is_set": True, "x": 2540, "y": 1750, "target_path": BP_PATH, "dry_run": False})["id"]
 must_link("EventGraph", sl_br, "then", ss_on, "execute")
-must_link("EventGraph", ss_on, "then", ss_tm, "execute")
-must_link("EventGraph", ss_tm, "then", ss_chh, "execute")
-must_link("EventGraph", ss_cap, "CapsuleComponent", ss_chh, "self")
-must_link("EventGraph", ss_chh, "then", ss_dz, "execute")
-must_link("EventGraph", ss_dz, "then", ss_mz, "execute")
-must_link("EventGraph", ss_msh, "Mesh", ss_mz, "self")
-must_link("EventGraph", ss_mz, "then", ss_fr, "execute")
+must_link("EventGraph", ss_on, "then", ss_fr, "execute")
 must_link("EventGraph", sl_cmc, "CharacterMovement", ss_fr, "self")
-must_link("EventGraph", ss_fr, "then", ss_bk, "execute")
-must_link("EventGraph", sl_cmc, "CharacterMovement", ss_bk, "self")
 must_link("EventGraph", ss_loc, "ReturnValue", ss_end, "A")
-must_link("EventGraph", ss_bk, "then", ss_tr, "execute")
+must_link("EventGraph", ss_fr, "then", ss_tr, "execute")
 must_link("EventGraph", ss_loc, "ReturnValue", ss_tr, "Start")
 must_link("EventGraph", ss_end, "ReturnValue", ss_tr, "End")
 must_link("EventGraph", ss_tr, "OutHit", ss_bh, "Hit")
 must_link("EventGraph", ss_fwd, "ReturnValue", ss_dot, "A")
 must_link("EventGraph", ss_bh, "ImpactNormal", ss_dot, "B")
+must_link("EventGraph", ss_dot, "ReturnValue", ss_up_chk, "A")
+must_link("EventGraph", ss_tr, "ReturnValue", ss_up_and, "A")
+must_link("EventGraph", ss_up_chk, "ReturnValue", ss_up_and, "B")
+must_link("EventGraph", ss_up_and, "ReturnValue", ss_brk_sel, "bPickA")
+must_link("EventGraph", ss_up_and, "ReturnValue", ss_spd_sel, "bPickA")
+must_link("EventGraph", ss_up_and, "ReturnValue", ss_tm_sel, "bPickA")
 must_link("EventGraph", ss_bh, "ImpactNormal", ss_nproj, "A")
 must_link("EventGraph", ss_dot, "ReturnValue", ss_nproj, "B")
 must_link("EventGraph", ss_fwd, "ReturnValue", ss_proj, "A")
@@ -410,9 +448,38 @@ must_link("EventGraph", ss_tr, "ReturnValue", ss_sdir, "bPickA")
 must_link("EventGraph", ss_snrm, "ReturnValue", ss_sdir, "A")
 must_link("EventGraph", ss_fwd, "ReturnValue", ss_sdir, "B")
 must_link("EventGraph", ss_sdir, "ReturnValue", ss_bv, "A")
-must_link("EventGraph", ss_tr, "then", ss_sv, "execute")
+must_link("EventGraph", ss_spd_sel, "ReturnValue", ss_bv, "B")
+must_link("EventGraph", ss_tr, "then", ss_bk, "execute")
+must_link("EventGraph", sl_cmc, "CharacterMovement", ss_bk, "self")
+must_link("EventGraph", ss_brk_sel, "ReturnValue", ss_bk, "BrakingDecelerationWalking")
+must_link("EventGraph", ss_bk, "then", ss_tm, "execute")
+must_link("EventGraph", ss_tm_sel, "ReturnValue", ss_tm, "SlideTimeRemaining")
+must_link("EventGraph", ss_tm, "then", ss_sv, "execute")
 must_link("EventGraph", sl_cmc, "CharacterMovement", ss_sv, "self")
 must_link("EventGraph", ss_bv, "ReturnValue", ss_sv, "Velocity")
+# Immediately sync bIsSliding/SlideElapsed/bSlideEntry onto ABP_DistilledGASP on LeftAlt press (0-frame lag!)
+ss_ai = add_call("EventGraph", "/Script/Engine.SkeletalMeshComponent", "GetAnimInstance", 2720, 1850)
+ss_abp_cls = f"{ABP_PATH}.{abp.get_name()}_C"
+ss_cst = B.create_node_by_key(BP_PATH, "EventGraph", f"SPAWN K2Node_DynamicCast|Cast To {abp.get_name()}", 2780, 1750)
+must_link("EventGraph", ss_msh, "Mesh", ss_ai, "self")
+must_link("EventGraph", ss_sv, "then", ss_cst, "execute")
+must_link("EventGraph", ss_ai, "ReturnValue", ss_cst, "Object")
+B.refresh_node(BP_PATH, "EventGraph", ss_cst)
+_nd_ss_cst = GL.find_graph_node(bp, "EventGraph", ss_cst)
+if _nd_ss_cst:
+    GL.reconstruct_node(_nd_ss_cst)
+_ss_as_pin = f"As{abp.get_name().replace('_', ' ')}"
+_ss_pins = [str(p.pin_name) for p in (B.get_node_pins(BP_PATH, "EventGraph", ss_cst) or [])]
+_ss_as_pin = next((pn for pn in _ss_pins if pn.startswith("As")), _ss_as_pin)
+ss_abp_on = jcall(GC.add_k2_variable_node, {"blueprint": BP_PATH, "graph": "EventGraph", "variable": "bIsSliding", "class_path": ss_abp_cls, "is_set": True, "x": 3040, "y": 1750, "pin_defaults": {"bIsSliding": "true"}, "target_path": BP_PATH, "dry_run": False})["id"]
+ss_abp_el = jcall(GC.add_k2_variable_node, {"blueprint": BP_PATH, "graph": "EventGraph", "variable": "SlideElapsed", "class_path": ss_abp_cls, "is_set": True, "x": 3240, "y": 1750, "pin_defaults": {"SlideElapsed": "0.0"}, "target_path": BP_PATH, "dry_run": False})["id"]
+ss_abp_en = jcall(GC.add_k2_variable_node, {"blueprint": BP_PATH, "graph": "EventGraph", "variable": "bSlideEntry", "class_path": ss_abp_cls, "is_set": True, "x": 3440, "y": 1750, "pin_defaults": {"bSlideEntry": "true"}, "target_path": BP_PATH, "dry_run": False})["id"]
+must_link("EventGraph", ss_cst, "then", ss_abp_on, "execute")
+must_link("EventGraph", ss_cst, _ss_as_pin, ss_abp_on, "self")
+must_link("EventGraph", ss_abp_on, "then", ss_abp_el, "execute")
+must_link("EventGraph", ss_cst, _ss_as_pin, ss_abp_el, "self")
+must_link("EventGraph", ss_abp_el, "then", ss_abp_en, "execute")
+must_link("EventGraph", ss_cst, _ss_as_pin, ss_abp_en, "self")
 
 # SpaceBar -> TryTraversalAction() if true else Jump()
 kspc = add_key("SpaceBar", -800, 2000)

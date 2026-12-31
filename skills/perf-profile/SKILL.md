@@ -3,9 +3,9 @@ name: perf-profile
 description: "Performance profiling — find bottlenecks, measure against budgets, produce ranked optimization recommendations."
 ---
 
-> **AGY Skill Meta** — Arguments: `[system-name or 'full']` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/perf-profile/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash "*/.claude/skills/perf-profile/../../hooks/yaml-helper.sh" get_effective_yaml_key *)`
+> **AGY Skill Meta** — Arguments: `[system-name or 'full']` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys performance.enforce,automation,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys performance.enforce,automation,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys performance.enforce,automation,workflow`).
 
 Resolved above — use as-is. No block → defaults in
 `studio/docs/config-resolution.md`.
@@ -80,10 +80,10 @@ Read the argument:
 record of what it agreed to, and design docs are the fallback, not the source:
 
 ```bash
-bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" get_effective_yaml_key performance.target_framerate
-bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" get_effective_yaml_key performance.frame_budget_ms
-bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" get_effective_yaml_key performance.draw_call_limit
-bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" get_effective_yaml_key performance.memory_ceiling_mb
+node cli/agy-ue-studio.mjs config get performance.target_framerate
+node cli/agy-ue-studio.mjs config get performance.frame_budget_ms
+node cli/agy-ue-studio.mjs config get performance.draw_call_limit
+node cli/agy-ue-studio.mjs config get performance.memory_ceiling_mb
 ```
 
 Run each line as its own plain command, one key per call: the helper moves to

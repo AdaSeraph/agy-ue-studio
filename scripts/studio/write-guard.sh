@@ -6,15 +6,15 @@
 # that ask first. A skill states these rules in prose today; this script is
 # the one place they are checked.
 #
-# The helper twin of three warn-only hooks: validate-write.sh (Write and Edit),
-# validate-agent-artifact.sh (SubagentStop) and validate-push.sh (git and
-# release actions). The hooks only call it. A skill that writes a guarded file
-# runs it itself as its last step, because hooks do not run in every tool.
+# The shell twin of the native AGY lifecycle guards in hooks/agy-hook-router.mjs
+# and hooks/lib/guards.mjs (PreToolUse: write_file/edit_file, run_command). A
+# skill that writes a guarded file can also run this script directly as a
+# standalone check (it reads studio/config-schema.json alongside Node).
 #
-# EMITS OBSERVATIONS, NOT A VERDICT (CLAUDE.md, "Helpers in .claude/scripts/").
+# EMITS OBSERVATIONS, NOT A VERDICT (AGENTS.md, "Helpers in scripts/studio/").
 # Whether a row stops the work is the calling skill's call, or the user's.
 #
-# Usage: bash .claude/scripts/write-guard.sh [--root DIR] COMMAND [ARGS]
+# Usage: bash scripts/studio/write-guard.sh [--root DIR] COMMAND [ARGS]
 #   check PATH [NEW] [--tool Write|Edit] [--agent TYPE] [--existed yes|no]
 #                    every rule below that applies to PATH. NEW is a file
 #                    holding the content about to be written; without it the
@@ -217,14 +217,26 @@ rule_overwrite() {
 }
 
 # --------------------------------------------------------------------- config
-YH="$HERE/../hooks/yaml-helper.sh"
-# yh_const NAME — the lines of the shell string NAME="\ ... " in yaml-helper.sh
-# (config-set.sh reads the same constants the same way).
-yh_const() {
-  awk -v n="$1" '
-    $0 == n "=\"\\" { on = 1; next }
-    on { l = $0; end = (l ~ /"$/); if (end) sub(/"$/, "", l); print l; if (end) exit }
-  ' "$YH"
+SCHEMA="$HERE/../../studio/config-schema.json"
+# schema_lines MODE — read enums (key::v1|v2) or locallyOverridable from studio/config-schema.json.
+schema_lines() {
+  command -v node >/dev/null 2>&1 || return 1
+  node -e '
+    const fs = require("fs");
+    const s = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    if (process.argv[2] === "enums") {
+      for (const src of [s.enums || {}, s.scalarBackCompatEnums || {}]) {
+        for (const [k, vals] of Object.entries(src)) {
+          if (Array.isArray(vals)) console.log(k + "::" + vals.join("|"));
+        }
+      }
+    } else if (process.argv[2] === "exempt") {
+      for (const k of (s.localExemptExact || [])) console.log("X:" + k);
+      for (const p of (s.localExemptPrefixes || [])) console.log("P:" + p);
+    } else {
+      for (const k of (s.locallyOverridable || [])) console.log(k);
+    }
+  ' "$SCHEMA" "$1" 2>/dev/null
 }
 # The scalar leaves of a YAML file, read by yaml-get.awk's rules: dotted path,
 # value, line. List items are skipped; a key with no value opens a mapping; the
@@ -281,30 +293,31 @@ rule_config() {
     *) return 0 ;;
   esac
   [ -f "$_new" ] || return 0
-  if [ ! -f "$YH" ]; then
-    printf 'SKIPPED\tconfig\tyaml-helper.sh is missing; the allowed values and the local whitelist live there\n'
+  if [ ! -f "$SCHEMA" ] || ! command -v node >/dev/null 2>&1; then
+    printf 'SKIPPED\tconfig\tstudio/config-schema.json or node is missing; the allowed values and local whitelist live there\n'
     return 0
   fi
   _old=""
   [ "$_new" != "$_path" ] && [ -f "$_path" ] && _old=$(yaml_leaves "$_path")
-  { printf 'E\t%s\n' "$(yh_const _yaml_helper_enums)" | sed '1!s/^/E	/'
-    printf 'W\t%s\n' "$(yh_const _yaml_helper_locally_overridable)" | sed '1!s/^/W	/'
+  { printf 'E\t%s\n' "$(schema_lines enums)" | sed '1!s/^/E	/'
+    printf 'W\t%s\n' "$(schema_lines whitelist)" | sed '1!s/^/W	/'
+    printf 'M\t%s\n' "$(schema_lines exempt)" | sed '1!s/^/M	/'
     printf '%s\n' "$_old" | sed '/^$/d; s/^/O	/'
     yaml_leaves "$_new" | sed 's/^/N	/'
   } | P="$_path" awk -F '\t' '
     $1 == "E" { i = index($2, "::"); if (i) AL[substr($2, 1, i - 1)] = substr($2, i + 2); next }
     $1 == "W" { if ($2 != "") WL[$2] = 1; next }
+    $1 == "M" { if (substr($2, 1, 2) == "X:") EX[substr($2, 3)] = 1; else if (substr($2, 1, 2) == "P:") EXP[++NEXP] = substr($2, 3); next }
     $1 == "O" { OV[$2] = $3; HAD[$2] = 1; next }
     $1 == "N" {
       k = $2; v = $3; ln = $4; p = ENVIRON["P"]
       changed = !(k in HAD) || OV[k] != v
-      # testing.strict as one scalar is the back-compat boolean (yaml-helper.sh).
-      al = (k in AL) ? AL[k] : (k == "testing.strict" ? "true|false" : "")
+      al = (k in AL) ? AL[k] : ""
       if (al != "" && changed && index("|" al "|", "|" v "|") == 0)
         printf "ENUM\t%s\t%s\t%s\t%s\t%d\n", p, k, v, al, ln
-      # schema_version and framework.* are file metadata, not settings, so the
-      # local file may carry them (validate_local_scope exempts the same two).
-      if (p == "project.local.yaml" && !(k in WL) && k != "schema_version" && k !~ /^framework\./ && !(k in HAD))
+      exempt = (k in EX)
+      if (!exempt) { for (ei = 1; ei <= NEXP; ei++) if (index(k, EXP[ei]) == 1) { exempt = 1; break } }
+      if (p == "project.local.yaml" && !(k in WL) && !exempt && !(k in HAD))
         printf "NOT_LOCAL\t%s\t%s\t%d\n", p, k, ln
       if (k == "modes.review_mode" && changed)
         printf "REVIEW_MODE\t%s\t%s\t%d\n", p, v, ln
@@ -376,8 +389,8 @@ rule_agent() {
   applied agent
   case "$1" in
     # Agent memory and session-state appends need no approval
-    # (.claude/rules/agent-memory.md); they are not the subagent exception.
-    .claude/agent-memory/*|production/session-state/active.md) return 0 ;;
+    # (studio/rules/agent-memory.md); they are not the subagent exception.
+    production/agent-memory/*|production/session-state/active.md) return 0 ;;
   esac
   case "$1" in
     production/*|docs/*|tests/*) ;;
@@ -394,11 +407,12 @@ rule_git() {
     BEGIN {
       BINMODE = 3
       # A segment runs a tool when the tool is its command: first, or after
-      # VAR=value words and the wrappers validate-push.sh allows, by name or
-      # by a path ending in it. "echo git tag" runs echo.
+      # VAR=value words and the wrappers hooks/lib/guards.mjs (WRAPPER_BINS)
+      # allows, by name or by a path ending in it. "echo git tag" runs echo.
       PRE = "^([A-Za-z_][A-Za-z0-9_]*=[^ ]* |(sudo|doas|env|nice|nohup|time|exec|command|xargs|stdbuf|winpty) |timeout [0-9.]+[smhd]? )*([^ ]*[/\\\\])?"
-      # The options git itself takes before the subcommand, as validate-push.sh
-      # reads them: -C, -c and six long options take a value; others stand alone.
+      # The options git itself takes before the subcommand, matching
+      # GIT_VALUE_OPTS in hooks/lib/guards.mjs: -C, -c and six long options take
+      # a value; others stand alone.
       GOPT = "( -[Cc] [^ ]+| --(git-dir|work-tree|namespace|super-prefix|config-env|attr-source) [^ ]+| -[A-Za-z]| --[A-Za-z-]+(=[^ ]+)?)*"
     }
     function words(s,    n) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s }

@@ -10,6 +10,7 @@
     "setup": "`bash tools/mcp/setup-mcp.sh epic`",
     "skills": [
       "setup-mcp",
+      "ue5-mcp",
       "ue-editor-tools",
       "ue-gameplay-framework",
       "ue-gasp-asset-migration",
@@ -26,8 +27,7 @@
       "ue-sequencer-cinematics",
       "ue-testing-debugging",
       "ue-toolset-authoring",
-      "ue-ui-umg-slate",
-      "ue5-mcp"
+      "ue-ui-umg-slate"
     ],
     "agents": [
       "tools-programmer",
@@ -46,11 +46,11 @@
       "setup-engine",
       "setup-mcp",
       "studio-doctor",
+      "ue5-mcp",
       "ue-animation-system",
       "ue-editor-tools",
       "ue-niagara-effects",
-      "ue-testing-debugging",
-      "ue5-mcp"
+      "ue-testing-debugging"
     ],
     "agents": [
       "tools-programmer",
@@ -98,8 +98,8 @@
     "setup": "`bash tools/mcp/setup-mcp.sh blueprint-dump` (copies `tools/unreal-plugins/BlueprintDumpTool`; console commands, reached by hand, by Epic's Python or by `anim-dump`)",
     "skills": [
       "setup-mcp",
-      "ue-animation-system",
-      "ue5-mcp"
+      "ue5-mcp",
+      "ue-animation-system"
     ],
     "agents": [
       "ue-animation-specialist",
@@ -118,9 +118,9 @@
     "skills": [
       "setup-mcp",
       "studio-doctor",
+      "ue5-mcp",
       "ue-animation-system",
-      "ue-gasp-motion-matching-data",
-      "ue5-mcp"
+      "ue-gasp-motion-matching-data"
     ],
     "agents": [
       "ue-animation-specialist",
@@ -136,8 +136,10 @@
     ],
     "setup": "nothing to set up — offline, `tools/blueprint-reader/`",
     "skills": [
-      "ue-uasset-forensics",
-      "ue5-mcp"
+      "blueprint-reader",
+      "studio-doctor",
+      "ue5-mcp",
+      "ue-uasset-forensics"
     ],
     "agents": [
       "ue-blueprint-specialist",
@@ -151,19 +153,22 @@
       "animloco",
       "AnimBuildRuntime",
       "AnimBuildEditor",
-      "combat_combo_toolset"
+      "combat_combo_toolset",
+      "clean_room_toolset",
+      "AnimLocoCleanRoomTools"
     ],
-    "setup": "`bash tools/mcp/setup-mcp.sh animloco --project <UPROJECT> --port <port> (copy or junction)`",
+    "setup": "`bash tools/mcp/setup-mcp.sh animloco --project <UPROJECT> --port 8017 (copy or junction)`",
     "skills": [
+      "agy-studio-cli",
       "anim-architect",
       "gasp-architect",
+      "ue5-mcp",
       "ue-animation-system",
       "ue-animation-transition-math",
       "ue-gasp-animgraph-warping",
       "ue-gasp-data-contracts",
       "ue-gasp-motion-matching-data",
-      "ue-gasp-rebuild",
-      "ue5-mcp"
+      "ue-gasp-rebuild"
     ],
     "agents": [
       "anim-blueprint-architect",

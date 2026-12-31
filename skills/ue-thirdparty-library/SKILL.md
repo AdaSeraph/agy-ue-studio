@@ -3,7 +3,7 @@ name: ue-thirdparty-library
 description: "Integrate prebuilt native C/C++ libraries as a plugin. Triggers on ModuleType.External, PublicAdditionalLibraries, PublicDelayLoadDLLs, RuntimeDependencies, DLL copy, Windows.h conflicts, missing DLL after packaging. 中文触发：第三方库/DLL 封装/静态库/动态库/SDK 接入/打包丢 DLL。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[third-party library question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[third-party library question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE 第三方原生库封装 / Third-Party Native Library Integration
 

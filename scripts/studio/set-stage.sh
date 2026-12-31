@@ -10,7 +10,7 @@
 # CONCERNS whose risks the user accepted) with the user's yes; this script
 # never decides that and never prompts. Run it after the yes.
 #
-# Usage: bash .claude/scripts/set-stage.sh <Stage> [--dry-run] [--root DIR]
+# Usage: bash scripts/studio/set-stage.sh <Stage> [--dry-run] [--root DIR]
 #   <Stage>     one of: Concept, Systems Design, Technical Setup,
 #               Pre-Production, Production, Polish, Release (quote the
 #               two-word names)
@@ -70,7 +70,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$STAGE" ] || { echo "set-stage: no stage given (try --help)" >&2; exit 2; }
 
-# The seven stage names: project.stage's enum in yaml-helper.sh.
+# The seven stage names: project.stage's enum in studio/config-schema.json.
 STAGES="Concept|Systems Design|Technical Setup|Pre-Production|Production|Polish|Release"
 ok=1; oldIFS="$IFS"; IFS='|'
 for s in $STAGES; do [ "$STAGE" = "$s" ] && ok=0; done
@@ -102,17 +102,23 @@ replace_file() {
 Y_ACTION=""; Y_LINE="-"; Y_NEW=""
 if [ ! -f project.yaml ]; then
   Y_ACTION="created"
-  # The framework version these scripts ship with; update-check.sh holds the
-  # one copy a release bumps. The Unreal-only edition's own version
-  # (UPDATE_CHECK_EDITION) wins; UPDATE_CHECK_VERSION is the upstream base.
-  VERSION=$(sed -n 's/^UPDATE_CHECK_EDITION="\([^"]*\)".*/\1/p' "$HERE/../hooks/update-check.sh" 2>/dev/null | head -1)
-  [ -n "$VERSION" ] || VERSION=$(sed -n 's/^UPDATE_CHECK_VERSION="\([^"]*\)".*/\1/p' "$HERE/../hooks/update-check.sh" 2>/dev/null | head -1)
-  [ -n "$VERSION" ] || { echo "set-stage: no framework version in $HERE/../hooks/update-check.sh; project.yaml not created" >&2; exit 1; }
-  Y_NEW=$(mktemp "./.ccgs-stage-XXXXXX" 2>/dev/null) || { echo "set-stage: cannot create a temporary file in $(pwd)" >&2; exit 1; }
+  # Read framework.version from the studio repo's project.yaml first, falling
+  # back to plugin.json version only if project.yaml lacks it.
+  STUDIO_YAML="$HERE/../../project.yaml"
+  PLUGIN_JSON="$HERE/../../plugin.json"
+  VERSION=""
+  if [ -f "$STUDIO_YAML" ]; then
+    VERSION=$(YG_PATH=framework.version awk -f "$HERE/yaml-get.awk" "$STUDIO_YAML" 2>/dev/null | head -1)
+  fi
+  if [ -z "$VERSION" ] && [ -f "$PLUGIN_JSON" ]; then
+    VERSION=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$PLUGIN_JSON" | head -1)
+  fi
+  [ -n "$VERSION" ] || { echo "set-stage: no framework.version in $STUDIO_YAML or version in $PLUGIN_JSON; project.yaml not created" >&2; exit 1; }
+  Y_NEW=$(mktemp "./.agy-stage-XXXXXX" 2>/dev/null) || { echo "set-stage: cannot create a temporary file in $(pwd)" >&2; exit 1; }
   # /gate-check's minimal template (references/6-update-stage.md, 6.1).
   {
-    echo "# CCGS project configuration — single source of truth for project settings."
-    echo "# Schema: grep the \`## <key>\` section of .claude/docs/effects-map.md —"
+    echo "# AGY UE Studio project configuration — single source of truth for project settings."
+    echo "# Schema: grep the \`## <key>\` section of studio/docs/effects-map.md —"
     echo "# it is ~31k tokens whole, ~900 per section. Do not open it entire."
     echo ""
     echo "schema_version: 1"
@@ -125,7 +131,7 @@ if [ ! -f project.yaml ]; then
     echo "  stage: $STAGE"
   } > "$Y_NEW"
 else
-  Y_NEW=$(mktemp "./.ccgs-stage-XXXXXX" 2>/dev/null) || { echo "set-stage: cannot create a temporary file in $(pwd)" >&2; exit 1; }
+  Y_NEW=$(mktemp "./.agy-stage-XXXXXX" 2>/dev/null) || { echo "set-stage: cannot create a temporary file in $(pwd)" >&2; exit 1; }
   Y_STATUS="$Y_NEW.status"
   # Parse every line the way project-state.sh's yaml_get does, note where
   # project.stage and the `project:` and `framework:` blocks are, then print
@@ -294,7 +300,7 @@ fi
 [ -n "$Y_NEW" ] && replace_file project.yaml "$Y_NEW"
 if [ "$T_ACTION" = "written" ]; then
   mkdir -p production 2>/dev/null
-  T_NEW=$(mktemp "production/.ccgs-stage-XXXXXX" 2>/dev/null) || { echo "set-stage: cannot create a temporary file in production/" >&2; exit 1; }
+  T_NEW=$(mktemp "production/.agy-stage-XXXXXX" 2>/dev/null) || { echo "set-stage: cannot create a temporary file in production/" >&2; exit 1; }
   printf '%s' "$STAGE" > "$T_NEW" || { rm -f "$T_NEW"; echo "set-stage: could not write production/stage.txt" >&2; exit 1; }
   replace_file production/stage.txt "$T_NEW"
 fi

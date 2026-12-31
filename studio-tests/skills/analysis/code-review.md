@@ -3,7 +3,7 @@
 ## Skill Summary
 
 `/code-review` performs an architectural code review of source files in `Source/`,
-checking coding standards from `CLAUDE.md` (doc comments on public APIs,
+checking coding standards from `AGENTS.md` (doc comments on public APIs,
 dependency injection over singletons, data-driven values, testability). Findings
 are advisory. No director gates are invoked. No code edits are made. Verdicts:
 APPROVED, CONCERNS, or NEEDS CHANGES.
@@ -14,7 +14,7 @@ APPROVED, CONCERNS, or NEEDS CHANGES.
 
 Verified automatically by `/skill-test static` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains verdict keywords: APPROVED, CONCERNS, NEEDS CHANGES
 - [ ] Does NOT require "May I write" language (read-only; findings are advisory output)
@@ -32,7 +32,7 @@ None. Code review is a read-only advisory skill; no gates are invoked.
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---

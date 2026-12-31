@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # gen-wiring.sh — keep the skill <-> agent <-> MCP wiring derived, never hand-kept.
-# Usage: bash .claude/skills/studio-doctor/gen-wiring.sh [--check]
+# Usage: bash skills/studio-doctor/gen-wiring.sh [--check]
 #
-# Source of truth a human edits: .claude/docs/workflow-skill-map.md
+# Source of truth a human edits: studio/docs/workflow-skill-map.md
 #   * the Owner column of each command row (one agent per workflow command)
 #   * the Match and Agents columns of each § MCP channels row
 # Everything else is DERIVED here from the files and rewritten:
 #   * command rows: Tier (the skill's portability:), Agents (every agent the skill's files
-#     name in backticks or as `subagent_type: x`, plus the director gates it runs),
+#     name in backticks, plus the director gates it runs),
 #     MCP (channels whose Match tokens appear in the skill's files)
 #   * MCP rows: Skills (every skill whose files match the channel's tokens)
 #   * every agent's "## Studio Commands" section (Owner / Routed rows + MCP channels line)
@@ -18,24 +18,24 @@
 
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel 2>/dev/null || echo .)" || exit 2
-MAP=.claude/docs/workflow-skill-map.md
+MAP=studio/docs/workflow-skill-map.md
 CHECK=0; [ "${1:-}" = "--check" ] && CHECK=1
 [ -f "$MAP" ] || { echo "gen-wiring: $MAP missing — wiring NOT ASSESSED" >&2; exit 2; }
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-is_agent() { [ -f ".claude/agents/$1.md" ]; }
+is_agent() { [ -f "agents/$1.md" ]; }
 bt() { local o="" x; for x in "$@"; do o="$o${o:+, }\`$x\`"; done; printf '%s' "${o:-—}"; }
 
-# Agents a skill's files name (backticks or subagent_type), plus agents its director gates name.
+# Agents a skill's files name in backticks, plus agents its director gates name.
 named_agents() {
-  local d=".claude/skills/$1" g
+  local d="skills/$1" g
   {
     find "$d" -name '*.md' -exec cat {} +
     for g in $(grep -rhoE 'director-gates/[a-z0-9-]+\.md' "$d" 2>/dev/null | sort -u); do
-      [ -f ".claude/docs/$g" ] && cat ".claude/docs/$g"
+      [ -f "studio/docs/$g" ] && cat "studio/docs/$g"
     done
-  } | grep -oE '`[a-z][a-z0-9-]*`|subagent_type:? *[a-z][a-z0-9-]*' \
-    | sed -E 's/`//g; s/^subagent_type:? *//' | sort -u \
+  } | grep -oE '`[a-z][a-z0-9-]*`' \
+    | sed -E 's/`//g' | sort -u \
     | while read -r a; do is_agent "$a" && printf '%s\n' "$a"; done
 }
 
@@ -50,8 +50,8 @@ sed -n '/^## MCP channels/,$p' "$MAP" | grep -E '^\| `[a-z0-9-]+` \|' \
 # Skills matching each channel (derived from disk, knowledge skills included).
 while IFS=$'\t' read -r id toks ags; do
   IFS=$'\037' read -ra TOKS <<< "$toks"
-  for t in "${TOKS[@]}"; do grep -rlE -- "$t" .claude/skills --include='*.md' 2>/dev/null; done \
-    | cut -d/ -f3 | sort -u > "$TMP/mcp.$id"
+  for t in "${TOKS[@]}"; do grep -rlE -- "$t" skills --include='*.md' 2>/dev/null; done \
+    | cut -d/ -f2 | sort -u > "$TMP/mcp.$id"
 done < "$TMP/mcp"
 
 # ── 1. Rewrite the map ───────────────────────────────────────────────────────
@@ -62,8 +62,9 @@ while IFS= read -r line || [ -n "$line" ]; do
   if [ "$SEC" != "## MCP channels" ] && printf '%s' "$line" | grep -qE '^\| `/[a-z0-9-]+` \| [a-z]+ \| `[a-z0-9-]+` \|'; then
     cmd=$(printf '%s' "$line" | awk -F'|' '{print $2}' | tr -d ' `/')
     own=$(printf '%s' "$line" | awk -F'|' '{print $4}' | tr -d ' `')
-    if [ ! -f ".claude/skills/$cmd/SKILL.md" ]; then printf '%s\n' "$line" >> "$NEWMAP"; continue; fi
-    tier=$(sed -n '/^---$/,/^---$/p' ".claude/skills/$cmd/SKILL.md" | grep -m1 '^portability:' | sed -E 's/^portability:[[:space:]]*//')
+    if [ ! -f "skills/$cmd/SKILL.md" ]; then printf '%s\n' "$line" >> "$NEWMAP"; continue; fi
+    tier=$(sed -n '/^---$/,/^---$/p' "skills/$cmd/SKILL.md" | grep -m1 '^portability:' | sed -E 's/^portability:[[:space:]]*//')
+    [ -n "$tier" ] || tier=$(grep -m1 '^> \*\*AGY Skill Meta\*\*' "skills/$cmd/SKILL.md" | sed -nE 's/.*Portability:[[:space:]]*`([^`]+)`.*/\1/p')
     mapfile -t ags < <(named_agents "$cmd")
     mc=(); while IFS=$'\t' read -r id _ _; do grep -qx -- "$cmd" "$TMP/mcp.$id" && mc+=("$id"); done < "$TMP/mcp"
     printf '| `/%s` | %s | `%s` | %s | %s |\n' "$cmd" "${tier:-?}" "$own" "$(bt "${ags[@]}")" "$(bt "${mc[@]}")" >> "$NEWMAP"
@@ -78,22 +79,22 @@ while IFS= read -r line || [ -n "$line" ]; do
 done < "$MAP"
 
 # ── 2. Rewrite each agent's Studio Commands section ──────────────────────────
-for f in .claude/agents/*.md; do
+for f in agents/*.md; do
   a=$(basename "$f" .md)
   own=$(awk -F'\t' -v a="$a" '$2==a {print $1}' "$TMP/rows" | sort)
   rou=$(awk -F'\t' -v a="$a" '$2!=a { n=split($3,x," "); for(i=1;i<=n;i++) if(x[i]==a) print $1 }' "$TMP/rows" | sort)
   mch=(); while IFS=$'\t' read -r id _ ags; do case " $ags " in *" $a "*) mch+=("$id") ;; esac; done < "$TMP/mcp"
   {
     printf '## Studio Commands\n\n'
-    printf 'Workflow commands that reach you. Authority: `.claude/docs/workflow-skill-map.md`\n'
+    printf 'Workflow commands that reach you. Authority: `studio/docs/workflow-skill-map.md`\n'
     printf '(`/studio-doctor wiring` keeps this section in step with it — edit the map, not\n'
     printf "this table). **Owner**: you are accountable for the command's result and its\n"
     printf 'follow-up. **Routed**: the command spawns, gates or briefs you, or hands you its\n'
-    printf 'output. When one of these runs with you inside it, load it with the `Skill` tool.\n\n'
+    printf 'output. When one of these runs with you inside it, load it by reading its `SKILL.md`.\n\n'
     printf '| Command | Role |\n|---|---|\n'
     for c in $own; do printf '| `/%s` | **Owner** |\n' "$c"; done
     for c in $rou; do printf '| `/%s` | Routed |\n' "$c"; done
-    [ ${#mch[@]} -gt 0 ] && printf '\nMCP channels: %s — how each is turned on: its *Set up by* cell in `.claude/docs/workflow-skill-map.md` § MCP channels (`epic`, `ue-mcp`, `vibeue`, `blueprint-dump`, `anim-dump`: `bash tools/mcp/setup-mcp.sh <channel>`, or all for this engine with `bash tools/mcp/install-studio-mcp.sh`, with `--yes` only after the user approved the listed changes); driving them: `/ue5-mcp`.\n' "$(bt "${mch[@]}")"
+    [ ${#mch[@]} -gt 0 ] && printf '\nMCP channels: %s — how each is turned on: its *Set up by* cell in `studio/docs/workflow-skill-map.md` § MCP channels (`epic`, `ue-mcp`, `vibeue`, `blueprint-dump`, `anim-dump`: `bash tools/mcp/setup-mcp.sh <channel>`, or all for this engine with `bash tools/mcp/install-studio-mcp.sh`, with `--yes` only after the user approved the listed changes); driving them: `/ue5-mcp`.\n' "$(bt "${mch[@]}")"
   } > "$TMP/sec"
   # Drop the old section (heading up to the next "## " heading), then insert the new one
   # before "## Unreal Knowledge Skills", or at the end when the agent has no such table.
@@ -118,7 +119,7 @@ cmpput() { # $1 = generated, $2 = target
   fi
 }
 cmpput "$NEWMAP" "$MAP"
-for f in .claude/agents/*.md; do cmpput "$TMP/agent.$(basename "$f" .md)" "$f"; done
+for f in agents/*.md; do cmpput "$TMP/agent.$(basename "$f" .md)" "$f"; done
 [ "$CHANGED" = 0 ] && echo "gen-wiring: in sync"
 [ "$CHECK" = 1 ] && [ "$CHANGED" = 1 ] && exit 1
 exit 0

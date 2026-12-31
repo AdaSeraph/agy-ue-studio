@@ -3,7 +3,7 @@ name: ue-gpu-driven-rendering
 description: "GPU-driven rendering architecture under Nanite. Triggers on indirect draw, ExecuteIndirect, GPU/compute culling, bindless, meshlet, cluster culling, Nanite internals, draw-call bottleneck, BVH build. 中文触发：GPU 驱动渲染/间接绘制/剔除/无绑定/万物同屏。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[GPU-driven rendering question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[GPU-driven rendering question]` | Portability: `universal`
 
 # GPU-driven rendering: how the CPU stops being the bottleneck
 

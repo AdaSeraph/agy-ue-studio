@@ -25,7 +25,7 @@ file.
 
 ### Step 2 — Fetch Migration Guide
 
-Use WebSearch and WebFetch:
+Use `search_web` and `read_url_content`:
 
 - Search: `"Unreal Engine [old-version] to [new-version] migration guide"`
 - Search: `"Unreal Engine [new-version] release notes breaking changes"`

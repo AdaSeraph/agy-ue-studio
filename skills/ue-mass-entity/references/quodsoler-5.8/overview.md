@@ -2,7 +2,7 @@
 >
 > **Engine: UNVERIFIED here.** Upstream states these APIs were verified against the UE 5.8 headers; this template has not re-checked them. Apply only up to the project's engine pin (`docs/engine-reference/unreal/VERSION.md`, else the `.uproject`): below 5.8, treat a 5.8-only API as absent. Confirm an API against the engine source before relying on it. Not in the code-pipeline Loading Table.
 >
-> **In this template.** The parent `SKILL.md` grew from upstream 1.0 (March 2026); this folder is the upstream 2.0 rewrite for UE 5.8 kept whole, including its "Deprecated — do not use" list. Where the two disagree on an API, the engine source decides. Upstream sibling names are rewritten to the skill that holds them here. Large file: find a heading with Grep (`^#`) and read that range.
+> **In this template.** The parent `SKILL.md` grew from upstream 1.0 (March 2026); this folder is the upstream 2.0 rewrite for UE 5.8 kept whole, including its "Deprecated — do not use" list. Where the two disagree on an API, the engine source decides. Upstream sibling names are rewritten to the skill that holds them here. Large file: find a heading with `rg` / `grep_search` (`^#`) and read that range.
 
 **Upstream triggers.** Use when writing or debugging Mass Entity ECS code in Unreal Engine C++ — processors, queries, fragments, tags, observers, traits, spawning and large-scale agent simulation. Also use when the user mentions 'MassEntity', 'UMassProcessor', 'FMassEntityQuery', 'ForEachEntityChunk', 'FMassEntityManager', 'FMassFragment', 'FMassTag', 'FTransformFragment', 'UMassObserverProcessor', 'ObservedTypes', 'Defer', 'archetype', 'AMassSpawner', 'entity config asset', 'MassCrowd', 'ISM crowd', 'entity relations', or 'thousands of agents'. For State Tree behavior on entities, see ue-state-trees; for ZoneGraph and Smart Objects, see ue-ai-navigation; for thread-safety rules, see ue-async-threading.
 
@@ -14,7 +14,7 @@ Mass is an archetype Entity Component System for simulating thousands of agents 
 
 ## Context
 
-**Project context first.** Read the project's own context file if it has one (`CLAUDE.md` / `AGENTS.md`, plus anything it references); otherwise derive the facts on the spot: `*.uproject` → engine version + enabled plugins, `Source/*/*.Build.cs` → module names + dependencies, `Config/Default*.ini` → subsystem and plugin settings. From it, determine: module names, conventions, enabled plugins, GAS/networking setup. A missing context file is not a blocker.
+**Project context first.** Read the project's own context file if it has one (`AGENTS.md`, plus anything it references); otherwise derive the facts on the spot: `*.uproject` → engine version + enabled plugins, `Source/*/*.Build.cs` → module names + dependencies, `Config/Default*.ini` → subsystem and plugin settings. From it, determine: module names, conventions, enabled plugins, GAS/networking setup. A missing context file is not a blocker.
 
 Identify the area from the request and the codebase. Ask only when two plausible readings would produce different code.
 

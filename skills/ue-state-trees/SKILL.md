@@ -3,7 +3,7 @@ name: ue-state-trees
 description: "State Tree in UE. Triggers on StateTree, StateTreeTask, StateTreeCondition, StateTreeEvaluator, schema, FStateTreeExecutionContext, AI State Tree, Mass StateTree, data-driven state logic. 中文触发：状态树/StateTree/状态机/AI 状态。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[State Tree question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[State Tree question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE State Trees
 

@@ -16,7 +16,7 @@ bash tools/mcp/install-studio-mcp.sh
 
 | Engine | Installs, in order |
 |---|---|
-| UE 5.8+ | `epic` → `vibeue` → `blueprint-dump` |
+| UE 5.8+ | `epic` → `vibeue` → `blueprint-dump` → `animloco` |
 | UE 5.4–5.7 | `ue-mcp` → `blueprint-dump` |
 | + `--with-anim-dump` | … → `anim-dump` |
 | source build (no 5.x association) | nothing until you pass `--ue 5.N` |
@@ -37,8 +37,8 @@ It needs Node.js for the JSON edits (ue-mcp needs Node 20+ anyway).
 |---|---|
 | `status` | Shows the `.uproject`, `.mcp.json` servers, MCP plugins, Epic auto-start, `ue-mcp.yml`, the bridge plugin, ue-mcp leftovers, and MCP files git would commit. Read-only |
 | `epic` | **Epic's official server** (UE 5.8+, Experimental): enables `ModelContextProtocol` + `AllToolsets` in the `.uproject`, sets `bAutoStartServer=True` in the per-user `Saved/Config/<Platform>Editor/EditorPerProjectUserSettings.ini`, and adds the `unreal-mcp` HTTP entry to `.mcp.json`. `--port <n>` for another port, `--proxy` to also install Epic's stdio proxy from the engine (`--engine <root>` or the `engine-path.local` pin) |
-| `ue-mcp` | **ue-mcp** (UE 5.4–5.8, community): copies `.claude/docs/templates/ue-mcp.yml` to the project if it has none, then runs `npx ue-mcp@1.4.11 init` with the studio flags `--pin --no-feedback --no-hook --no-skills`, and checks what `init` left. `--version <x.y.z>` to change the pin |
-| `vibeue` | **VibeUE** (UE 5.8+, an expansion of Epic's server): copies the repository's copy `tools/unreal-plugins/VibeUE/` into `<project>/Plugins/VibeUE/` and enables `VibeUE` in the `.uproject`. Nothing is downloaded. Refuses a project below 5.8, needs `epic` first, and never overwrites a `Plugins/VibeUE` that differs. Then build (`/ue-build`) and restart; guide: `.claude/skills/ue5-mcp/references/vibeue.md` |
+| `ue-mcp` | **ue-mcp** (UE 5.4–5.8, community): copies `studio/docs/templates/ue-mcp.yml` to the project if it has none, then runs `npx ue-mcp@1.4.11 init` with the studio flags `--pin --no-feedback --no-hook --no-skills`, and checks what `init` left. `--version <x.y.z>` to change the pin |
+| `vibeue` | **VibeUE** (UE 5.8+, an expansion of Epic's server): copies the repository's copy `tools/unreal-plugins/VibeUE/` into `<project>/Plugins/VibeUE/` and enables `VibeUE` in the `.uproject`. Nothing is downloaded. Refuses a project below 5.8, needs `epic` first, and never overwrites a `Plugins/VibeUE` that differs. Then build (`/ue-build`) and restart; guide: `skills/ue5-mcp/references/vibeue.md` |
 | `blueprint-dump` | **BlueprintDumpTool** (UE 5.4–5.8, editor only): copies `tools/unreal-plugins/BlueprintDumpTool/` into `<project>/Plugins/` and enables it — console commands `DumpAnimBP`, `DumpBP`, `DumpBPFolder`. Refuses a project below 5.4 |
 | `anim-dump` | The studio's **anim-dump** channel (needs `blueprint-dump`, git, uv): clones `chongdashu/unreal-mcp` at `4e5f00d` into `.studio-mcp/unreal-mcp` (`--host-dir` to move it), patches it with `tools/anim-dump/patch-host.mjs`, copies its `UnrealMCP` plugin into the project and enables it (+ `StructUtils` on 5.4), adds the `anim-dump` stdio entry (`uv … run unreal_mcp_server.py`) to `.mcp.json`. Refuses a clone at another commit and a drifted upstream. UNTESTED until `tools/anim-dump/INSTALL.md` step 6 |
 | `install` | The per-engine set above (`install-studio-mcp.sh` runs this). `--ue 5.N`, `--channels a,b`, `--with-anim-dump` |
@@ -54,7 +54,7 @@ Common options: `--project <path>` (default: the only `*.uproject` in the repo r
 
 - **Asks before every write**, naming the file. With no terminal to ask on and no `--yes`, it
   writes nothing and names each skipped step. An agent passes `--yes` only after you approved
-  the listed changes in chat (CLAUDE.md, *Collaboration Protocol*).
+  the listed changes in chat (AGENTS.md, *Collaboration Protocol*).
 - **Ends with a result line**: `DONE`, `PARTLY DONE` (named skips), `NOT DONE` (named failures)
   or `DRY RUN`, plus the files it changed. Exit 0 only when every step ran.
 - **Keeps the files' format**: the `.uproject` keeps its tabs, line endings and BOM; the ini
@@ -73,13 +73,13 @@ to disable a missing plugin.
 
 ## Background
 
-- Which channel to pick: `.claude/skills/ue5-mcp/references/ue-mcp-server.md` §1.
-- Epic's server, by hand: `.claude/skills/ue5-mcp/references/epic-server-setup.md`.
-- ue-mcp, by hand, and why each flag: `.claude/skills/ue5-mcp/references/ue-mcp-server.md` §3.
+- Which channel to pick: `skills/ue5-mcp/references/ue-mcp-server.md` §1.
+- Epic's server, by hand: `skills/ue5-mcp/references/epic-server-setup.md`.
+- ue-mcp, by hand, and why each flag: `skills/ue5-mcp/references/ue-mcp-server.md` §3.
 - Driving the editor once connected: `/ue5-mcp` §0 (Epic) and §0b (ue-mcp); VibeUE: `references/vibeue.md`.
-- Other Unreal MCP servers reviewed for the template (not wired): `.claude/skills/ue5-mcp/references/mcp-server-landscape.md`.
-- `detect-gaps.sh` reports the configured state at every session start (Checks 0e and 0f).
-- Which skills drive each channel and which agents operate it: `.claude/docs/workflow-skill-map.md` § MCP channels (`/studio-doctor wiring` fails on a channel this command can turn on that has no row there).
+- Other Unreal MCP servers reviewed for the template (not wired): `skills/ue5-mcp/references/mcp-server-landscape.md`.
+- `hooks/agy-hook-router.mjs` reports the configured state at session start (Checks 0e and 0f).
+- Which skills drive each channel and which agents operate it: `studio/docs/workflow-skill-map.md` § MCP channels (`/studio-doctor wiring` fails on a channel this command can turn on that has no row there).
 
 ## Checks
 

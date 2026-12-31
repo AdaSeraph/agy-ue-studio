@@ -3,7 +3,7 @@ name: ue-mobile-tbdr-perf
 description: "GPU performance on tile-based (mobile/Quest) renderers and shader-level optimization. Triggers on TBDR, bandwidth, load/store actions, MSAA on mobile, Early-Z, HSR, discard cost, occupancy, register pressure, shader ISA. 中文触发：移动端优化/带宽/占用率/寄存器压力/着色器汇编。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[TBDR or shader-cost question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[TBDR or shader-cost question]` | Portability: `universal`
 
 # Tile-based GPUs and shader-level performance
 

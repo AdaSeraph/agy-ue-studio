@@ -3,9 +3,9 @@ name: ux-review
 description: "Validate a UX spec, HUD design or pattern library — accessibility, GDD alignment, readiness. APPROVED / NOT ASSESSED / NEEDS REVISION / MAJOR REVISION NEEDED."
 ---
 
-> **AGY Skill Meta** — Arguments: `[file-path or 'all' or 'hud' or 'patterns']` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Agent, Bash(bash "*/.claude/skills/ux-review/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[file-path or 'all' or 'hud' or 'patterns']` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys workflow`).
 
 Resolved above — use as-is. No block → defaults in
 `studio/docs/config-resolution.md`.
@@ -88,8 +88,7 @@ Before validating any spec, load:
 4. The interaction pattern library at `design/ux/interaction-patterns.md` (if
    it exists)
 5. The GDDs referenced in the spec's header (read their UI Requirements sections:
-   find the headings with the Grep tool (pattern `^#`, content mode) and Read
-   those ranges with offset and limit)
+   find the headings with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`))
 6. The player journey map at `design/player-journey.md` (if it exists) for
    context-arrival validation
 

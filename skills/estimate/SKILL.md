@@ -3,7 +3,7 @@ name: estimate
 description: "Estimate task effort from complexity, dependencies, velocity, risk. Structured estimate with confidence levels."
 ---
 
-> **AGY Skill Meta** — Arguments: `[task-description]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Agent`
+> **AGY Skill Meta** — Arguments: `[task-description]` | Portability: `studio`
 
 # Estimate
 
@@ -13,7 +13,7 @@ Read the task description from the argument. If the description is too vague to 
 
 Read rules/AGENTS.md for project context: tech stack, coding standards, architectural patterns, and any estimation guidelines.
 
-Read relevant design documents from `design/gdd/` if the task relates to a documented feature or system. Read them by section: find the headings you need with the Grep tool (pattern `^#`, content mode) and Read those ranges with offset and limit.
+Read relevant design documents from `design/gdd/` if the task relates to a documented feature or system. Read them by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 
 ---
 
@@ -21,11 +21,11 @@ Read relevant design documents from `design/gdd/` if the task relates to a docum
 
 Identify files and modules that would need to change:
 
-- Measure size and branching with Grep, per affected file — Read, Glob and Grep
+- Measure size and branching with `rg` / `grep_search`, per affected file — `read_file`, `find_by_name` and `grep_search`
   are this skill's only tools, so these counts are the measurement:
-  - **Size:** `Grep pattern="[^[:space:]]" path="[file]" output_mode="count"` —
+  - **Size:** `rg -c '[^[:space:]]' "[file]"` —
     non-blank lines.
-  - **Branching:** `Grep pattern="(^|[^A-Za-z0-9_])(if|elif|for|foreach|while|match|switch|case|catch)([^A-Za-z0-9_]|$)|&&|[|][|]" path="[file]" output_mode="count"` —
+  - **Branching:** `rg -c '(^|[^A-Za-z0-9_])(if|elif|for|foreach|while|match|switch|case|catch)([^A-Za-z0-9_]|$)|&&|[|][|]' "[file]"` —
     lines holding a branch or a boolean operator. The count
     approximates cyclomatic complexity (comments and strings count too); report
     it as that, never as a measured complexity.

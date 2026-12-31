@@ -137,7 +137,7 @@
   key_symbols: [ULyraExperienceManagerComponent::EndPlay]
   code_ref: [Samples/Games/Lyra/Source/LyraGame/GameModes/LyraExperienceManagerComponent.cpp:24]
   ue_version: "5.8.4"
-  sources: ["studio:.claude/skills/ue-lyra-experiences/SKILL.md@864b227 Gotchas"]
+  sources: ["studio:skills/ue-lyra-experiences/SKILL.md@864b227 Gotchas"]
   confidence: conflict
 
 - id: D.pawndata.fields

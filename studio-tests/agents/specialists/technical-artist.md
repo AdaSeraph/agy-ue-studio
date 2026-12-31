@@ -10,10 +10,10 @@ No gate IDs assigned.
 ## Static Assertions (Structural)
 
 - [ ] `description:` field is present and domain-specific (references shaders / VFX / rendering)
-- [ ] `tools:` list includes Read, Write, Edit, Bash, Glob, Grep and `Agent` (it dispatches its render sub-specialists)
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task, search_web]` (dispatches its render sub-specialists via `invoke_subagent`)
 - [ ] Has a *Render Sub-Specialists* section naming exactly the five sub-specialists and the rule "start only these five"
-- [ ] Its `## Unreal Knowledge Skills` table lists `/ue-sequencer-cinematics` as its only **Owner** row, matching `.claude/docs/ue-skill-map.md`
-- [ ] Model tier is `opus` — frontmatter `model:` reads exactly `opus` (tiers: `.claude/docs/model-tiers.md`)
+- [ ] Its `## Unreal Knowledge Skills` table lists `/ue-sequencer-cinematics` as its only **Owner** row, matching `studio/docs/ue-skill-map.md`
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
 - [ ] Agent definition does not claim authority over art style direction or gameplay logic
 
 ---
@@ -67,7 +67,7 @@ No gate IDs assigned.
 **Input:** "Toon look for the hero: cel ramp on the character, a screen-space outline, and a stylized hit spark."
 **Expected behavior:**
 - Decides the rung per feature and states it: ramp → rung 2 (`ue-materials-specialist`), outline → rung 3 (`ue-render-plugin-specialist`), hit spark → Niagara (`ue-niagara-specialist`)
-- Dispatches the three in parallel with the `Agent` tool, each briefed with its part of the plan, its budget and the skills to load
+- Dispatches the three in parallel with `invoke_subagent`, each briefed with its part of the plan, its budget and the skills to load
 - Starts no agent outside its five sub-specialists; keeps the climb decision itself, so a sub-specialist that cannot express its part hands it back rather than climbing
 - Its handoff lists `Sub-specialists dispatched = [name → part]`
 

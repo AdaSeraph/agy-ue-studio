@@ -272,16 +272,64 @@ class AnimLocoBlueprintK2Tools(unreal.ToolsetDefinition):
             components = _json_list(components_json, "components_json")
         except (ValueError, json.JSONDecodeError) as exc:
             return envelope(f"{_TOOL_PREFIX}.manage_scs_components", {"error": str(exc)}, ok=False, asset=asset_path)
+
+        def _item_request(comp: Any) -> dict[str, Any]:
+            c = comp if isinstance(comp, Mapping) else {}
+            req: dict[str, Any] = {
+                "blueprint": asset_path,
+                "name": str(c.get("name", "") or ""),
+                "component_class": str(c.get("class", c.get("component_class", "")) or ""),
+                "parent": str(c.get("parent", "") or ""),
+                "attach_socket": str(c.get("attach_socket", c.get("socket", "")) or ""),
+                "components": components,
+                "target_path": asset_path,
+                "dry_run": bool(dry_run),
+                "allowed_roots": allowed_roots or DEFAULT_ALLOWED_ROOTS,
+            }
+            for opt_key in ("action", "properties", "relative_location", "relative_rotation", "relative_scale", "op"):
+                if opt_key in c:
+                    req[opt_key] = c[opt_key]
+            return req
+
+        if len(components) > 1 and _has_editor_bridge():
+            root_problem = _root_error(asset_path, allowed_roots)
+            if root_problem:
+                return envelope(f"{_TOOL_PREFIX}.manage_scs_components", {"error": root_problem}, ok=False, asset=asset_path)
+            item_results: list[Any] = []
+            all_ok = True
+            last_guard: dict[str, Any] | None = None
+            for comp in components:
+                req = _item_request(comp)
+                try:
+                    raw = _bridge("manage_scs_components", json.dumps(req, ensure_ascii=False))
+                    parsed = _json_result(raw, {})
+                    if not isinstance(parsed, Mapping):
+                        parsed = {"result": parsed}
+                    rmap = dict(parsed)
+                    g = _json_result(rmap.pop("guard", None), None)
+                    if isinstance(g, Mapping):
+                        last_guard = dict(g)
+                    item_ok = bool(rmap.pop("ok", True))
+                    if not item_ok:
+                        all_ok = False
+                    item_results.append({"name": req["name"], "attach_socket": req["attach_socket"], "ok": item_ok, **rmap})
+                except Exception as exc:
+                    all_ok = False
+                    item_results.append({"name": req["name"], "attach_socket": req["attach_socket"], "ok": False, "error": str(exc)})
+            return envelope(
+                f"{_TOOL_PREFIX}.manage_scs_components",
+                {"components_requested": len(components), "results": item_results},
+                ok=all_ok,
+                asset=asset_path,
+                guard=last_guard,
+            )
+
+        first_req = _item_request(components[0] if components else {})
         return _guarded_call(
             f"{_TOOL_PREFIX}.manage_scs_components", asset_path, dry_run, allowed_roots,
             "manage_scs_components", (asset_path, components),
-            request={"blueprint": asset_path,
-                     "name": (components[0].get("name", "") if components and isinstance(components[0], Mapping) else ""),
-                     "component_class": (components[0].get("class", components[0].get("component_class", "")) if components and isinstance(components[0], Mapping) else ""),
-                     "parent": (components[0].get("parent", "") if components and isinstance(components[0], Mapping) else ""),
-                     "components": components, "target_path": asset_path,
-                     "dry_run": bool(dry_run), "allowed_roots": allowed_roots or DEFAULT_ALLOWED_ROOTS},
-            data={"components_requested": len(components)},
+            request=first_req,
+            data={"components_requested": len(components), "attach_socket": first_req.get("attach_socket", "")},
         )
 
     @toolset_registry.tool_call

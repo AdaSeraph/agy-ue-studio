@@ -3,9 +3,9 @@ name: test-helpers
 description: "Generate Unreal Automation test helper libraries — assertion utilities, factory functions, test-world setup in the test module. Reduces boilerplate."
 ---
 
-> **AGY Skill Meta** — Arguments: `[system-name | all | scaffold]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/test-helpers/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[system-name | all | scaffold]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -90,8 +90,8 @@ If no `Source/*Tests/*.Build.cs` exists: "No Automation test module found. Run `
 
 Scan the test module for patterns already in use:
 
-```
-Glob pattern="Source/*Tests/**/*Test.cpp" (all Automation test files)
+```bash
+rg --files -g "*Test.cpp" Source/*Tests  # (or find_by_name in AGY — all Automation test files)
 ```
 
 For a representative sample (up to 5 files), read the test files and extract:
@@ -106,8 +106,7 @@ generic template.
 Also read:
 - `design/gdd/systems-index.md` — to know which systems exist
 - In-scope GDD(s) — to understand what data types and values need testing. Read
-  them by section: find the headings you need with the Grep tool (pattern `^#`,
-  content mode) and Read those ranges with offset and limit.
+  them by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 - `docs/architecture/tr-registry.yaml` — to map requirements to tested systems
 
 ---
@@ -184,7 +183,7 @@ namespace GameTestHelpers
 
 For `[system-name]` or `all` modes, generate a helper per system:
 
-Read only the GDD sections this needs — `Grep pattern="^## ([0-9]+\. )?(Formulas|Edge Cases|Detailed Rules|Detailed Design)" path="design/gdd/[system].md" output_mode="content" -A 30` (the optional number matches a reverse-documented GDD's `## 4. Formulas`) — rather than a full read (every peer skill section-greps GDDs; in `all` mode a full read multiplies across each system's 400+-line GDD). Extract:
+Read only the GDD sections this needs — `rg -A 30 '^## ([0-9]+\. )?(Formulas|Edge Cases|Detailed Rules|Detailed Design)' "design/gdd/[system].md"` (the optional number matches a reverse-documented GDD's `## 4. Formulas`) — rather than a full read (every peer skill section-greps GDDs; in `all` mode a full read multiplies across each system's 400+-line GDD). Extract:
 - Data types (entity types, component names)
 - Formula variables and their bounds
 - Common test scenarios mentioned in Edge Cases

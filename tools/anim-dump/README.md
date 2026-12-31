@@ -1,7 +1,7 @@
 # anim-dump — read AnimBPs, Blueprints and Chooser Tables as text, and check a rebuild
 
 The studio's read-and-verify kit for Blueprint-family assets. Field guide for agents:
-`.claude/skills/ue5-mcp/references/blueprint-distillation.md`.
+`skills/ue5-mcp/references/blueprint-distillation.md`.
 
 | Path | What | Status |
 |---|---|---|

@@ -13,7 +13,7 @@ reference** (spans 5.3 → 5.8, listed in `VERSION.md` § Coverage by version) w
 **Engine Version = `NOT PINNED`**. That is the state of *every* fresh project, not
 an edge case. Both branches further below say "create", and following either one
 literally on a pre-populated directory either overwrites curated content or
-leaves `project.yaml` and the CLAUDE.md-imported reference disagreeing.
+leaves `project.yaml` and the `AGENTS.md`-referenced doc disagreeing.
 
 Read `docs/engine-reference/unreal/VERSION.md` and compare its
 **Engine Version** to the version chosen in Section 3:

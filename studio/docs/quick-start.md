@@ -2,7 +2,7 @@
 
 ## What Is This?
 
-This is a complete Claude Code agent architecture for game development. It
+This is a complete Google Antigravity (AGY) agent architecture for game development. It
 organizes 48 specialized AI agents into a studio hierarchy that mirrors
 real game development teams, with defined responsibilities, delegation
 rules, and coordination protocols. It is built for **Unreal Engine 5**:
@@ -38,7 +38,7 @@ before code. Raise rigor with `/settings` when the game outgrows the brief;
 
 There are three tiers of agents:
 
-- **Tier 1 — Directors** who make high-level decisions (they run on Opus)
+- **Tier 1 — Directors** who make high-level decisions (deep synthesis tier)
   - `creative-director` -- vision and creative conflict resolution
   - `technical-director` -- architecture and technology decisions
   - `producer` -- scheduling, coordination, and risk management
@@ -294,11 +294,11 @@ If you have design docs, prototypes, or code already:
 ```
 rules/AGENTS.md                          -- Master config (read this first, ~80 lines)
 project.yaml                       -- Machine-readable project config (engine, modes, stage) — source of truth
-.claude/
-  settings.json                    -- Claude Code hooks and project settings
+studio/
+  hooks.json                       -- AGY lifecycle hooks (and mcp_config.json for built-in MCP)
   agents/                          -- 48 agent definitions (YAML frontmatter)
   skills/                          -- 161 slash command definitions (80 workflow + 81 /ue-* knowledge)
-  hooks/                           -- 15 event hooks (.sh, wired by settings.json) + yaml-helper.sh, update-check.sh
+  hooks/                           -- Native Node hook router (agy-hook-router.mjs + lib/{guards,project-config}.mjs)
   rules/                           -- 14 path-specific rule files
   docs/
     quick-start.md                 -- This file
@@ -309,7 +309,7 @@ project.yaml                       -- Machine-readable project config (engine, m
     directory-structure.md         -- Project directory layout
     workflow-catalog.yaml          -- 7-phase pipeline definition (read by /help)
     setup-requirements.md          -- System prerequisites (Git Bash, jq, Python)
-    settings-local-template.md     -- Personal settings.local.json guide
-    CLAUDE-local-template.md       -- Personal CLAUDE.local.md guide (gitignored overrides)
+    settings-local-template.md     -- Personal project.local.yaml / AGENTS.local.md guide
+    AGENTS-local-template.md       -- Personal AGENTS.local.md guide (gitignored overrides)
     templates/                     -- 62 document templates (+ per-section guidance)
 ```

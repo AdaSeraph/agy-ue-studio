@@ -3,7 +3,7 @@ name: hotfix
 description: "Emergency fix bypassing normal sprint process — hotfix branch, approvals tracked, backport verified, full audit trail."
 ---
 
-> **AGY Skill Meta** — Arguments: `[bug-id or description]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, Bash(git rev-parse *), Bash(git tag --list*), Bash(git branch --list *)`
+> **AGY Skill Meta** — Arguments: `[bug-id or description]` | Portability: `studio`
 
 # Hotfix
 
@@ -73,7 +73,7 @@ If yes, write the file, creating the directory if needed.
 
 Check whether this is a git repository:
 
-`Bash: git rev-parse --is-inside-work-tree 2>/dev/null`
+`run_command`: `git rev-parse --is-inside-work-tree 2>/dev/null`
 
 If this command fails or returns empty: note "Not a git repository — create the branch manually." and skip branch creation.
 
@@ -114,9 +114,9 @@ Update the hotfix record with root cause, fix details, and test results.
 
 Use the `invoke_subagent` tool to request sign-off in parallel:
 
-- `subagent_type: lead-programmer` — Review the fix for correctness and side effects
-- `subagent_type: qa-tester` — Run targeted regression tests on the affected system
-- `subagent_type: producer` — Approve deployment timing and communication plan
+- `lead-programmer` (via `invoke_subagent`) — Review the fix for correctness and side effects
+- `qa-tester` (via `invoke_subagent`) — Run targeted regression tests on the affected system
+- `producer` (via `invoke_subagent`) — Approve deployment timing and communication plan
 
 All three must return APPROVE before proceeding. If any returns CONCERNS or REJECT, do not deploy — surface the issue and resolve it first.
 
@@ -127,7 +127,7 @@ All three must return APPROVE before proceeding. If any returns CONCERNS or REJE
 After approvals, determine the QA scope required before deploying the hotfix. Spawn `qa-lead` via `invoke_subagent` with:
 - The hotfix description and affected system
 - The regression test results from Phase 5
-- A list of all systems that touch the changed files (use Grep to find callers)
+- A list of all systems that touch the changed files (use `rg` / `grep_search` to find callers)
 
 Ask qa-lead: **Is a full smoke check sufficient, or does this fix require a targeted team-qa pass?**
 

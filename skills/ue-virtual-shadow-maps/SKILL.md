@@ -3,7 +3,7 @@ name: ue-virtual-shadow-maps
 description: "How Virtual Shadow Maps work and how to diagnose them. Triggers on VSM, r.Shadow.Virtual.*, page pool, clipmap, cache invalidation, slow shadows when the sun rotates, page pool overflow, shadow flicker, VSM vs CSM. 中文触发：虚拟阴影贴图/阴影缓存失效/阴影性能/阴影闪烁。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[VSM question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[VSM question]` | Portability: `universal`
 
 # Virtual Shadow Maps: the mental model and the failure modes
 

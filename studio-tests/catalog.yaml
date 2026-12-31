@@ -898,7 +898,7 @@ skills:
     priority: high
     category: pipeline
 
-  # Knowledge — Unreal Engine knowledge skills (/ue-*). Routing: .claude/docs/ue-skill-map.md
+  # Knowledge — Unreal Engine knowledge skills (/ue-*). Routing: studio/docs/ue-skill-map.md
 
   - name: ue-action-system
     spec: studio-tests/skills/knowledge/ue-action-system.md
@@ -1791,6 +1791,116 @@ skills:
     priority: medium
     category: knowledge
 
+  - name: agy-studio-cli
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: medium
+    category: utility
+
+  - name: als-architect
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: high
+    category: pipeline
+
+  - name: als-gasp-architect
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: high
+    category: pipeline
+
+  - name: blueprint-reader
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: medium
+    category: utility
+
+  - name: gasp-architect
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: high
+    category: pipeline
+
+  - name: studio-hot-update
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: medium
+    category: utility
+
+  - name: ue-als-blueprint-architecture
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: medium
+    category: knowledge
+
+  - name: ue-als-gasp-hybrid-architecture
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: medium
+    category: knowledge
+
+  - name: ue-anim-capability-extension
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: medium
+    category: knowledge
+
+  - name: ue-anim-morphology-generalization
+    spec: ""
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: medium
+    category: knowledge
+
 agents:
   # Tier 1 Directors
   - name: creative-director
@@ -2189,3 +2299,27 @@ agents:
     last_category: ""
     last_category_result: ""
     category: specialist
+
+  - name: als-blueprint-architect
+    spec: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    category: engine
+
+  - name: als-gasp-blueprint-architect
+    spec: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    category: engine
+
+  - name: gasp-blueprint-architect
+    spec: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    category: engine

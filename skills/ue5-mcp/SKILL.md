@@ -3,7 +3,7 @@ name: ue5-mcp
 description: "Field manual for driving UE5 through MCP: Epic's call_tool dispatch, the ue-mcp server (setup, workflow, Blueprint), silent failures, crash patterns, scene edits. Triggers when Unreal MCP tools are present, on list_toolsets/call_tool, ue-mcp, .mcp.json. 中文触发：MCP 操作编辑器/MCP 报错/MCP 连不上/ue-mcp/编辑器自动化/摆放 Actor/改蓝图逻辑。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[MCP question]` | Portability: `pipeline` | Version: `3.7.1` | Source model hint: `sonnet` | Risk: `caution` | Source tool scope: `Read, Glob, Grep, Bash`
+> **AGY Skill Meta** — Arguments: `[MCP question]` | Portability: `pipeline` | Version: `3.7.1` | Risk: `caution`
 
 # ue5-mcp — Field manual for driving Unreal Engine 5 via MCP
 
@@ -20,7 +20,7 @@ actually exposes. This skill covers what bites you *after* you know the tool
 names.
 
 **Two exceptions.** §0 is the dispatch contract, safety rules and setup of
-Epic's official plugin, vendored from Epic's own Claude Code plugin and
+Epic's official plugin, vendored from Epic's official MCP skill package and
 reconciled with the rest of this manual. §0b does the same for **ue-mcp**
 (db-lyon), the studio's optional second server. Everything after §0b stays
 server-agnostic.
@@ -36,7 +36,7 @@ server-agnostic.
 - Trigger —— 首次给工程配 MCP（插件、自启、`.mcp.json`、proxy），或工具消失 / 连不上
 - Trigger —— 往关卡里摆 / 挪 / 删 Actor、整理 Outliner、对准相机截图判断画面、「编辑器里对、游戏里不对」→ `references/editor-scene-ops.md`
 - Trigger —— 通过 `BlueprintTools` 给蓝图加逻辑或改成员（组件事件、分发器、变量暴露、复制、改父类）、AnimBP 页面、「编过了但没反应」→ `references/blueprint-graph-editing.md`
-- **Mandatory** —— 连的是 **ue-mcp**（`.mcp.json` 里的 `ue-mcp`，工具名 `mcp__ue-mcp__*`）时，先读 §0b；首次安装、`ue-mcp.yml`、daemon、flows、guards → `references/ue-mcp-server.md`；调用写法、Epic `epic_*` 与原生动作的取舍、原生 C++ → `references/ue-mcp-workflow.md`；用 `blueprint(...)` 改蓝图 → `references/ue-mcp-blueprint.md`
+- **Mandatory** —— 连的是 **ue-mcp**（`.mcp.json` 里的 `ue-mcp` 服务器工具）时，先读 §0b；首次安装、`ue-mcp.yml`、daemon、flows、guards → `references/ue-mcp-server.md`；调用写法、Epic `epic_*` 与原生动作的取舍、原生 C++ → `references/ue-mcp-workflow.md`；用 `blueprint(...)` 改蓝图 → `references/ue-mcp-blueprint.md`
 - Trigger —— 引擎 5.4–5.7（Epic 官方服务器不存在），或要 Epic toolset 覆盖不到的能力（Control Rig 编辑会话、Niagara 模块输入、地形雕刻、PIE 脚本、编辑器启停、项目构建）→ §0b 选通道
 - Trigger —— 5.8+ 上要 Epic toolset 缺的地形 / 植被 / MetaSound / 蒙太奇 / AnimBP / 行为树编辑、事务回滚、性能分析，或看到 `*Service` 工具、`execute_python_code`、VibeUE → `references/vibeue.md`（插件随仓库提供，`setup-mcp.sh vibeue` 安装）
 - Trigger —— 在 EngineWire、mcp-unreal、unreal-mcp（chongdashu 系）、UnrealMCPHub、Unreal Agent Hub 等服务器之间选型，或多个 agent 共用一个编辑器 → `references/mcp-server-landscape.md`；UnrealMCPHub 的用法与引擎坑 → `references/unrealhub/use-unrealhub.md`
@@ -166,8 +166,7 @@ local source wins and the drift is reported. Writing or editing Agent Skills is
 
 ## 0b. ue-mcp (db-lyon) — the second server's contract
 
-Applies when `.mcp.json` holds a `ue-mcp` entry (`npx ue-mcp …`; tools named
-`mcp__ue-mcp__*`): a community server (MIT, UE 5.4–5.8) — a TypeScript MCP
+Applies when `.mcp.json` holds a `ue-mcp` entry (`npx ue-mcp …`; `ue-mcp` server tools): a community server (MIT, UE 5.4–5.8) — a TypeScript MCP
 server plus the `UE_MCP_Bridge` C++ editor plugin — with 30 category tools and
 2,114+ actions. On UE 5.8+ it also carries Epic's toolsets as `epic_*` actions.
 It is **optional**: Epic's server (§0) stays the default on 5.8; ue-mcp is the
@@ -211,7 +210,7 @@ Blueprints, level-script reads, call-site audits:
 - **Nothing goes upstream (coordination rule 7).** Never `feedback(submit)`:
   it files GitHub issues on `db-lyon/ue-mcp` or a plugin's repo. Tool gaps
   become `/bug-report` drafts. `ue-mcp.yml` ships `disable: [feedback]`;
-  `hooks.json` denies `mcp__ue-mcp__feedback`.
+  `hooks.json` denies the `ue-mcp` `feedback` tool.
 - **Escape hatches are privileged writes**: `editor(execute_python)`,
   `editor(execute_command)`, `invoke_*`, `epic(call_tool)` — same approval as
   the edit they perform (§0.3). Search the surface first
@@ -937,7 +936,7 @@ Accept: application/json, text/event-stream
 ```
 
 Omit it and the server returns `406 Not Acceptable`. Most MCP clients
-(Claude Desktop, Cursor, VS Code's MCP UI, Epic's EDA panel) set this
+(AGY, Cursor, VS Code's MCP UI, Epic's EDA panel) set this
 automatically. Raw `curl` does not — pass
 `-H 'Accept: application/json, text/event-stream'` when testing manually.
 
@@ -1280,7 +1279,7 @@ post-process volume needs 5.8.
 
 Epic's MCP plugin ships in UE 5.8 (experimental). UE 5.7 users running an
 agent against the editor need a third-party MCP server — the studio's is
-ue-mcp (5.4–5.8), §0b. Epic's plugin's Claude Code usage contract is §0.
+ue-mcp (5.4–5.8), §0b. Epic's plugin usage contract is §0.
 
 ### 10.5 Niagara editor module split
 

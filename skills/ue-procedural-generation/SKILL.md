@@ -3,7 +3,7 @@ name: ue-procedural-generation
 description: "Procedural generation in UE. Triggers on the PCG framework, PCG zero instances, ProceduralMesh, Geometry Script, mesh boolean, HISM, instanced meshes, splines, noise, landscape, heightmap, RVT, terrain or dungeon generation. 中文触发：程序化生成/PCG/撒一片森林/程序化网格/模型合并开洞减面/地形生成/高度图/RVT/地牢生成。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[procedural generation question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[procedural generation question]` | Portability: `universal` | Version: `1.2.0`
 
 # ue-procedural-generation
 

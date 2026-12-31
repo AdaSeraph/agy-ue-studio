@@ -13,15 +13,16 @@
 # production/session-logs/, and starts the Notes section fresh. Nothing is
 # deleted.
 #
-# EXPLICIT INVOCATION ONLY. No hook calls this. session-start.sh observes that
+# EXPLICIT INVOCATION ONLY. No hook calls this. The SessionStart hook
+# (buildSessionStartContext in hooks/lib/guards.mjs) observes that
 # the file is large and names this script; the user decides whether to run it.
-# Helpers here emit observations, never verdicts (CLAUDE.md) -- and silently
+# Helpers here emit observations, never verdicts (AGENTS.md) -- and silently
 # moving a user's working notes would be a verdict.
 #
 # Usage:
-#   bash .claude/scripts/rotate-session-state.sh            # rotate
-#   bash .claude/scripts/rotate-session-state.sh --dry-run  # show, change nothing
-#   bash .claude/scripts/rotate-session-state.sh --help
+#   bash scripts/studio/rotate-session-state.sh            # rotate
+#   bash scripts/studio/rotate-session-state.sh --dry-run  # show, change nothing
+#   bash scripts/studio/rotate-session-state.sh --help
 
 set -u
 cd "$(dirname "$0")/../.." || exit 1
@@ -55,7 +56,7 @@ if ! grep -q "$MARKER" "$STATE"; then
   echo "REFUSED: $STATE has no <!-- /CHECKPOINT --> marker."
   echo "  Rotation splits the file at that marker, so without it this script"
   echo "  cannot tell the checkpoint from the narrative and would move both."
-  echo "  Re-create the file from .claude/docs/templates/session-state.md first."
+  echo "  Re-create the file from studio/docs/templates/session-state.md first."
   exit 3
 fi
 
@@ -101,7 +102,7 @@ mkdir -p "$LOGDIR" 2>/dev/null
 # the archive stayed in active.md and got archived again on the next run.
 # mktemp in the state directory needs no external writable location and keeps
 # the mv on one filesystem, so it stays atomic.
-TMP=$(mktemp "$(dirname "$STATE")/.ccgs-rotate-XXXXXX" 2>/dev/null) || TMP=""
+TMP=$(mktemp "$(dirname "$STATE")/.agy-rotate-XXXXXX" 2>/dev/null) || TMP=""
 if [ -z "$TMP" ]; then
   echo "rotate-session-state: FAILED — cannot create a temporary file in $(dirname "$STATE")" >&2
   echo "  $STATE is UNCHANGED. The narrative was appended to $ARCHIVE and is still" >&2

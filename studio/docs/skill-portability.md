@@ -4,8 +4,8 @@
 契约对两者一律生效）。**新写的必须符合；改存量时按本文对齐。**
 格式与结构约定见 `skill-authoring-conventions.md`——那篇管"长什么样"，本篇管"能不能拿去别的工程用"。
 
-`.claude/` 里唯一**不**通用化的是 `agent-memory/`：记忆天然有主，规则是搬迁时按类型清理，
-见 `.claude/agent-memory/README.md` 与 §5 第 2 步。
+`production/agent-memory/` 是项目里唯一**不**通用化的记忆目录：记忆天然有主，规则是搬迁时按类型清理，
+见 `production/agent-memory/README.md` 与 §5 第 2 步。
 
 ---
 
@@ -84,7 +84,7 @@ frontmatter 必填 `portability:`，取值三选一。三层**都不绑定具体
 **每级校验**：`<ENGINE>/Engine/Build/Build.version` 存在；读其 `MajorVersion`/`MinorVersion`/`PatchVersion`
 作为**实际**引擎版本。校验失败 → 当这级没给出答案，继续下降，**不要**把失败路径带进后续命令。
 
-引擎源码一律**只读**。任何技能不得 Write/Edit `<ENGINE>` 下的文件（改引擎源码是
+引擎源码一律**只读**。任何技能不得用 `write_file`/`edit_file` 修改 `<ENGINE>` 下的文件（改引擎源码是
 `ue-engine-shader-modification` 在用户显式授权下的独立流程，不是顺手行为）。
 
 ### 写法示例
@@ -136,13 +136,13 @@ docs/engine-reference/unreal/VERSION.md）` 只有第一条路，落到别的工
 
 ---
 
-## 5. 搬到新工程 / Dropping `.claude/` into another project
+## 5. 搬到新工程 / Dropping the plugin into another project
 
-以下步骤 2026-08-10 实测过（造了一个名为 `NewGame` 的空 UE 骨架，拷入 `.claude/` 验证）。
+以下步骤 2026-08-10 实测过（造了一个名为 `NewGame` 的空 UE 骨架，拷入 `skills/`、`agents/`、`studio/` 验证）。
 
-1. 把本仓库的 `.claude/` 整个拷进新工程根目录（与 `*.uproject` 同级）。
-2. **清掉上个项目的记忆**——`.claude/agent-memory/` 随 `.claude/` 一起走，但记忆是有主的。
-   照 `.claude/agent-memory/README.md` 的三步走：删 `type: project` 记忆 → 清 `MEMORY.md`
+1. 把本仓库作为 AGY 插件加载，或将 `skills/`、`agents/`、`studio/`、`hooks/`、`rules/` 拷进新工程根目录（与 `*.uproject` 同级）。
+2. **清掉上个项目的记忆**——`production/agent-memory/` 记录的是原项目事实，记忆是有主的。
+   照 `production/agent-memory/README.md` 的三步走：删 `type: project` 记忆 → 清记忆索引文件
    悬空索引 → **人工**改 `user-profile.md` 里的旧项目名。
    `type: user` / `type: feedback` 保留（人和协作偏好跨项目成立）。
 
@@ -177,7 +177,7 @@ docs/engine-reference/unreal/VERSION.md）` 只有第一条路，落到别的工
 ## 6. 审计 / Auditing
 
 ```bash
-cd .claude/skills
+cd skills
 # 禁止清单：应无输出（把 MyGame 换成你的工程名；/studio-doctor 会自动从 *.uproject 推导）
 grep -rlE 'ProjectZero|Hakoniwa|MyGame|[A-Z]:[\\/][\\/]?(UnrealEngine|Users)' . 
 # 缺 portability 标签的

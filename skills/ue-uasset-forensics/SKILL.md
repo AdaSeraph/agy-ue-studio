@@ -3,7 +3,7 @@ name: ue-uasset-forensics
 description: "Read .uasset binaries offline: Blueprint call graphs, component trees, struct members, dependencies, AnimNode knobs, serialized tooltips. Triggers on read uasset without the editor, inspect a blueprint offline, reverse-engineer an asset. 中文触发：离线解析 uasset/反推蓝图/批量分析资产/资产取证。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[uasset question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Risk: `safe` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[uasset question]` | Portability: `universal` | Version: `1.1.0` | Risk: `safe`
 
 # uasset 离线取证
 

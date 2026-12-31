@@ -3,7 +3,7 @@ name: ue-serialization-savegames
 description: "Serialization and save-file architecture. Triggers on FArchive, serialization, USaveGame, SaveGameToSlot, save slots, multi-user saves, persisting data, config. 中文触发：序列化/存档格式/存档槽/数据持久化。Gameplay save system → ue-save-game-system."
 ---
 
-> **AGY Skill Meta** — Arguments: `[serialization question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[serialization question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Serialization & Save Games
 

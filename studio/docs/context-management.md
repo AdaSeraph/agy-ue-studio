@@ -1,6 +1,6 @@
 # Context Management
 
-Context is the most critical resource in a Claude Code session. Manage it actively.
+Context is the most critical resource in an AGY session. Manage it actively.
 
 ## File-Backed State (Primary Strategy)
 
@@ -24,8 +24,8 @@ Two regions, and the distinction is load-bearing:
 
 | Region | Who reads it | Rule |
 |--------|--------------|------|
-| `<!-- STATUS -->` … `<!-- /STATUS -->` | `statusline.sh` (breadcrumb, Production+ only) | Keep the markers even when empty |
-| `<!-- CHECKPOINT -->` … `<!-- /CHECKPOINT -->` | `session-start.sh` (every start, including after a compaction) | **Overwrite, never append.** Under ~25 lines — shown verbatim |
+| `<!-- STATUS -->` … `<!-- /STATUS -->` | AGY session context / `production/stage.txt` (breadcrumb, Production+ only) | Keep the markers even when empty |
+| `<!-- CHECKPOINT -->` … `<!-- /CHECKPOINT -->` | `hooks/agy-hook-router.mjs` (`session-start`) (every start, including after a compaction) | **Overwrite, never append.** Under ~25 lines — shown verbatim |
 | Everything after `<!-- /CHECKPOINT -->` | humans, and an agent that wants detail | Free-form; no hook injects it |
 
 The checkpoint holds: current task, next step, what it is blocked on, files in
@@ -46,7 +46,7 @@ bash scripts/studio/rotate-session-state.sh            # --dry-run to preview
 ```
 
 The checkpoint stays, the narrative is appended to a dated log, nothing is
-deleted. `session-start.sh` observes when rotation is due but never performs it.
+deleted. `hooks/agy-hook-router.mjs` (`session-start`) observes when rotation is due but never performs it.
 
 ### Status Line Block (Production+ only)
 
@@ -112,7 +112,7 @@ Two directories, two purposes — reach for the right one:
 
 | Directory | Purpose | Invoked by |
 |---|---|---|
-| `hooks/legacy-bash/` | Event-driven — wired into `settings.json` and fired by Claude Code | the harness |
+| `hooks/agy-hook-router.mjs` | Event-driven — wired into `hooks.json` and fired by AGY | the harness |
 | `scripts/studio/` | Manually invoked from a skill body | `bash scripts/studio/<name>.sh` |
 
 Current helpers:
@@ -125,11 +125,9 @@ Current helpers:
 
 Two rules for helpers:
 
-1. **Grant it the way `studio/docs/config-resolution.md` shows.** `allowed-tools`
-   pre-approves commands; it does not restrict them — a skill without the grant
-   still runs the script, after a permission prompt. An injected `` !`cmd` `` in
-   the body is stricter: unapproved, it aborts the whole invocation, so it needs
-   the exact grant that doc gives.
+1. **Document exact CLI invocation per `studio/docs/config-resolution.md`.**
+   AGY skills run helpers via standard `run_command` calls (no `allowed-tools`
+   frontmatter grant or inline shell preprocessing syntax is used).
 2. **Emit observations, not verdicts.** A script that scores or judges will
    eventually contradict a tier, mode, or per-system override it does not know
    about. Report what is on disk and let the caller decide what it means.
@@ -166,7 +164,7 @@ conversation history is secondary.
 
 If a session dies ("prompt too long") or you start a new session to continue work:
 
-1. The `session-start.sh` hook will detect and preview `active.md` automatically
+1. The `hooks/agy-hook-router.mjs` (`session-start`) hook will detect and preview `active.md` automatically
 2. Read the full state file for context
 3. Read the partially-completed file(s) listed in the state
 4. Continue from the next incomplete section or task

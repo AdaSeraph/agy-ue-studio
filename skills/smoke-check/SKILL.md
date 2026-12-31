@@ -3,9 +3,9 @@ name: smoke-check
 description: "Critical-path smoke gate before QA hand-off — runs the automated suite. A failed check means the build is not QA-ready."
 ---
 
-> **AGY Skill Meta** — Arguments: `[sprint | quick | --platform pc|console|mobile|all]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/smoke-check/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/project-coherence.sh*), Bash(command -v *), Bash(uname -s)`
+> **AGY Skill Meta** — Arguments: `[sprint | quick | --platform pc | console | mobile | all]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,qa.level,testing.strict`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,qa.level,testing.strict` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,qa.level,testing.strict`).
 
 # Smoke Check
 

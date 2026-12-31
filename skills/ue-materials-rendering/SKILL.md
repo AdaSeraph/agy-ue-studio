@@ -3,7 +3,7 @@ name: ue-materials-rendering
 description: "Materials and rendering basics. Triggers on material, material instance, MID, material graph, material compile error, Substrate, Slab, texture compression, post-process, render target, decal, Nanite, Lumen, exposure. 中文触发：材质/材质实例/材质连线/材质编译不过/材质显示不对/Substrate/车漆/彩色玻璃/贴图压缩/曝光/后处理/渲染目标/贴花。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[material or rendering question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.3.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[material or rendering question]` | Portability: `universal` | Version: `1.3.0`
 
 # UE Materials and Rendering
 

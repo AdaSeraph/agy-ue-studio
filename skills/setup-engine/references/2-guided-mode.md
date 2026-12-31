@@ -7,8 +7,7 @@
 
 ### Check for existing game concept
 Read the design artifact for the resolved tier (see **Tier awareness** above), by
-section: find the headings you need with the Grep tool (pattern `^#`, content
-mode) and Read those ranges with offset and limit:
+section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`):
 - **`standard` / `full`**: read `design/gdd/game-concept.md` if it exists —
   extract genre, scope, platform targets, art style, team size.
 - **`minimal`**: read `design/game-brief.md` if it exists — extract genre,

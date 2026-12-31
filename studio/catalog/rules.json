@@ -3,9 +3,9 @@
     "name": "agent-memory",
     "title": "Agent Memory Rules",
     "path": "studio/rules/agent-memory.md",
-    "bytes": 3072,
+    "bytes": 3096,
     "globs": [
-      ".claude/agent-memory/**"
+      "production/agent-memory/**"
     ]
   },
   {

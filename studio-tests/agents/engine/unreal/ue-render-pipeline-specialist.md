@@ -4,7 +4,7 @@
 - **Domain**: The engine's own renderer — the stylized/NPR route (feature decomposition as input to the ladder), engine shading-source changes at rung 5 (custom shading models, GBuffer CustomData, deferred shading edits), GI strategy and Lumen, Virtual Shadow Maps, MegaLights
 - **Does NOT own**: the decision to climb a rung or the engine-shading authority (technical-artist), ADR acceptance (technical-director), materials (ue-materials-specialist), plugin passes (ue-render-plugin-specialist), aesthetic choices (art-director)
 - **Owns knowledge skills**: `/ue-stylized-render-pipeline` (preloaded), `/ue-engine-shader-modification`, `/ue-megalights`, `/ue-realtime-gi-landscape`, `/ue-virtual-shadow-maps`
-- **Model tier**: Sonnet
+- **Complexity tier**: Standard
 - **Reports to**: technical-artist → art-director (visual direction); lead-programmer for code standards; engine-source changes recorded by ADR with technical-director
 - **Gate IDs**: None
 
@@ -12,12 +12,12 @@
 
 ## Static Assertions (Structural)
 
-- [ ] Agent file exists at `.claude/agents/ue-render-pipeline-specialist.md`
+- [ ] Agent file exists at `agents/ue-render-pipeline-specialist.md`
 - [ ] `description:` is domain-specific (stylized route, engine shading, GI, VSM, MegaLights) and names technical-artist
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash, Skill — no `Agent`
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` — no `invoke_subagent`
 - [ ] `skills:` preloads `ue-stylized-render-pipeline`
-- [ ] Model tier is `sonnet` — frontmatter `model:` reads exactly `sonnet` (tiers: `.claude/docs/model-tiers.md`)
-- [ ] Its `## Unreal Knowledge Skills` table lists exactly the five owned skills as **Owner**, matching `.claude/docs/ue-skill-map.md`
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
+- [ ] Its `## Unreal Knowledge Skills` table lists exactly the five owned skills as **Owner**, matching `studio/docs/ue-skill-map.md`
 - [ ] Has an *Engine-Source Rules (rung 5)* section requiring an ADR reference, a recorded change set and a Lumen/VSM/RT check
 - [ ] Has a `## Version Awareness` section pointing at `docs/engine-reference/unreal/`
 

@@ -195,6 +195,23 @@
         {"type": "heading", "source_slot": "@propulsion.body", "weight": 0.3, "component_stripping": "StripZ", "input_query_pose": "UseContinuingPose"}
       ]
     },
+    "loops": {
+      "sample_rate": 30,
+      "data_preprocessor": "NormalizeWithCommonSchema",
+      "trajectory_weight": 1.0,
+      "trajectory_samples": [
+        {"offset": -0.125, "flags": 48, "weight": 1.0},
+        {"offset": 0.0, "flags": 48, "weight": 1.0},
+        {"offset": 0.33, "flags": 48, "weight": 1.0},
+        {"offset": 0.8, "flags": 48, "weight": 1.0},
+        {"offset": 1.35, "flags": 48, "weight": 1.0}
+      ],
+      "channel_templates": [
+        {"type": "heading", "source_slot": "@propulsion.body", "weight": 0.3, "component_stripping": "StripZ", "input_query_pose": "UseContinuingPose"},
+        {"type": "curve", "curve_name": "Phase", "weight": 1.0, "sample_time_offset": 0.0, "b_use_character_pose": false, "normalization_group": "Phase"},
+        {"type": "curve", "curve_name": "Phase", "weight": 1.0, "sample_time_offset": -0.0333, "b_use_character_pose": false, "normalization_group": "Phase"}
+      ]
+    },
     "jump": {
       "sample_rate": 30,
       "data_preprocessor": "NormalizeWithCommonSchema",
@@ -219,21 +236,21 @@
   "database_groups": [
     {"id": "Stand_Idles", "schema": "idle", "query": "@clip(role=idle, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.1, "looping_cost_bias": -0.1, "disable_reselection": true, "tags": []},
     {"id": "Stand_TurnInPlace", "schema": "default", "query": "@clip(role=turn_in_place, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.05, "base_cost_bias": -0.2, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["TurnInPlace"]},
-    {"id": "Stand_Walk_Loops", "schema": "default", "query": "@clip(role=loop, gait=walk, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Loops"]},
+    {"id": "Stand_Walk_Loops", "schema": "loops", "query": "@clip(role=loop, gait=walk, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.12, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Loops"]},
     {"id": "Stand_Walk_Starts", "schema": "default", "query": "@clip(role=start, gait=walk, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": []},
     {"id": "Stand_Walk_Pivots", "schema": "default", "query": "@clip(role=pivot, gait=walk, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Pivots"]},
     {"id": "Stand_Walk_Stops", "schema": "stop", "query": "@clip(role=stop, gait=walk, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.3, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Stops"]},
-    {"id": "Stand_Run_Loops", "schema": "default", "query": "@clip(role=loop, gait=run, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Loops"]},
+    {"id": "Stand_Run_Loops", "schema": "loops", "query": "@clip(role=loop, gait=run, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.12, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Loops"]},
     {"id": "Stand_Run_Starts", "schema": "default", "query": "@clip(role=start, gait=run, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.05, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": []},
     {"id": "Stand_Run_Pivots", "schema": "default", "query": "@clip(role=pivot, gait=run, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.05, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Pivots"]},
     {"id": "Stand_Run_Stops", "schema": "stop", "query": "@clip(role=stop, gait=run, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.3, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Stops"]},
-    {"id": "Stand_Sprint_Loops", "schema": "default", "query": "@clip(role=loop, gait=sprint, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Loops"]},
+    {"id": "Stand_Sprint_Loops", "schema": "loops", "query": "@clip(role=loop, gait=sprint, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.12, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Loops"]},
     {"id": "Stand_Sprint_Starts", "schema": "default", "query": "@clip(role=start, gait=sprint, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.05, "base_cost_bias": -0.15, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": []},
     {"id": "Stand_Sprint_Pivots", "schema": "default", "query": "@clip(role=pivot, gait=sprint, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.05, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Pivots"]},
     {"id": "Stand_Sprint_Stops", "schema": "stop", "query": "@clip(role=stop, gait=sprint, stance=stand)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.3, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Stops"]},
     {"id": "Crouch_Idles", "schema": "idle", "query": "@clip(role=idle, stance=crouch)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": []},
     {"id": "Crouch_TurnInPlace", "schema": "default", "query": "@clip(role=turn_in_place, stance=crouch)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["TurnInPlace"]},
-    {"id": "Crouch_Walk_Loops", "schema": "default", "query": "@clip(role=loop, gait=walk, stance=crouch)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Loops"]},
+    {"id": "Crouch_Walk_Loops", "schema": "loops", "query": "@clip(role=loop, gait=walk, stance=crouch)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.12, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Loops"]},
     {"id": "Crouch_Walk_Starts", "schema": "default", "query": "@clip(role=start, gait=walk, stance=crouch)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": []},
     {"id": "Crouch_Walk_Pivots", "schema": "default", "query": "@clip(role=pivot, gait=walk, stance=crouch)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.01, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Pivots"]},
     {"id": "Crouch_Walk_Stops", "schema": "stop", "query": "@clip(role=stop, gait=walk, stance=crouch)", "mode": "PCAKDTree", "continuing_pose_cost_bias": -0.3, "base_cost_bias": 0.0, "looping_cost_bias": -0.005, "disable_reselection": true, "tags": ["Stops"]},
@@ -299,6 +316,7 @@
       "interrupt_on_mode_state_gait_change": true
     },
     "blend_stack_sample_graph": {
+      "blend_option": "Linear",
       "chain": [
         "BlendStackInput",
         "LocalToComponent",
@@ -311,7 +329,7 @@
       ],
       "orientation_warping": {
         "mode": "Graph",
-        "target_time": 0.0,
+        "target_time": 0.8,
         "angle_delta_threshold": 135.0,
         "rotation_interp_speed": 8.0,
         "warping_space": "RootBoneTransform",
@@ -319,14 +337,18 @@
         "tip_slot": "@propulsion.limb[*].end"
       },
       "steering_moving": {
-        "procedural_target_time": 0.4,
-        "disable_below_speed": 10.0,
+        "procedural_target_time": 0.2,
+        "animated_target_time": 2.0,
+        "disable_steering_below_speed": 10.0,
+        "blend_option": "Linear",
         "blend_in_time": 0.1,
         "blend_out_time": 0.1
       },
       "steering_turn_in_place": {
         "procedural_target_time": 1000000.0,
-        "disable_below_speed": -1.0,
+        "animated_target_time": 2.0,
+        "disable_steering_below_speed": -1.0,
+        "blend_option": "Linear",
         "blend_in_time": 0.1,
         "blend_out_time": 0.1
       }
@@ -336,7 +358,7 @@
       "rotation_half_life": 0.1,
       "translation_half_life_idle": 0.1,
       "translation_half_life_moving": 0.1,
-      "translation_radius_default": 0.0,
+      "translation_radius_default": 15.0,
       "rotation_mode_ground": "Accumulate",
       "rotation_mode_slot_active": "Release",
       "translation_mode_moving": "Interpolate",
@@ -355,22 +377,22 @@
     "foot_placement": {
       "plant_speed_mode": "GraphOrContactCurve",
       "plant_settings": {
-        "speed_threshold": 1.0,
+        "speed_threshold": 45.0,
         "distance_to_ground": 10.0,
         "lock_type": "PivotAroundBall",
-        "unplant_radius": 35.0,
-        "replant_radius_ratio": 0.35,
-        "unplant_angle": 45.0,
-        "replant_angle_ratio": 0.5,
-        "max_extension_ratio": 0.5,
+        "unplant_radius": 22.0,
+        "replant_radius_ratio": 0.2,
+        "unplant_angle": 60.0,
+        "replant_angle_ratio": 0.2,
+        "max_extension_ratio": 0.98,
         "min_extension_ratio": 0.2,
-        "unalignment_speed_threshold": 100.0,
+        "unalignment_speed_threshold": 200.0,
         "ankle_twist_reduction": 0.75
       },
       "interpolation_settings": {
-        "unplant_linear_stiffness": 100.0,
+        "unplant_linear_stiffness": 200.0,
         "unplant_linear_damping": 1.0,
-        "unplant_angular_stiffness": 450.0,
+        "unplant_angular_stiffness": 179.0,
         "unplant_angular_damping": 1.0,
         "separation_stiffness": 1000.0,
         "separation_damping": 1.0,
@@ -410,8 +432,8 @@
     "pose_history": {
       "tag": "PoseHistory",
       "generate_trajectory": false,
-      "pose_count": 10,
-      "sampling_interval": 0.04,
+      "pose_count": 8,
+      "sampling_interval": 0.016,
       "root_bone_recovery_time": 0.3,
       "root_bone_translation_recovery_ratio": 1.0,
       "root_bone_rotation_recovery_ratio": 1.0,

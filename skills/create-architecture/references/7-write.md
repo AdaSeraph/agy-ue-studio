@@ -14,7 +14,7 @@ Once all sections are approved, write the complete document to
 `docs/architecture/architecture.md`.
 
 In an update (Phase 0e `[A]`, or a focus-area argument), write only the chosen
-sections instead, replacing each in place with `Edit`, and raise `Version`; the
+sections instead, replacing each in place with `edit_file`, and raise `Version`; the
 ask below then names those sections and the version change.
 
 Display a one-paragraph summary of what the document will contain (layers, modules, data flows, ADR gaps). Then use `ask_question`:

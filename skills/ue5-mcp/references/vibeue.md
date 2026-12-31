@@ -47,7 +47,7 @@ resumable bulk maintenance; **profiling** (`frame_timing()` CPU-vs-GPU verdict, 
 3. Build the editor target (`/ue-build`) and restart the editor. The Output Log shows VibeUE's
    toolsets registering; `list_toolsets` lists the `*Service` toolsets.
 4. **Do not run `VibeUE.GenerateAgentConfig`.** It writes VibeUE's agent guide into a managed
-   block in `CLAUDE.md` (or `AGENTS.md`). This template's `CLAUDE.md` is the studio's
+   block in host instruction files (`AGENTS.md`). This template's `rules/AGENTS.md` / `AGENTS.md` is the studio's
    configuration; the guide's content is in this file and in
    `tools/unreal-plugins/VibeUE/Content/samples/AGENTS.md.sample`.
 5. A free vibeue.com API key (Editor Preferences → Plugins → VibeUE) unlocks only
@@ -114,5 +114,5 @@ resumable bulk maintenance; **profiling** (`frame_timing()` CPU-vs-GPU verdict, 
 - [ ] Pin ≥ 5.8 and Epic's server answers `list_toolsets` before VibeUE is installed
 - [ ] After install and restart, `list_toolsets` shows the `*Service` toolsets and `ListSkills`
       lists VibeUE's skills
-- [ ] `CLAUDE.md` was not modified by VibeUE (`git diff CLAUDE.md` empty)
+- [ ] `AGENTS.md` was not modified by VibeUE (`git diff AGENTS.md` empty)
 - [ ] No network tool was called without a user request

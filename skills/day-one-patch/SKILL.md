@@ -3,7 +3,7 @@ name: day-one-patch
 description: "Day-one launch patch — focused fix for known issues found after gold master. Mini-sprint with QA gate and rollback."
 ---
 
-> **AGY Skill Meta** — Arguments: `[scope: known-bugs | cert-feedback | all]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion`
+> **AGY Skill Meta** — Arguments: `[scope: known-bugs | cert-feedback | all]` | Portability: `studio`
 
 # Day-One Patch
 
@@ -126,7 +126,7 @@ For each code fix in the approved scope, spawn a focused implementation loop:
 2. Ask once, for the whole set: "May I apply these fixes? [BUG-ID → files, one
    line each]". No code changes before this approval.
 
-3. On yes, hand each approved fix back to `lead-programmer` (a new `Agent` call
+3. On yes, hand each approved fix back to `lead-programmer` (a new `invoke_subagent` call
    carrying its plan) to implement it and run targeted tests with `commands.test`
    from `project.yaml`, narrowed to the affected suite where the runner allows —
    never a runner line written from memory. If `commands.test` is unset, say so

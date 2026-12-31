@@ -3,7 +3,7 @@ name: ue-editor-tools
 description: "Extending and scripting the Unreal Editor. Triggers on editor utility widget, Blutility, detail customization, editor mode, UToolMenus, Editor Python, -run=pythonscript, asset import, batch rename, redirectors, migrate, BuildCookRun. 中文触发：编辑器工具/编辑器扩展/细节面板定制/编辑器 Python/批量处理资产/导入资产/批量改名/重定向器/迁移资产/命令行打包。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[editor tooling question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.4.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[editor tooling question]` | Portability: `universal` | Version: `1.4.0`
 
 # UE Editor Tools
 

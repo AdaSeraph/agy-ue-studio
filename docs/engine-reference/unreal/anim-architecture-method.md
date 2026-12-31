@@ -8,7 +8,7 @@ The MCP deployment command is `bash tools/mcp/setup-mcp.sh animloco --project <U
 
 The locomotion build order is skeleton profile, asset roles, movement authority, selection data, AnimGraph, layering/traversal, character and map, then compile and PIE evidence. Combat slots are inserted after root-offset handling and before foot/leg IK. PoseHistory remains active through GASP combat interruption and return to Motion Matching. Full-body and upper-body slots use distinct groups.
 
-The validation gate records compile, native graph node audit, traversal context fields, and PIE results. Missing editor telemetry is `UNTESTED`, and a custom `AnimGraphNode_AnimBuildLayering` node fails the native-layering check. Detailed inputs and result states are in `.claude/skills/anim-architect/CONTRACT.md`.
+The validation gate records compile, native graph node audit, traversal context fields, and PIE results. Missing editor telemetry is `UNTESTED`, and a custom `AnimGraphNode_AnimBuildLayering` node fails the native-layering check. Detailed inputs and result states are in `skills/anim-architect/CONTRACT.md`.
 
 > **这是什么.** 两轮蒸馏（headless 导出 + 官方 MCP 实时读图，582 个蓝图、3942 个图，UE 5.8.4，
 > [`anim-distill-merge.md`](anim-distill-merge.md) §7）读的是 ALS V1–V4、ALS-Community、ALS-Refactored、
@@ -73,7 +73,7 @@ The validation gate records compile, native graph node audit, traversal context 
 | 混合：主体 MM，局部状态机（如 GASP 实验状态机） | Chooser 先分，再分别走 MM / 状态机 |
 
 **MM 的数据门槛**是硬条件，不是调参问题：覆盖不足时 MM 只能拿最近的片段硬凑，表现为方向错、僵硬
-（[`ue-gasp-rebuild`](../../../.claude/skills/ue-gasp-rebuild/SKILL.md) §0）。L1 的缺口表直接决定 L3 能不能选 MM。
+（[`ue-gasp-rebuild`](../../../skills/ue-gasp-rebuild/SKILL.md) §0）。L1 的缺口表直接决定 L3 能不能选 MM。
 
 ### L4 后处理
 

@@ -3,9 +3,9 @@ name: test-flakiness
 description: "Find flaky tests from CI logs — aggregates pass rates, spots intermittent failures, recommends quarantine. After multiple runs."
 ---
 
-> **AGY Skill Meta** — Arguments: `[ci-log-path | scan | registry]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, Bash(ls -t *), Bash(bash "*/.claude/skills/test-flakiness/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[ci-log-path | scan | registry]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -198,7 +198,7 @@ Do not invent a flag.
 Ask: "May I update the quarantine section of `tests/regression-suite.md`
 with the flaky tests found?"
 
-If yes: use `Edit` to append entries to the Quarantined Tests table.
+If yes: use `edit_file` / `replace_file_content` to append entries to the Quarantined Tests table.
 Never remove existing quarantine entries — only add new ones.
 
 Ask (separately): "May I write a full flakiness report to

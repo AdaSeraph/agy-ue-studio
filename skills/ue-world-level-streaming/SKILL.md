@@ -3,7 +3,7 @@ name: ue-world-level-streaming
 description: "World Partition and level streaming. Triggers on World Partition, OFPA, level streaming, OpenLevel, ServerTravel, seamless travel, data layers, level instances, sub-levels, open world, HLOD, landscape size, foliage. 中文触发：世界分区/关卡流送/切关/开放世界/数据层/地形尺寸/植被。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[streaming or travel question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[streaming or travel question]` | Portability: `universal` | Version: `1.2.0`
 
 # UE World & Level Streaming
 

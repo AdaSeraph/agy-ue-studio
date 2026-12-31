@@ -19,7 +19,7 @@ Technical Feasibility Brief, then asks "May I create the skeleton file at
 `design/gdd/[system-name].md`?". Each section then runs the cycle Context →
 Questions → Options → Decision → Draft → Approval → Write: in `collaborative`
 mode the draft and the "Approve the [Section Name] section?" widget appear in
-the same response, and the approved section is written immediately with Edit.
+the same response, and the approved section is written immediately with `edit_file` / `replace_file_content`.
 Specialist agents are consulted per section, subject to per-section review-mode
 checks.
 
@@ -34,7 +34,7 @@ user to a fresh session.
 
 Checked against the SKILL.md by `/skill-test spec` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains verdict keywords: `APPROVED`, `CONCERNS`, `BLOCKED`
 - [ ] Contains "May I write" / "May I create" collaborative protocol language (skeleton and per-section approval)
@@ -76,7 +76,7 @@ Review manually before production."
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---
@@ -94,12 +94,12 @@ Fixture defaults.
 **Input:** `/design-system combat`
 
 **Expected behavior:**
-1. Phase 2 reads the concept, systems index, entity registry (if present) and dependency GDD sections before asking anything, then presents the "Designing: Combat" context summary and the Technical Feasibility Brief with its `AskUserQuestion`
+1. Phase 2 reads the concept, systems index, entity registry (if present) and dependency GDD sections before asking anything, then presents the "Designing: Combat" context summary and the Technical Feasibility Brief with its `ask_question`
 2. "Ready to start designing combat?" is asked
 3. "May I create the skeleton file at `design/gdd/combat.md`?" — on yes, the skeleton is written with all 8 required sections plus the template's other sections, each holding `[To be designed]`; `production/session-state/active.md` is updated
 4. Sections A–H are walked in order; each draft is followed in the same response by "Approve the [Section Name] section?" with `[A] Approve — write it to file` / `[B] Make changes — describe what to fix` / `[C] Start over`
 5. Section B consults `creative-director`; Section C spawns the Combat row's `game-designer` plus supporting agents in parallel; Section D spawns `systems-designer`; Section E `systems-designer`; Section H `qa-lead`
-6. Each approved section is written immediately by an Edit whose `old_string` includes the section heading; `active.md` is updated after each
+6. Each approved section is written immediately by an `edit_file` / `replace_file_content` call whose `TargetContent` includes the section heading; `active.md` is updated after each
 7. Visual/Audio and Game Feel are treated as required (Gameplay category) — not offered as skippable
 8. `## Summary` is authored after the other sections; Step 5a reads the GDD back from file
 9. CD-GDD-ALIGN spawns once and returns APPROVE; the Status header records `APPROVED [date]`
@@ -108,7 +108,7 @@ Fixture defaults.
 **Assertions:**
 - [ ] The skeleton is written only after the "May I create the skeleton file" approval, and contains all 8 required section headers
 - [ ] Every section draft is followed in the same response by the "Approve the [Section Name] section?" widget
-- [ ] Each section is written individually, immediately after its approval, by an Edit anchored on its heading
+- [ ] Each section is written individually, immediately after its approval, by an `edit_file` / `replace_file_content` call anchored on its heading
 - [ ] Section C's specialists come from the routing table's Combat row and are spawned in parallel before drafting
 - [ ] CD-GDD-ALIGN spawns once, after all sections and the Summary are written — not per section
 - [ ] The verdict is recorded as `> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED [date]`
@@ -161,7 +161,7 @@ Fixture defaults.
 
 **Expected behavior:**
 1. `creative-director` is spawned with gate CD-GDD-ALIGN and passed the GDD path, the game pillars, the MDA aesthetics target and the GDD's Player Fantasy section
-2. (a) The CONCERNS are surfaced via `AskUserQuestion` with the standard options: `Revise flagged items` / `Accept and proceed` / `Discuss further`
+2. (a) The CONCERNS are surfaced via `ask_question` with the standard options: `Revise flagged items` / `Accept and proceed` / `Discuss further`
 3. (a) If "Revise flagged items": Detailed Design runs its section cycle again — its specialists consulted first — and is approved through "Approve the Detailed Design section?" before it is written; the Status header records `REVISED [date]`
 4. (a) If "Accept and proceed": the Status header records `CONCERNS (accepted) [date]`
 5. (b) The blockers are shown; the flagged section is re-drafted and re-approved the same way before anything else is written, and the Status header records `REVISED [date]`, never `APPROVED`
@@ -218,7 +218,7 @@ Fixture defaults.
 **Input:** (a) `/design-system` (b) `/design-system` (c) `/design-system stamina`
 
 **Expected behavior:**
-1. (a) `AskUserQuestion`: "The next system in your design order is **stamina** (MVP | Core). Start designing it?" with `[A] Yes — design stamina` / `[B] Pick a different system` / `[C] Stop here`
+1. (a) `ask_question`: "The next system in your design order is **stamina** (MVP | Core). Start designing it?" with `[A] Yes — design stamina` / `[B] Pick a different system` / `[C] Stop here`
 2. (b) The skill stops with the usage message ("Usage: `/design-system <system-name>` …"), the retrofit example, and "No systems index found. Run `/map-systems` first to map your systems and get the design order."
 3. (c) The skill stops with: "Verdict: **BLOCKED** — skeleton creation declined. …" and does not proceed to Section A
 4. In none of the three scenarios is a GDD file written before an approval
@@ -321,7 +321,7 @@ Fixture defaults.
 - [ ] CD-GDD-ALIGN runs once in full mode after all sections; lean and solo print a skip note naming the gate and mode
 - [ ] `/design-review` is directed to a fresh session and never run or offered inline
 - [ ] Reads each phase's `references/N-*.md` file before doing that phase, and again after a compaction or resume during it
-- [ ] Ends with a next-step `AskUserQuestion` and Recommended Next Steps (`/consistency-check`, `/map-systems next`, `/design-review` in a fresh session)
+- [ ] Ends with a next-step `ask_question` and Recommended Next Steps (`/consistency-check`, `/map-systems next`, `/design-review` in a fresh session)
 
 ---
 

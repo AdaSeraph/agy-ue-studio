@@ -129,7 +129,7 @@ the expansion.) Per-system overrides read via
 | `minimal` | Low | One-page `design/game-brief.md` + engine choice (its build-order field is the plan — no separate sprint plan) | **Default.** Jam projects, small scope, design already in your head |
 
 **Default**: `minimal` (the rationale block above `_yaml_helper_defaults` in
-`hooks/legacy-bash/yaml-helper.sh` carries the reasoning and the ordering
+`hooks/lib/project-config.mjs` and `studio/config-schema.json` carries the reasoning and the ordering
 constraint). **Set by**: `/start` (via `modes.rigor`), `/settings`. **Locked to
 `project.yaml`** (not locally overridable — divergence would change which
 artifacts must exist on disk).

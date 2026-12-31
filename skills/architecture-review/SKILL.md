@@ -3,9 +3,9 @@ name: architecture-review
 description: "Traceability matrix mapping GDD requirements to ADRs. Finds gaps, cross-ADR conflicts, engine compatibility. PASS/CONCERNS/NOT ASSESSED/FAIL."
 ---
 
-> **AGY Skill Meta** — Arguments: `[focus: full | coverage | consistency | engine | rtm | single-gdd path/to/gdd.md]` | Portability: `studio` | Source model hint: `opus` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/architecture-review/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/review-receipts.sh check *), Bash(bash .claude/scripts/review-receipts.sh hash *), Bash(bash .claude/scripts/adr-dep-graph.sh*), Bash(bash .claude/scripts/registry.sh validate*)`
+> **AGY Skill Meta** — Arguments: `[focus: full | coverage | consistency | engine | rtm | single-gdd path/to/gdd.md]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow`).
 
 # Architecture Review
 

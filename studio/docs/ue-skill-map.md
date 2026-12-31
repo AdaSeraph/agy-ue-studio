@@ -1,7 +1,7 @@
 # Unreal Knowledge Skill Map
 
-The routing authority for the 81 Unreal Engine knowledge skills (`/ue-*`, plus
-`/ue5-mcp`). It answers **who owns a skill and which commands brief agents with
+The routing authority for the 84 Unreal Engine knowledge skills (`/ue-*`, plus
+`/ue5-mcp`, 85 total). It answers **who owns a skill and which commands brief agents with
 it**. Its sibling, the **Domain → Skill Loading Table** in
 `studio/docs/code-pipeline.md`, answers **which skills a code story must read
 first**. The two are kept consistent by `/studio-doctor` (§ routing); when they
@@ -10,7 +10,7 @@ commands and the MCP channels route through the companion
 `studio/docs/workflow-skill-map.md` (`/studio-doctor` § wiring).
 
 > **Read one row, not the whole file.** Skills and agents that need a single
-> routing decision should `Grep` for the skill name here.
+> routing decision should use `rg` / `grep_search` for the skill name here.
 
 ## Routing lives here, not in the skills
 
@@ -29,16 +29,14 @@ studio runs in **auto-invoke mode**: every skill — knowledge and workflow — 
 itself when the work matches, in the main session *and* inside every agent. Four
 paths, the first three automatic:
 
-1. **Auto-invocation (default).** Every skill is model-invocable (no
-   `disable-model-invocation`) and its `description` leads with its triggers
-   (English + 中文触发, ≤ 320 characters). `hooks.json` sets
-   `skillListingBudgetFraction` so every description stays in the listing — over
-   budget, Claude Code silently drops the descriptions of the least-used skills,
-   and a skill without a description is rarely chosen. **Every agent carries the
-   `Skill` tool**, so a spawned agent loads the skills its task matches without
-   being told. `/studio-doctor` § auto-invoke guards all four conditions.
-2. **Preload** — an owner declares its core skill in `skills:` frontmatter, so
-   the skill is in context from the moment the agent is spawned.
+1. **Auto-invocation (default).** Every skill is model-invocable (`name` +
+   `description` in AGY YAML frontmatter) and its `description` leads with its
+   triggers (English + 中文触发, concise). AGY indexes skill descriptions from
+   `skills/*/SKILL.md` directly — no host listing-budget override is shipped in
+   `hooks.json`. Agents load matched skills by reading the skill's `SKILL.md`
+   via `view_file`.
+2. **Preload / briefing** — an owner's agent body links its core skills, so the
+   skill path is explicit as soon as the agent is spawned.
 3. **Orchestrator briefing** — the commands in the *Dispatched by* column match
    the work (code stories: the loading table in `code-pipeline.md`; everything
    else: the *Trigger* column below), pass the selected skill paths to the agents
@@ -282,8 +280,8 @@ The skills are version-agnostic knowledge; version-specific facts live in
 | `plugins/animation-warping.md` (5.8 source-verified) | `/ue-gasp-animgraph-warping` |
 | `gasp/` (Game Animation Sample distillation) | the `/ue-gasp-*` family, `/ue-animation-system` |
 | `xg-course-distillation.md` (provenance + corrections) | `/ue-controlflows`, `/ue-http-json`, `/ue-slate-standalone-program`, `/ue-thirdparty-library`, `/ue-websocket-tcp` |
-| `epic-ue-skills-plugin.md` (Epic's Claude Code plugin — merge record, reconciliations, re-sync) | `/ue5-mcp` §0, `/ue-toolset-authoring` §6, `/ue-mcp-skill-sync` §8, `detect-gaps.sh` Checks 0d–0e |
-| `scenario-ue-mcp-merge.md` (Scenario's Unreal expert skills + the ue-mcp server — merge record, mapping, reconciliations, what was left out, re-sync) | the `references/scenario-*/` folders under `/ue-editor-tools`, `/ue-animation-system`, `/ue-sequencer-cinematics`, `/ue-gameplay-framework`, `/ue-materials-rendering`, `/ue-performance-optimization`, `/ue-niagara-effects`, `/ue-world-level-streaming`; `tools/scenario-unreal/`; `/ue5-mcp` §0b and `references/ue-mcp-*.md`; `/ue-niagara-effects` `references/ue-mcp-niagara.md`; `/ue-animation-system` `references/ue-mcp-control-rig.md`; `detect-gaps.sh` Check 0f |
+| `epic-ue-skills-plugin.md` (upstream Epic UE skills plugin — merge record, reconciliations, re-sync) | `/ue5-mcp` §0, `/ue-toolset-authoring` §6, `/ue-mcp-skill-sync` §8 |
+| `scenario-ue-mcp-merge.md` (Scenario's Unreal expert skills + the ue-mcp server — merge record, mapping, reconciliations, what was left out, re-sync) | the `references/scenario-*/` folders under `/ue-editor-tools`, `/ue-animation-system`, `/ue-sequencer-cinematics`, `/ue-gameplay-framework`, `/ue-materials-rendering`, `/ue-performance-optimization`, `/ue-niagara-effects`, `/ue-world-level-streaming`; `tools/scenario-unreal/`; `/ue5-mcp` §0b and `references/ue-mcp-*.md`; `/ue-niagara-effects` `references/ue-mcp-niagara.md`; `/ue-animation-system` `references/ue-mcp-control-rig.md` |
 | `ue-ecosystem-merge.md` (2026-11 merge of twelve UE skill / agent / MCP repositories — quodsoler 2.0, UnrealXu, VibeUE, ibrews, Epic 3.1.2, UnrealMCPHub, the MCP server landscape; mapping, licenses, what was left out, re-sync) | the `references/quodsoler-5.8*/` and `references/unrealxu-*/` folders, `/ue-gameplay-cameras`, `/ue5-mcp` (`vibeue.md`, `mcp-server-landscape.md`, `agent-qa-loop.md`, `unrealhub/`), `/ue-uasset-forensics` (`blueprint-reader.md`), `/ue-testing-debugging` (`unrealhub-benchmark/`), `tools/unreal-plugins/`, `tools/blueprint-reader/`, `tools/unrealxu/` |
 | `uebox-skills-merge.md` (UEBox UE skills — merge record, tool mapping, what was left out, re-sync) | the `references/` files it lists under `/ue-materials-rendering`, `/ue-sequencer-cinematics`, `/ue-animation-system`, `/ue-procedural-generation`, `/ue-performance-optimization`, `/ue-testing-debugging`, `/ue5-mcp`, `/ue-editor-tools`, `/ue-ui-umg-slate`, `/ue-module-build-system`; `/ue-build` §2; `/asset-spec` |
 
@@ -298,71 +296,26 @@ obligation 4).
 `upstream-license: course material … Keep the host repository private.` in their
 metadata — keep any repository that hosts this studio private.
 
-## Account-synced copies
+## External synced / duplicate plugins (historical note)
 
-Some of these skills may also be enabled on the user's claude.ai account (twenty
-are for some maintainers). Claude Code syncs those into
-`~/skills/synced/` and lists each one to Claude as `anthropic-skills:<name>`
-**alongside** the project skill, so the model sees two copies and can trigger
-either. The account copy may be an older revision and never reflects the
-project's own edits, so a hit on it silently runs stale guidance.
+AGY loads `agy-ue-studio` directly as a self-contained plugin (`plugin.json`,
+`skills/`, `agents/`, `hooks.json`, `mcp_config.json`), so there are no
+account-synced skill duplicates or `skillOverrides` / `enabledPlugins` keys in
+`hooks.json`.
 
-`hooks.json` hides the account copies for this project only:
+If you previously installed upstream standalone Epic UE skill packs in another
+agent runtime, avoid enabling duplicate copies alongside `agy-ue-studio`: the
+studio already includes the reconciled skills routed to `tools-programmer`:
 
-```json
-"skillOverrides": { "anthropic-skills:ue-cpp-foundations": "off", … }
-```
-
-- **The key must be the qualified name.** A bare `"ue-cpp-foundations": "off"`
-  hides the *project* copy and leaves the account one, which is the opposite of
-  the goal. A wildcard key (`anthropic-skills:ue-*`) matches nothing. Both were
-  verified against Claude Code 2.1.281 by reading the `skills` list in a session's
-  `init` message.
-- **Why it is a list.** `skillOverrides` accepts exact names only, so the covered
-  set cannot be derived in settings. `detect-gaps.sh` derives it instead: at
-  session start it compares every project skill with what is actually synced on
-  the machine, and names any duplicate that has no `off` or
-  `user-invocable-only` key. An entry for a skill the account does not have is a
-  harmless no-op, so the list is safe on every machine.
-- **Scope.** The keys hide the account copies only in sessions in this repository.
-  The account keeps them for other projects and Cowork. To remove them everywhere,
-  turn them off in the claude.ai skills settings instead.
-
-## Epic's Claude Code plugin (merged, not installed)
-
-Epic publishes **Unreal Engine Skills for Claude Code**
-(`unreal-engine-skills-for-claude-code@claude-plugins-official`): three skills
-(`unreal-mcp`, `create-toolset`, `unreal-skill`) and a SessionStart note. The studio
-carries all of it, reconciled with its own measured MCP notes and routed to
-`tools-programmer`:
-
-| Plugin piece | Lives in |
+| Upstream piece | Lives in |
 |---|---|
 | `unreal-mcp` + its setup / operations references | `/ue5-mcp` §0, `references/epic-server-setup.md`, `references/epic-server-operations.md` |
 | `create-toolset` | `/ue-toolset-authoring` §6, `references/epic-toolset-conventions.md` |
 | `unreal-skill` | `/ue-mcp-skill-sync` §8, `references/agent-skill-authoring.md` |
-| `hooks/unreal-context.sh` | `detect-gaps.sh` Check 0e (Unreal MCP readiness) |
+| `unreal-context` readiness check | `hooks/agy-hook-router.mjs` `session-start` (Unreal MCP readiness) |
 
 Merge record, the eleven reconciliations and the re-sync procedure:
 `docs/engine-reference/unreal/epic-ue-skills-plugin.md`.
-
-**Don't install the plugin beside the studio.** Its skills would list as
-`unreal-engine-skills-for-claude-code:<skill>` next to the studio's and either could
-trigger — without the reconciliations or the owner riding along. Unlike account
-copies, **`skillOverrides` cannot hide plugin skills** (verified on Claude Code
-2.1.304: neither the qualified nor the bare key removed them from the session's
-skill list). What works is disabling the plugin for the project, so
-`hooks.json` ships:
-
-```json
-"enabledPlugins": { "unreal-engine-skills-for-claude-code@claude-plugins-official": false }
-```
-
-The plugin supplies no MCP connection of its own (no `.mcp.json`), so nothing is lost.
-A copy installed from another source (`@synced`, another marketplace) is not covered
-by that key; `detect-gaps.sh` Check 0d derives what is installed under
-`~/.claude/plugins` and names any copy that is still enabled, with the key to add to
-`.claude/settings.local.json`.
 
 ## UEBox's UE skills (merged, rewritten for this studio)
 
@@ -419,8 +372,8 @@ Domain → Skill Loading Table.
 ue-mcp (`db-lyon/ue-mcp`, MIT; npm `ue-mcp`) is a community MCP server for UE 5.4–5.8 with a C++
 bridge plugin. The studio integrates it as an optional channel beside Epic's: setup through the
 template `studio/docs/templates/ue-mcp.yml` and `init` with `--pin --no-feedback --no-hook
---no-skills`, a `hooks.json` deny on `mcp__ue-mcp__feedback`, and `detect-gaps.sh`
-Check 0f. Its six skills are merged, not installed:
+--no-skills`, and `hooks/agy-hook-router.mjs` `session-start` reports readiness and flags enabled
+feedback tools. Its six skills are merged, not installed:
 
 | ue-mcp skill | Lives in |
 |---|---|
@@ -429,9 +382,9 @@ Check 0f. Its six skills are merged, not installed:
 | `ue-mcp-niagara` | `/ue-niagara-effects` `references/ue-mcp-niagara.md` |
 | `ue-mcp-animation` | `/ue-animation-system` `references/ue-mcp-control-rig.md` |
 
-Neither upstream ships an agent definition (ue-mcp's in-editor agent is the separate, private
-UE-MCP Studio product; Scenario's `agents/` maintain its own skill repository), so the work
-routes to the existing owners above. Merge record, reconciliations and re-sync:
+Neither upstream ships a portable project agent (ue-mcp's in-editor agent is the separate, private
+UE-MCP Studio product; Scenario's upstream repository maintenance agents stay inside its own repo),
+so the work routes to the existing owners above. Merge record, reconciliations and re-sync:
 `docs/engine-reference/unreal/scenario-ue-mcp-merge.md`.
 
 ## The 2026-11 ecosystem merge (reference folders, one new skill, VibeUE vendored)
@@ -461,13 +414,12 @@ merged from a project. It is what "integrate into the command dispatch" means he
 
 1. **Place it** at `skills/<name>/SKILL.md` (+ `references/`). Name it
    `ue-<topic>`.
-2. **Format** per `studio/docs/skill-authoring-conventions.md`: trigger-first
-   `description` with `中文触发：`, `## Activation`, `## Verification Checklist`,
-   `## Related`; `portability:` tier per `studio/docs/skill-portability.md`;
-   `metadata.verified` (or `engine: UNVERIFIED`) plus provenance for vendored
-   skills. Add the CCGS keys too — `argument-hint`, `user-invocable: true`,
-   `allowed-tools` (`Read, Glob, Grep` for `universal`; add `Bash` only for
-   `pipeline`), `model: sonnet`.
+2. **Format** per `studio/docs/skill-authoring-conventions.md`: AGY YAML frontmatter
+   with `name` and `description` only (no vendor `model:` or `allowed-tools` keys),
+   trigger-first `description` with `中文触发：`, `## Activation`,
+   `## Verification Checklist`, `## Related`; `portability:` tier per
+   `studio/docs/skill-portability.md`; `metadata.verified` (or
+   `engine: UNVERIFIED`) plus provenance for vendored skills.
 3. **Keep studio routing out of the skill.** Owner, consumers and dispatchers
    live here, never in a `universal` skill (portability §3).
 4. **Pick exactly one owner** from the hierarchy above: the Tier-3 agent whose
@@ -478,18 +430,14 @@ merged from a project. It is what "integrate into the command dispatch" means he
    dispatched-by, tier, trigger) and to *Owners at a glance*. Only list a
    command under *Dispatched by* if its `SKILL.md` actually applies the
    selection rules.
-6. **Add it to the owner's and consumers' `Unreal Knowledge Skills` tables**
-   (and to the owner's `skills:` only if it is the owner's always-needed skill).
+6. **Add it to the owner's and consumers' `Unreal Knowledge Skills` tables**.
 7. **Add it to the Domain → Skill Loading Table** in `studio/docs/code-pipeline.md`
    — unless it is `engine: UNVERIFIED`, which stays out until `/learn-engine-api`
    has confirmed it against the pinned engine.
-8. **Hide the account copy** if the skill is also enabled on claude.ai: add
-   `"anthropic-skills:<name>": "off"` under `skillOverrides` in
-   `hooks.json` (§ Account-synced copies). `detect-gaps.sh` names any
-   duplicate you miss at the next session start.
-9. **Register it for QA** — a `catalog.yaml` entry with `category: knowledge` and
+8. **Register it for QA** — a `catalog.yaml` entry with `category: knowledge` and
    a spec under `studio-tests/skills/knowledge/`.
-10. **Refresh the index and check the wiring**:
-    `bash skills/studio-doctor/gen-index.sh`, then `/studio-doctor` (its
-    routing section compares this table, the agents' tables and the loading table
-    against the skills on disk), then `/skill-test static <name>`.
+9. **Refresh the index, catalogs, and check the wiring**:
+   `bash skills/studio-doctor/gen-index.sh`, then `npm run catalogs`, then
+   `npm run doctor` and `/studio-doctor` (its routing section compares this table,
+   the agents' tables and the loading table against the skills on disk), then
+   `/skill-test static <name>`.

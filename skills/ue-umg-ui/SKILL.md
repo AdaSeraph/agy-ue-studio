@@ -3,7 +3,7 @@ name: ue-umg-ui
 description: "Plain-UMG game UI in C++ (ActionRoguelike model). Triggers on BindWidget, world-space health bars, floating damage numbers, buff icons, widget following an actor, GameplayMessage-driven UI updates. 中文触发：血条/伤害数字/Buff 图标/头顶 UI。Widget techniques inside Lyra UI layers (ue-lyra-ui)."
 ---
 
-> **AGY Skill Meta** — Arguments: `[UMG widget question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[UMG widget question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE UMG Game UI (C++)
 

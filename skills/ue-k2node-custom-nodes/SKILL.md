@@ -3,7 +3,7 @@ name: ue-k2node-custom-nodes
 description: "Blueprint/C++ boundary and custom Blueprint nodes. Triggers on BlueprintCallable, BlueprintPure, BlueprintNativeEvent, meta specifiers, latent action, UBlueprintAsyncActionBase, K2Node, ExpandNode, wildcard pins, multiple exec outputs. 中文触发：蓝图与 C++ 互操作/暴露给蓝图/自定义蓝图节点/K2Node/动态引脚/蓝图异步节点。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[custom Blueprint node question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[custom Blueprint node question]` | Portability: `universal` | Version: `1.2.0`
 
 # 自定义蓝图节点 / Custom Blueprint nodes (UK2Node)
 

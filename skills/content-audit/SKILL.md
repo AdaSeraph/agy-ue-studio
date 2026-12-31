@@ -3,9 +3,9 @@ name: content-audit
 description: "Audit GDD content counts against what's implemented — planned vs built."
 ---
 
-> **AGY Skill Meta** — Arguments: `[system-name | --summary | (no arg = full audit)]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/content-audit/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[system-name | --summary | (no arg = full audit)]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys workflow,automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys workflow,automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys workflow,automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -73,14 +73,13 @@ the two happened — a reader cannot tell from a green result.
 
 1. **Read `design/gdd/systems-index.md`** for the full list of systems, their
    categories, and MVP/priority tier. Read it by section: find the headings you need
-   with the Grep tool (pattern `^#`, content mode) and Read those ranges with
-   offset and limit.
+   with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 
 2. **Registry-first count**: If `design/registry/entities.yaml` exists, read it
    first. Its `entities` and `items` sections are the cross-GDD named content
    the audit is counting, already distilled with a `source:` GDD per entry:
    ```
-   Grep pattern="^  - name:" path="design/registry/entities.yaml" output_mode="content" -A 2
+   rg -A 2 '^  - name:' design/registry/entities.yaml
    ```
    `- name:` appears in all four registry sections; keep only the names whose
    `-A 2` context shows they sit under `entities:` or `items:` (the named
@@ -95,12 +94,12 @@ the two happened — a reader cannot tell from a green result.
 
    a. Which GDDs carry a Summary (the denominator / fail-open check):
    ```
-   Grep pattern="^## Summary" glob="design/gdd/*.md" output_mode="files_with_matches"
+   rg -l -g 'design/gdd/*.md' '^## Summary'
    ```
 
    b. Which GDDs actually declare content counts (the narrowing step):
    ```
-   Grep pattern="[0-9]+[[:space:]]+(enemies|enemy types|levels|areas|maps|stages|items|weapons|equipment|abilities|skills|spells|cutscenes|conversations|dialogue scenes|bosses|quests)|(enemy|item|weapon|ability|level) types:" glob="design/gdd/*.md" output_mode="files_with_matches"
+   rg -l -g 'design/gdd/*.md' '[0-9]+[[:space:]]+(enemies|enemy types|levels|areas|maps|stages|items|weapons|equipment|abilities|skills|spells|cutscenes|conversations|dialogue scenes|bosses|quests)|(enemy|item|weapon|ability|level) types:'
    ```
 
    > **Keep the two scans separate.** `## Summary` matches every compliant GDD,
@@ -125,8 +124,8 @@ the two happened — a reader cannot tell from a green result.
 
 4. **Full-read in-scope GDD files** (or the single system GDD if a system
    name was given). This step needs the whole GDD: read it in ranges by its
-   headings (found with the Grep tool: pattern `^#`, content mode), since a
-   whole-file Read over 40 KB is refused.
+   headings (found with `rg` / `grep_search` (pattern `^#`)), since a
+   whole-file `view_file` over 40 KB is refused.
 
 5. **For each GDD, extract explicit content counts or lists**, noting the `##` section each sits under — at `standard`, a count outside the required sections (`studio/docs/workflow-modes.md`) goes on the "Not audited at this tier" list, never into the inventory. Look for patterns
    like:

@@ -26,6 +26,7 @@ venv/
 
 # Local machine & secrets
 project.local.yaml
+AGENTS.local.md
 .mcp.json
 .studio-mcp/
 .env
@@ -34,6 +35,12 @@ project.local.yaml
 *.pem
 *.key
 
+# Runtime session logs (written by native Stop hook when session_state is on)
+production/session-logs/
+
 # OS junk
 .DS_Store
 Thumbs.db
+
+# Local multi-agent teamwork metadata (never commit)
+.agents/teamwork/

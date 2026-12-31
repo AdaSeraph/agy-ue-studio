@@ -3,9 +3,9 @@ name: security-audit
 description: "Security audit — save tampering, cheat vectors, network exploits, data exposure, input validation. Before public or multiplayer release."
 ---
 
-> **AGY Skill Meta** — Arguments: `[full | network | save | input | quick]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/security-audit/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[full | network | save | input | quick]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -61,7 +61,7 @@ Read `project.yaml` to determine the following, falling back to `studio/docs/tec
   > **ABSENT DOES NOT MEAN `false`.** These keys have a reader —
   > this skill — and **no writer in the setup flow**: neither
   > `/setup-engine` nor `/start` emits a `platform:` block, and only `/settings`
-  > sets them, when someone runs it, so on most CCGS projects both keys are
+  > sets them, when someone runs it, so on most AGY UE Studio projects both keys are
   > absent. Defaulting them to `false` would skip **Category 2 (Network and
   > Multiplayer Security) on every project, genuinely multiplayer ones
   > included** — a security category failing open on a value nothing sets.

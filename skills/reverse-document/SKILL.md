@@ -3,7 +3,7 @@ name: reverse-document
 description: "Generate missing design or architecture docs from existing implementation — works backwards from code and prototypes."
 ---
 
-> **AGY Skill Meta** — Arguments: `<type> <path> (e.g., 'design Source/Game/Gameplay/Combat' or 'architecture Source/Game/Core')` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, Bash(bash "*/.claude/skills/reverse-document/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `<type> <path> (e.g., 'design Source/Game/Gameplay/Combat' or 'architecture Source/Game/Core')` | Portability: `studio`
 
 # Reverse Documentation
 
@@ -32,7 +32,7 @@ appropriate design or architecture documentation. Use this when:
 - `Source/Game/Core/EventSubsystem.cpp` → Specific file
 - `prototypes/stealth-mech/` → Prototype directory
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys workflow,system_overrides,automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys workflow,system_overrides,automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys workflow,system_overrides,automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and

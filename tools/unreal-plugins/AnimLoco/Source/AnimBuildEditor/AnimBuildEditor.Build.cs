@@ -15,7 +15,8 @@ public class AnimBuildEditor : ModuleRules
 			"AnimationBlueprintLibrary", "BlueprintGraph", "Kismet", "KismetCompiler", "Json", "JsonUtilities",
 			"AnimBuildRuntime", "ControlRig", "RigVMDeveloper", "ControlRigDeveloper", "ControlRigEditor",
 			"SkeletalMeshUtilitiesCommon", "MeshDescription", "StaticMeshDescription", "SkeletalMeshDescription",
-			"AnimationCore", "IKRig", "IKRigEditor", "Slate", "SlateCore", "ApplicationCore"
+			"AnimationCore", "IKRig", "IKRigEditor", "Slate", "SlateCore", "ApplicationCore",
+			"PhysicsUtilities", "PhysicsCore"
 		});
 	}
 }

@@ -3,7 +3,7 @@ name: ue-lyra-input
 description: "Lyra architecture (★ layer 1, every project) for gameplay input: Enhanced Input through Lyra's input stack, InputTag to ASC. Triggers on LyraInputConfig, LyraInputComponent, InputTag, IMC, key rebinding, aim sensitivity, key press doesn't activate ability. 中文触发：改键/键位重绑定/输入配置/按键不触发技能。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[input action, mapping or binding question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[input action, mapping or binding question]` | Portability: `universal`
 
 # Lyra Input System (Enhanced Input)
 

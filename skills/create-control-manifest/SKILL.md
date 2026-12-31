@@ -3,9 +3,9 @@ name: create-control-manifest
 description: "Builds a short list of must-do and never-do coding rules per system from accepted ADRs. Use when the user wants programmer rules or a cheat sheet from the ADRs, or needs it regenerated after ADR changes."
 ---
 
-> **AGY Skill Meta** — Arguments: `[update — regenerate from current ADRs] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/create-control-manifest/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/adr-status.sh*), Bash(bash .claude/scripts/md-section.sh *)`
+> **AGY Skill Meta** — Arguments: `[update — regenerate from current ADRs] [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,review_gate,automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,review_gate,automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,review_gate,automation`).
 
 Resolved above — use as-is; `--review` overrides `review_mode` for this run. No
 block → defaults in `studio/docs/config-resolution.md`.

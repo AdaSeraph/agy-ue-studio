@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 import unreal
 
 P = PARAMS  # type: ignore[name-defined]
@@ -25,8 +26,9 @@ COLD_BOOT_LOG_PATH = P.get("cold_boot_log_path") or os.path.join(PROJECT_DIR, "S
 REQUIRE_COLD_BOOT = bool(P.get("require_cold_boot_log", False))
 os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
 
+_REPO_ROOT = Path(__file__).resolve().parents[4] if "__file__" in globals() else Path(os.environ.get("AGY_UE_STUDIO_ROOT", os.getcwd()))
 for py_root in (
-    r"D:\AnmationBP\Claude-Code-Game-Studios\tools\unreal-plugins\AnimLoco\Content\Python",
+    str(_REPO_ROOT / "tools" / "unreal-plugins" / "AnimLoco" / "Content" / "Python"),
     r"D:\AnmationBP\AnimDistillCleanHub\Plugins\AnimLoco\Content\Python",
 ):
     if py_root not in sys.path:

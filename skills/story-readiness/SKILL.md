@@ -3,9 +3,9 @@ name: story-readiness
 description: "Checks whether a story is ready to implement: clear acceptance criteria, no open questions, valid ADR and dependencies. Use when the user asks if a story, or the sprint's stories, are ready to start or build."
 ---
 
-> **AGY Skill Meta** — Arguments: `[story-file-path or 'all' or 'sprint'] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/story-readiness/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/story-facts.sh *), Bash(bash .claude/scripts/adr-status.sh *)`
+> **AGY Skill Meta** — Arguments: `[story-file-path or 'all' or 'sprint'] [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,review_gate,automation,workflow,qa.level,gate_level,story_granularity,system_overrides`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,review_gate,automation,workflow,qa.level,gate_level,story_granularity,system_overrides` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,review_gate,automation,workflow,qa.level,gate_level,story_granularity,system_overrides`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.

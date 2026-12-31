@@ -3,6 +3,8 @@ name: blueprint-reader
 description: "Read Unreal Engine BlueprintUE links and Blueprint clipboard text offline as connected graphs using the bundled @ibrews/blueprint-reader CLI. Triggers on read blueprint text, parse BlueprintUE, 离线蓝图解析."
 ---
 
+> **AGY Skill Meta** — Arguments: `[url | file | --stdin]` | Portability: `universal` | Version: `1.1.0` | Risk: `safe`
+
 # Blueprint Reader (Offline Graph Parser)
 
 This skill wraps the bundled MIT-licensed tool under `tools/blueprint-reader/` (reference docs at `tools/blueprint-reader/SKILL.md` and `tools/blueprint-reader/README.md`).

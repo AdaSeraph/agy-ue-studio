@@ -15,9 +15,9 @@ For each technical requirement extracted in Phase 2, search the ADRs:
 
 1. Use the ADRs **already loaded in Phase 1b** — do not re-read them. Extract each
    ADR's "GDD Requirements Addressed" section from what is already in context.
-   (If Phase 1b ran in a mode that did not load every ADR, `Grep pattern="## GDD
-   Requirements Addressed" glob="docs/architecture/adr-*.md" output_mode="content"
-   -A 15` fills the gap without a full re-read.)
+   (If Phase 1b ran in a mode that did not load every ADR, `rg -A 15 -g
+   'docs/architecture/adr-*.md' '## GDD Requirements Addressed'` fills the gap
+   without a full re-read.)
 2. Check if it explicitly references the requirement or its GDD
 3. Check if the ADR's decision text implicitly covers the requirement
 4. Mark coverage status:
@@ -76,13 +76,13 @@ read of each story** — the same two-grep form `/test-evidence-review` uses for
 this identical extraction:
 
 ```
-Grep pattern="## Test Evidence" glob="production/epics/**/story-*.md" output_mode="content" -A 8
-Grep pattern="TR-" glob="production/epics/**/story-*.md" output_mode="content"
+rg -A 8 -g 'production/epics/**/story-*.md' '## Test Evidence'
+rg -g 'production/epics/**/story-*.md' 'TR-'
 ```
 
 - **TR-ID** — from the second grep.
 - **Test file path** — under `## Test Evidence`, captured by the first grep's `-A 8`.
-- **Status** — from the story header; add `Grep pattern="^> \*\*Status\*\*"` if not already captured.
+- **Status** — from the story header; add `rg '^> \*\*Status\*\*'` if not already captured.
 - **Story path and title** — from the file name and path; no read at all.
 
 Full-read a story only when its Test Evidence section is missing or ambiguous.
@@ -95,7 +95,7 @@ Glob the test module (`studio/docs/directory-structure.md`):
 engine configured, say the test index could not be built rather than reading an
 empty glob as "no tests". Build an index: system → [test file paths].
 
-For each test file path from Step 3b-1, confirm via Glob whether the file
+For each test file path from Step 3b-1, confirm via `find_by_name` whether the file
 actually exists. Note MISSING if the stated path does not exist.
 
 ### Step 3b-3 — Build the extended RTM

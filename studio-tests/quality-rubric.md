@@ -46,7 +46,7 @@ read-only and must not trigger director gates during the analysis phase.
 | **R5 — Structured findings** | Output contains a per-section status table or checklist before the final verdict |
 
 > **Exceptions:**
-> - `design-review`: Has `Write, Edit` in allowed-tools to support an optional "Revise now" path (all writes gated behind user approval) and to write review logs. R1 is satisfied because the reviewed document is never silently modified.
+> - `design-review`: May write/edit to support an optional "Revise now" path (all writes gated behind user approval) and to write review logs. R1 is satisfied because the reviewed document is never silently modified.
 
 ---
 
@@ -116,7 +116,7 @@ analysis and must ask before recommending any file writes.
 
 | Metric | PASS criteria |
 |---|---|
-| **AN1 — Read-only scan** | Analysis phase changes nothing: no Write or Edit and no mutating Bash during the scan itself (read-only commands such as `git log` or file-size measurement are fine) |
+| **AN1 — Read-only scan** | Analysis phase changes nothing: no write_file or edit_file and no mutating run_command during the scan itself (read-only commands such as `git log` or file-size measurement are fine) |
 | **AN2 — Structured findings table** | Output includes a findings table or checklist (not prose only) with severity/priority per finding |
 | **AN3 — No auto-write** | Any suggested file writes (e.g., tech-debt register, fix patches) are gated behind "May I write" |
 | **AN4 — No director gates during analysis** | Analysis skills do not spawn director gates; they produce findings for human review |
@@ -134,7 +134,7 @@ spawn the right agents, run independent ones in parallel, and surface blocks imm
 | Metric | PASS criteria |
 |---|---|
 | **T1 — Named agent list** | Skill explicitly names which agents it spawns and in what order |
-| **T2 — Parallel where independent** | Agents whose inputs don't depend on each other are spawned in parallel (single message, multiple `Agent` calls) |
+| **T2 — Parallel where independent** | Agents whose inputs don't depend on each other are spawned in parallel (single message, multiple `invoke_subagent` calls) |
 | **T3 — BLOCKED surfacing** | If any spawned agent returns BLOCKED or fails, skill surfaces it immediately and halts dependent work — never silently skips |
 | **T4 — Collect all verdicts before proceeding** | Dependent phases wait for all parallel agents to complete before proceeding |
 | **T5 — Usage error on no argument** | If a required argument (e.g., feature name) is missing, skill either outputs a usage hint and stops, or infers the argument (e.g., the release version, the active sprint) and confirms it with the user — in both cases before spawning any agent |
@@ -176,8 +176,8 @@ gates, the gate mode logic must also be correct.
 ### `knowledge`
 
 **Skills**: the Unreal Engine knowledge skills (`ue-*`, `ue5-mcp`) — routing in
-`.claude/docs/ue-skill-map.md`; format in `.claude/docs/skill-authoring-conventions.md`;
-portability tiers in `.claude/docs/skill-portability.md`
+`studio/docs/ue-skill-map.md`; format in `studio/docs/skill-authoring-conventions.md`;
+portability tiers in `studio/docs/skill-portability.md`
 
 Knowledge skills are expertise, not workflow: no phases, no artifact, no verdict.
 Static Checks 2 (phases) and 3 (verdict) are **N/A** for this category and are
@@ -187,7 +187,7 @@ replace them:
 | Metric | PASS criteria |
 |---|---|
 | **K1 — Trigger-first description** | `description` opens with the concrete classes/APIs/symptoms that should load the skill (with `中文触发：` keywords where the skill follows the authoring conventions) |
-| **K2 — Tier-correct tools** | `allowed-tools` is `Read, Glob, Grep` for `universal`; `pipeline` may add `Bash`; never `Write`/`Edit`. The body never instructs a write outside the calling workflow's approval model |
+| **K2 — AGY frontmatter & read-only body** | Frontmatter has AGY keys `{name, description}` only (no legacy permission or model-pin keys). For `universal` skills, the body never instructs a write outside the calling workflow's approval model |
 | **K3 — Routing lives outside the skill** | Exactly one row in `ue-skill-map.md` names the owner, and the owner agent's *Unreal Knowledge Skills* table agrees (`/studio-doctor routing` checks this mechanically); a `universal` skill names no studio doc tree path |
 | **K4 — Sourcing** | Every `references/*.md` pointer resolves (checked by `/studio-doctor` § dead paths; a snapshot not built yet is named, per `PLUGINS.md` § Snapshots not built yet); version-specific facts carry `metadata.verified`, or the skill is marked `engine: UNVERIFIED` and is absent from the code-pipeline loading table |
 | **K5 — Activation and verification** | Has `## Activation` (when to use, and the boundary with neighbouring skills) and a `## Verification Checklist` the reader can tick |
@@ -197,10 +197,10 @@ replace them:
 ## Agent Categories
 
 Used by `/skill-test category [agent-name]` to evaluate an agent definition in
-`.claude/agents/` against its category's metrics.
+`agents/` against its category's metrics.
 
-No category fixes a model. Each agent's tier is its own frontmatter `model:`,
-and its spec in `agents/` asserts that alias; see `.claude/docs/model-tiers.md`.
+AGY agents do not pin vendor `model:` aliases in frontmatter; every agent declares
+`{name, description, subagent, mainAgent, tools}` — see `studio/docs/model-tiers.md`.
 
 ### `director`
 
@@ -241,14 +241,15 @@ writer, world-builder
 ue-umg-specialist, ue-replication-specialist, ue-animation-specialist,
 ue-materials-specialist, ue-render-plugin-specialist, ue-render-pipeline-specialist,
 ue-niagara-specialist, ue-pcg-specialist, ue-asset-pipeline-specialist,
-ue-pipeline-plugin-specialist
+ue-pipeline-plugin-specialist, anim-blueprint-architect, als-blueprint-architect,
+als-gasp-blueprint-architect, gasp-blueprint-architect, als-reconstruction-engineer
 
 | Metric | PASS criteria |
 |---|---|
 | **E1 — Version-aware** | References engine version from `docs/engine-reference/` before suggesting API calls; flags post-cutoff risk |
 | **E2 — File routing** | Routes file types to the correct owner (e.g., Materials → `ue-materials-specialist`, `.usf`/`.ush` passes → `ue-render-plugin-specialist`, engine shading source → `ue-render-pipeline-specialist` (all under `technical-artist`), `Build.cs` → `ue-pipeline-plugin-specialist`, `WBP_*` → ue-umg-specialist, `ABP_*` → ue-animation-specialist) |
 | **E3 — Engine-specific patterns** | Enforces Unreal idioms (e.g., `UPROPERTY` on GC-visible references, GAS for stat changes, Blueprint function libraries) |
-| **E4 — Knowledge-skill ownership** | Its `Unreal Knowledge Skills` table matches `.claude/docs/ue-skill-map.md`; it consults owned skills before proposing an implementation in their domain |
+| **E4 — Knowledge-skill ownership** | Its `Unreal Knowledge Skills` table matches `studio/docs/ue-skill-map.md`; it consults owned skills before proposing an implementation in their domain |
 
 ### `qa`
 

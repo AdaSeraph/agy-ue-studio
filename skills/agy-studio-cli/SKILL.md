@@ -3,6 +3,8 @@ name: agy-studio-cli
 description: "Operate the unified AGY UE Studio CLI (status, doctor, list, search, route, mcp setup/serve, animloco, blueprint-read, package, ship). Use when inspecting the plugin, querying studio catalogs, or delegating to UE tooling."
 ---
 
+> **AGY Skill Meta** — Arguments: `[command] [args...]` | Portability: `universal` | Version: `1.1.0` | Risk: `caution`
+
 # AGY Studio CLI
 
 Use the cross-platform zero-dependency CLI at `cli/agy-ue-studio.mjs` (or `agy-ue-studio` if linked on `PATH`):
@@ -25,4 +27,4 @@ node cli/agy-ue-studio.mjs blueprint-read --help
 
 - [ ] `node cli/agy-ue-studio.mjs doctor --strict` exits `0`
 - [ ] For mutating MCP setups (`mcp setup`), always show `--dry-run` and obtain user approval before `--yes`
-- [ ] For AnimLoco commands, verify port `8017` and `/Game/_AnimBuild/` write scope
+- [ ] For AnimLoco commands, verify isolated port in `8011..8029` (default `8017`, never `8000`) and `/Game/_AnimBuild/` write scope

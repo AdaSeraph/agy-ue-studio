@@ -9,6 +9,7 @@ import json
 import math
 import os
 import sys
+from pathlib import Path
 import unreal
 
 P = PARAMS
@@ -20,8 +21,9 @@ OUT_DIR = P["out_dir"]
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # Ensure authoritative AnimLoco Python core is importable
+_REPO_ROOT = Path(__file__).resolve().parents[4] if "__file__" in globals() else Path(os.environ.get("AGY_UE_STUDIO_ROOT", os.getcwd()))
 for py_root in (
-    "D:/AnmationBP/Claude-Code-Game-Studios/tools/unreal-plugins/AnimLoco/Content/Python",
+    str(_REPO_ROOT / "tools" / "unreal-plugins" / "AnimLoco" / "Content" / "Python"),
     "D:/AnmationBP/ALS_UE58/Plugins/AnimLoco/Content/Python",
 ):
     if py_root not in sys.path:
@@ -534,8 +536,8 @@ MONTAGES = {
     "Mantle_1m_RH": make_montage("AM_Mantle_1m_RH", "ALS_N_Mantle_1m_RH", 0.20, 0.15, "BaseLayer"),
     "Mantle_1m_LH": make_montage("AM_Mantle_1m_LH", "ALS_N_Mantle_1m_LH", 0.20, 0.15, "BaseLayer"),
     "Mantle_2m": make_montage("AM_Mantle_2m", "ALS_N_Mantle_2m", 0.20, 0.15, "BaseLayer"),
-    "GetUp_Front": make_montage("AM_GetUp_Front", "ALS_CLF_GetUp_Front", 0.20, 0.30, "BaseLayer"),
-    "GetUp_Back": make_montage("AM_GetUp_Back", "ALS_CLF_GetUp_Back", 0.20, 0.30, "BaseLayer"),
+    "GetUp_Front": make_montage("AM_GetUp_Front", "ALS_CLF_GetUp_Front", 0.50, 0.30, "BaseLayer"),
+    "GetUp_Back": make_montage("AM_GetUp_Back", "ALS_CLF_GetUp_Back", 0.40, 0.30, "BaseLayer"),
     "TurnIP_L90": make_montage("AM_TurnIP_L90", "ALS_N_TurnIP_L90", 0.20, 0.20, "TurnRotateSlot"),
     "TurnIP_R90": make_montage("AM_TurnIP_R90", "ALS_N_TurnIP_R90", 0.20, 0.20, "TurnRotateSlot"),
     "TurnIP_L180": make_montage("AM_TurnIP_L180", "ALS_N_TurnIP_L180", 0.20, 0.20, "TurnRotateSlot"),
@@ -616,8 +618,15 @@ def sample_layer_curves(seq, ov, t, pose_kind="stand"):
                 "Layering_Arm_L_Add": 0.0, "Layering_Arm_R_Add": 1.0,
             })
         elif nm == "HandsTied":
-            d.update({"Layering_Arm_L": 1.0, "Layering_Arm_R": 1.0, "Layering_Hand_L": 1.0, "Layering_Hand_R": 1.0})
-        elif nm in ("Rifle", "PistolTwoHanded", "Bow", "Box", "Barrel"):
+            d.update({
+                "Layering_Spine": 1.0, "Layering_Head": 1.0,
+                "Layering_Arm_L": 1.0, "Layering_Arm_R": 1.0,
+                "Layering_Hand_L": 1.0, "Layering_Hand_R": 1.0,
+                "Layering_Arm_L_LS": 1.0, "Layering_Arm_R_LS": 1.0,
+                "Layering_Spine_Add": 1.0, "Layering_Head_Add": 1.0,
+                "Layering_Arm_L_Add": 0.0, "Layering_Arm_R_Add": 0.0,
+            })
+        elif nm in ("Rifle", "PistolTwoHanded", "Bow", "Box"):
             d.update({
                 "Layering_Spine": 1.0 if pose_kind in ("aim", "ready") else 0.75,
                 "Layering_Head": 1.0 if pose_kind == "aim" else 0.5,
@@ -625,14 +634,69 @@ def sample_layer_curves(seq, ov, t, pose_kind="stand"):
                 "Layering_Arm_R": 1.0,
                 "Layering_Hand_L": 1.0,
                 "Layering_Hand_R": 1.0,
-                "Enable_HandIK_L": 1.0,
+                "Enable_HandIK_L": 1.0 if nm in ("Rifle", "PistolTwoHanded") else 0.0,
+                "Enable_HandIK_R": 1.0 if (nm == "Bow" and pose_kind == "aim") else 0.0,
+            })
+        elif nm == "Barrel":
+            d.update({
+                "Layering_Spine": 0.75, "Layering_Head": 1.0,
+                "Layering_Arm_L": 1.0, "Layering_Arm_R": 1.0,
+                "Layering_Hand_L": 1.0, "Layering_Hand_R": 1.0,
+                "Layering_Arm_L_LS": 1.0, "Layering_Arm_R_LS": 1.0,
+                "Layering_Spine_Add": 1.0, "Layering_Head_Add": 0.25,
+                "Layering_Arm_L_Add": 0.0, "Layering_Arm_R_Add": 0.75,
+                "Enable_HandIK_L": 1.0, "Enable_HandIK_R": 0.0,
             })
         elif nm == "PistolOneHanded":
             d.update({"Layering_Spine": 0.85 if pose_kind == "aim" else 0.4, "Layering_Arm_R": 1.0, "Layering_Hand_R": 1.0})
         elif nm == "Torch":
-            d.update({"Layering_Arm_L": 1.0, "Layering_Hand_L": 1.0})
+            d.update({
+                "Layering_Spine": 1.0, "Layering_Head": 1.0,
+                "Layering_Arm_L": 1.0, "Layering_Arm_R": 1.0,
+                "Layering_Hand_L": 1.0, "Layering_Hand_R": 1.0,
+                "Layering_Arm_L_LS": 1.0, "Layering_Arm_R_LS": 1.0,
+                "Layering_Spine_Add": 1.0, "Layering_Head_Add": 1.0,
+                "Layering_Arm_L_Add": 0.5, "Layering_Arm_R_Add": 1.0,
+            })
         elif nm == "Binoculars":
             d.update({"Layering_Spine": 1.0 if pose_kind == "aim" else 0.4, "Layering_Head": 1.0 if pose_kind == "aim" else 0.3, "Layering_Arm_L": 1.0, "Layering_Arm_R": 1.0, "Layering_Hand_L": 1.0, "Layering_Hand_R": 1.0})
+    # Enforce exact ALS_UE58 layer weights for overlays whose FBX reimport lacked Spine/Head/LS/Add curves
+    if nm == "HandsTied":
+        d.update({
+            "Layering_Spine": 1.0, "Layering_Head": 1.0,
+            "Layering_Arm_L": 1.0, "Layering_Arm_R": 1.0,
+            "Layering_Hand_L": 1.0, "Layering_Hand_R": 1.0,
+            "Layering_Arm_L_LS": 1.0, "Layering_Arm_R_LS": 1.0,
+            "Layering_Spine_Add": 1.0, "Layering_Head_Add": 1.0,
+            "Layering_Arm_L_Add": 0.0, "Layering_Arm_R_Add": 0.0,
+        })
+    elif nm == "Torch":
+        d.update({
+            "Layering_Spine": 1.0, "Layering_Head": 1.0,
+            "Layering_Arm_L": 1.0, "Layering_Arm_R": 1.0,
+            "Layering_Hand_L": 1.0, "Layering_Hand_R": 1.0,
+            "Layering_Arm_L_LS": 1.0, "Layering_Arm_R_LS": 1.0,
+            "Layering_Spine_Add": 1.0, "Layering_Head_Add": 1.0,
+            "Layering_Arm_L_Add": 0.5, "Layering_Arm_R_Add": 1.0,
+        })
+    elif nm == "Barrel":
+        d.update({
+            "Layering_Spine": 0.75, "Layering_Head": 1.0,
+            "Layering_Arm_L": 1.0, "Layering_Arm_R": 1.0,
+            "Layering_Hand_L": 1.0, "Layering_Hand_R": 1.0,
+            "Layering_Arm_L_LS": 1.0, "Layering_Arm_R_LS": 1.0,
+            "Layering_Spine_Add": 1.0, "Layering_Head_Add": 0.25,
+            "Layering_Arm_L_Add": 0.0, "Layering_Arm_R_Add": 0.75,
+        })
+    # Enforce strict ALS Hand IK gating invariants regardless of raw FBX curve noise
+    if nm not in ("Rifle", "PistolTwoHanded", "Barrel"):
+        d["Enable_HandIK_L"] = 0.0
+    elif d.get("Enable_HandIK_L", 0.0) <= 0.0:
+        d["Enable_HandIK_L"] = 1.0
+    if nm == "Bow":
+        d["Enable_HandIK_R"] = 1.0 if pose_kind == "aim" else 0.0
+    else:
+        d["Enable_HandIK_R"] = 0.0
     return d
 
 def rel_tf(pose, from_bone, to_bone):
@@ -687,6 +751,24 @@ for ov in OVERLAY_SPECS:
         "sheet_hand_r_cs": [round(hr_cs.x, 1), round(hr_cs.y, 1), round(hr_cs.z, 1)],
         "sheet_hand_l_cs": [round(hl_cs.x, 1), round(hl_cs.y, 1), round(hl_cs.z, 1)],
     })
+    # Bake strict Enable_HandIK_L / Enable_HandIK_R curves onto duplicated /Game/_AnimBuild overlay sequences
+    # so GetCurveValue("Enable_HandIK_L") matches 1.0 ONLY on {Rifle, PistolTwoHanded, Barrel} and 0.0 elsewhere!
+    _ik_l_val = 1.0 if ov["name"] in ("Rifle", "PistolTwoHanded", "Barrel") else 0.0
+    for _sk_key, _ik_r_val in (
+        (ov["sheet"], 0.0),
+        (ov["sweep"], 1.0 if ov["name"] == "Bow" else 0.0),
+        (ov["sweep_crouch"], 1.0 if ov["name"] == "Bow" else 0.0),
+    ):
+        if not _sk_key or _sk_key not in COPIES:
+            continue
+        _oseq = COPIES[_sk_key]
+        _ol = max(0.05, float(AL.get_sequence_length(_oseq)))
+        for _cn, _cv in (("Enable_HandIK_L", _ik_l_val), ("Enable_HandIK_R", _ik_r_val)):
+            if AL.does_curve_exist(_oseq, _cn, FLOAT):
+                AL.remove_curve(_oseq, _cn, False)
+            AL.add_curve(_oseq, _cn, FLOAT, False)
+            AL.add_float_curve_keys(_oseq, _cn, [0.0, _ol], [float(_cv), float(_cv)])
+        EA.save_asset(f"{ANIM_DIR}/{_sk_key}", only_if_is_dirty=False)
 
 # Save exact Mantle curve samples (relative Z/Forward root path from ALS_N_Mantle_1m_RH and ALS_N_Mantle_2m)
 def extract_mantle_curve(seq_key):
@@ -719,11 +801,29 @@ for k, label in [("ALS_N_Walk_F", "walk"), ("ALS_N_Run_F", "run"), ("ALS_N_Sprin
     bk = curve_baker.bake_curves_from_tracks({"times": times, "tracks": tr}, PROF, stance="crouch" if label == "crouch" else "stand")
     anim_speeds[label] = bk["inferred_speed_cm_s"]
 
+# Build clean-room PhysicsAsset inside TARGET_ROOT without modifying /Game/RawInputs SKM_AnimMan
+pa_path = f"{TARGET_ROOT}/PA_DistilledALS"
+pa_res = {"ok": False, "asset_path": pa_path}
+if hasattr(unreal, "AnimLocoCleanRoomLibrary") and hasattr(unreal.AnimLocoCleanRoomLibrary, "create_physics_asset"):
+    if EA.does_asset_exist(pa_path):
+        EA.delete_asset(pa_path)
+    pa_res = json.loads(unreal.AnimLocoCleanRoomLibrary.create_physics_asset(
+        skeletal_mesh_path=MESH_PATH,
+        target_asset_path=pa_path,
+        assign_to_mesh=False,
+        min_bone_size=15.0,
+        disable_collisions_by_default=False,
+    ))
+    if not pa_res.get("ok"):
+        raise RuntimeError(f"create_physics_asset failed: {pa_res}")
+
 stage1_report = {
     "ok": True,
     "target_root": TARGET_ROOT,
     "skeleton_path": SKEL_PATH,
     "mesh_path": MESH_PATH,
+    "physics_asset_path": pa_path if pa_res.get("ok") else "",
+    "physics_asset_report": pa_res,
     "profile": PROF,
     "copied_count": len(COPIES),
     "slide_anims": SLIDE_COPIES,

@@ -32,7 +32,7 @@ finding or the verdict. `[engine]` is the lowercased `engine.name` from
 engine-reference paths out.
 
 ```
-Bash: bash scripts/studio/review-receipts.sh check "[latest-report]" docs/architecture/adr-*.md design/gdd/*.md docs/architecture/tr-registry.yaml docs/architecture/architecture.md docs/engine-reference/[engine]/*.md docs/engine-reference/[engine]/modules/*.md project.yaml studio/docs/technical-preferences.md docs/consistency-failures.md skills/architecture-review/SKILL.md skills/architecture-review/references/*.md
+Run: bash scripts/studio/review-receipts.sh check "[latest-report]" docs/architecture/adr-*.md design/gdd/*.md docs/architecture/tr-registry.yaml docs/architecture/architecture.md docs/engine-reference/[engine]/*.md docs/engine-reference/[engine]/modules/*.md project.yaml studio/docs/technical-preferences.md docs/consistency-failures.md skills/architecture-review/SKILL.md skills/architecture-review/references/*.md
 ```
 
 Phase 8 stamps the same list into this run's report; keep the two identical,
@@ -81,12 +81,12 @@ without those lines was written before they existed and covers nothing.
   existed. Proceed with the full review; this run's report will carry the
   first stamps.
 
-Before reading any full document, use Grep to extract `## Summary` sections
+Before reading any full document, use `rg` / `grep_search` to extract `## Summary` sections
 from all GDDs and ADRs:
 
 ```
-Grep pattern="## Summary" glob="design/gdd/*.md" output_mode="content" -A 4
-Grep pattern="## Summary" glob="docs/architecture/adr-*.md" output_mode="content" -A 3
+rg -A 4 -g 'design/gdd/*.md' '## Summary'
+rg -A 3 -g 'docs/architecture/adr-*.md' '## Summary'
 ```
 
 **Fail open on a missing Summary.** Establish the denominator: glob
@@ -127,7 +127,7 @@ threading, platform needs. Those live in a known set of sections; Overview and
 Player Fantasy are narrative and yield none.
 
 ```
-Grep pattern="^## (Detailed Rules|Detailed Design|Formulas|Dependencies|Tuning Knobs|Acceptance Criteria)" glob="design/gdd/*.md" output_mode="content" -A 40
+rg -A 40 -g 'design/gdd/*.md' '^## (Detailed Rules|Detailed Design|Formulas|Dependencies|Tuning Knobs|Acceptance Criteria)'
 ```
 
 Accept **either** `## Detailed Rules` or `## Detailed Design` — the design
@@ -145,7 +145,7 @@ the dependency edges — not Context, Consequences, Alternatives, Migration Plan
 Validation Criteria, which explain *why* a decision was made.
 
 ```
-Grep pattern="^## (Status|Decision|GDD Requirements Addressed|Engine Compatibility|ADR Dependencies|Performance Implications)" glob="docs/architecture/adr-*.md" output_mode="content" -A 30
+rg -A 30 -g 'docs/architecture/adr-*.md' '^## (Status|Decision|GDD Requirements Addressed|Engine Compatibility|ADR Dependencies|Performance Implications)'
 ```
 
 Interpret against **N_adr**, and distinguish the two zero-match cases — they are

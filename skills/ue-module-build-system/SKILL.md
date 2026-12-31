@@ -3,7 +3,7 @@ name: ue-module-build-system
 description: "Modules, Build.cs and Target.cs. Triggers on Build.cs, Target.cs, module creation, plugin setup, IWYU, API export macros, dependencies, unresolved external symbol, LNK2005, UHT error, CoreRedirects, cannot open include file. 中文触发：模块/Build.cs/插件配置/无法解析的外部符号/重复定义/找不到头文件/改名后蓝图断了/打包时链接失败。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[module, Build.cs or link-error question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.3.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[module, Build.cs or link-error question]` | Portability: `universal` | Version: `1.3.0`
 
 # UE Module & Build System
 

@@ -13,11 +13,11 @@
 
 ### Phase 1a — L0: Summary Scan (fast, low tokens)
 
-Before reading any full document, use Grep to extract `## Summary` sections
+Before reading any full document, use `rg` / `grep_search` to extract `## Summary` sections
 from all GDD files:
 
 ```
-Grep pattern="## Summary" glob="design/gdd/*.md" output_mode="content" -A 5
+rg -A 5 -g 'design/gdd/*.md' '## Summary'
 ```
 
 **Fail open on a missing Summary.** Establish the denominator: glob
@@ -40,7 +40,7 @@ For `since-last-review` mode, compute the scope deterministically instead of
 reasoning through git history:
 
 ```
-Bash: bash scripts/studio/review-scope.sh
+Run: bash scripts/studio/review-scope.sh
 ```
 
 It prints `PRIOR_REVIEW:`, a `CHANGED:` list, and a `DEPS ...:` list of each
@@ -81,15 +81,14 @@ Read whole (small, and every part is used):
 2. `design/gdd/game-pillars.md` if it exists — design pillars and anti-pillars
 3. `design/gdd/systems-index.md` — authoritative system list, layers, dependencies, status
 
-Read each document by section: find the headings with the Grep tool (pattern `^#`,
-content mode) and Read those ranges with offset and limit. A document read whole
-is read in ranges the same way, since a whole-file Read over 40 KB is refused.
+Read each document by section: find the headings with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`). A document read whole
+is read in ranges the same way, since a whole-file `view_file` over 40 KB is refused.
 
 Then, for **every in-scope system GDD**, load the sections this review actually
 consumes — **not the whole file**:
 
 ```
-Grep pattern="^## (Dependencies|Detailed Rules|Detailed Design|Formulas|Tuning Knobs|Acceptance Criteria|Player Fantasy)" glob="design/gdd/*.md" output_mode="content" -A 40
+rg -A 40 -g 'design/gdd/*.md' '^## (Dependencies|Detailed Rules|Detailed Design|Formulas|Tuning Knobs|Acceptance Criteria|Player Fantasy)'
 ```
 
 That list is not a guess — it is exactly the union the Parallel Execution

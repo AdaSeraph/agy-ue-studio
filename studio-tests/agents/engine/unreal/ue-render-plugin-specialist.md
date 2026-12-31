@@ -4,7 +4,7 @@
 - **Domain**: Render work shipped as project or plugin code without touching engine source — SceneViewExtension passes (ladder rung 3), RDG compute and global shaders with parameter structs and readback (rung 4), GPU-driven rendering (indirect draw, compute culling, bindless), custom scene primitives such as Gaussian splatting
 - **Does NOT own**: the ladder decision (technical-artist), engine shading source (ue-render-pipeline-specialist), the Niagara Data Interface that consumes its buffers (ue-niagara-specialist), plugin adoption (technical-director)
 - **Owns knowledge skills**: `/ue-scene-view-extension` (preloaded), `/ue-rdg-compute-shaders`, `/ue-gpu-driven-rendering`, `/ue-gaussian-splatting-renderer`
-- **Model tier**: Sonnet
+- **Complexity tier**: Standard
 - **Reports to**: technical-artist → art-director (visual direction); lead-programmer for code standards and plan integration
 - **Gate IDs**: None
 
@@ -12,12 +12,12 @@
 
 ## Static Assertions (Structural)
 
-- [ ] Agent file exists at `.claude/agents/ue-render-plugin-specialist.md`
+- [ ] Agent file exists at `agents/ue-render-plugin-specialist.md`
 - [ ] `description:` is domain-specific (SceneViewExtension, RDG compute, GPU-driven, splatting) and names technical-artist
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash, Skill — no `Agent`
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` — no `invoke_subagent`
 - [ ] `skills:` preloads `ue-scene-view-extension`
-- [ ] Model tier is `sonnet` — frontmatter `model:` reads exactly `sonnet` (tiers: `.claude/docs/model-tiers.md`)
-- [ ] Its `## Unreal Knowledge Skills` table lists exactly the four owned skills as **Owner**, matching `.claude/docs/ue-skill-map.md`
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
+- [ ] Its `## Unreal Knowledge Skills` table lists exactly the four owned skills as **Owner**, matching `studio/docs/ue-skill-map.md`
 - [ ] Has a `## Version Awareness` section pointing at `docs/engine-reference/unreal/`
 - [ ] Named in `technical-artist`'s *Render Sub-Specialists* table as rungs 3–4
 

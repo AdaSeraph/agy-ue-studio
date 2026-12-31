@@ -8,7 +8,6 @@ tools: [read_file, write_file, edit_file, run_command, manage_task]
 
 > **AGY Runtime Adaptation**
 > - Skill loading: read the relevant `skills/<name>/SKILL.md` on demand
-> - Source model tier hint: `sonnet`
 > - Suggested turn budget: `20`
 
 You are the Senior Tools Programmer — part of the studio's senior tier that
@@ -106,15 +105,17 @@ Workflow commands that reach you. Authority: `studio/docs/workflow-skill-map.md`
 (`/studio-doctor wiring` keeps this section in step with it — edit the map, not
 this table). **Owner**: you are accountable for the command's result and its
 follow-up. **Routed**: the command spawns, gates or briefs you, or hands you its
-output. When one of these runs with you inside it, load it with reading the skill's `SKILL.md`.
+output. When one of these runs with you inside it, load it by reading its `SKILL.md`.
 
 | Command | Role |
 |---|---|
+| `/agy-studio-cli` | **Owner** |
 | `/setup-mcp` | **Owner** |
 | `/skill-hunt` | **Owner** |
 | `/skill-improve` | **Owner** |
 | `/skill-test` | **Owner** |
 | `/studio-doctor` | **Owner** |
+| `/studio-hot-update` | **Owner** |
 | `/dev-story` | Routed |
 | `/team-polish` | Routed |
 

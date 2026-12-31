@@ -7,11 +7,11 @@
 # Replaces the hand-run section steps in /create-control-manifest, /create-epics,
 # /create-stories, /dev-story, /propagate-design-change and /story-done.
 #
-# EMITS OBSERVATIONS, NOT A VERDICT (CLAUDE.md, "Helpers in .claude/scripts/").
+# EMITS OBSERVATIONS, NOT A VERDICT (AGENTS.md, "Helpers in scripts/studio/").
 # A section's status is the rule below applied to its lines; whether a
 # Placeholder section blocks anything is the calling skill's call.
 #
-# Usage: bash .claude/scripts/md-section.sh <command> FILE [args]
+# Usage: bash scripts/studio/md-section.sh <command> FILE [args]
 #   list FILE                       every heading: level, first and last line, title
 #   status FILE [HEADING ...]       COMPLETE / EMPTY / PLACEHOLDER per section
 #                                   (every section when no HEADING is given)
@@ -111,7 +111,7 @@ STDIN_FILE=""; NEW=""; STATUS_FILE=""
 cleanup() { rm -f "$STDIN_FILE" "$NEW" "$STATUS_FILE"; }
 trap cleanup EXIT
 if [ "$CMD" = replace ] || [ "$CMD" = insert-before ] || [ "$CMD" = set-field ]; then
-  NEW=$(mktemp "$DIR/.ccgs-md-XXXXXX" 2>/dev/null) || { echo "md-section: cannot create a temporary file in $DIR" >&2; exit 1; }
+  NEW=$(mktemp "$DIR/.agy-md-XXXXXX" 2>/dev/null) || { echo "md-section: cannot create a temporary file in $DIR" >&2; exit 1; }
   STATUS_FILE="$NEW.status"
 fi
 if [ "$CMD" = replace ] || [ "$CMD" = insert-before ]; then

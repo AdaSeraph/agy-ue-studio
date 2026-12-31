@@ -3,7 +3,7 @@ name: ue-game-features
 description: "Lyra architecture (★ layer 1): Game Feature plugins and modular gameplay — how every feature ships. Triggers on GameFeatureAction, GameFeatureData, GameFrameworkComponentManager, init state, modular pawn/controller/state components, Lyra-style modular architecture. 中文触发：GameFeature/模块化玩法/插件化功能/初始化状态。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[game feature or modular component question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[game feature or modular component question]` | Portability: `universal` | Version: `1.2.0`
 
 # UE Game Features and Modular Gameplay
 

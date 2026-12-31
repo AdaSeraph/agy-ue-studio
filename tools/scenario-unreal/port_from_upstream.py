@@ -2,7 +2,7 @@
 
 Usage: python3 -I tools/scenario-unreal/port_from_upstream.py <upstream>/skills/game-engines/unreal .
 
-Writes .claude/skills/<owner>/references/scenario-<domain>/*.md and
+Writes skills/<owner>/references/scenario-<domain>/*.md and
 tools/scenario-unreal/<upstream skill>/scripts/* (verbatim). Prints a summary.
 """
 
@@ -33,14 +33,14 @@ PRECEDENCE = {
     "expert": (
         "Epic's MCP usage contract is `/ue5-mcp` §0 (ue-mcp's is §0b); the build and test gate "
         "is `/ue-build`; \"done\" needs a retained screenshot in `production/qa/evidence/` "
-        "(`.claude/docs/run-and-observe.md`). The macOS sections apply only on a Mac; the toolkit "
+        "(`studio/docs/run-and-observe.md`). The macOS sections apply only on a Mac; the toolkit "
         "also resolves Windows and Linux engine paths."
     ),
     "pipeline-automation": (
         "`/ue-build` is the compile and test gate, so a BuildCookRun or RunUAT recipe here is "
         "packaging, not the story gate. Import naming and folders follow "
         "`references/content-import-organize.md` and the project's naming config. Agents never "
-        "hand-write `.uasset` or `.umap` files (`.claude/settings.json` denies it)."
+        "hand-write `.uasset` or `.umap` files (`hooks.json` denies it)."
     ),
     "animation": (
         "Motion Matching, GASP and Mover depth is in the `/ue-gasp-*` family; IK retargeting also "
@@ -53,7 +53,7 @@ PRECEDENCE = {
         "architecture (`/ue-lyra-experiences`)."
     ),
     "gameplay": (
-        "**Lyra architecture wins** (`.claude/docs/code-pipeline.md` § Lyra baseline). Gameplay is "
+        "**Lyra architecture wins** (`studio/docs/code-pipeline.md` § Lyra baseline). Gameplay is "
         "built on Lyra (Experiences and PawnData `/ue-lyra-experiences`, GameFeature plugins "
         "`/ue-game-features`, tag-routed input `/ue-lyra-input`, CommonUI layers `/ue-lyra-ui`), "
         "then GAS the Lyra way (`/ue-gameplay-abilities`: ability sets, **ASC on the PlayerState**). "
@@ -98,7 +98,7 @@ def short_banner(domain, upstream_file):
         f"`skills/game-engines/unreal/scenario-unreal-{domain}/{upstream_file}` @ `{UPSTREAM_COMMIT}` "
         f"(MIT, © 2026 Scenario Inc.). **Engine: UNVERIFIED** (upstream targets UE 5.8 and ran "
         f"nothing inside Unreal). This template's precedence, path conventions and sibling mapping: "
-        f"`overview.md` in this folder. Large file: Grep a heading (`^#`) and read that range.\n\n"
+        f"`overview.md` in this folder. Large file: search for a heading with grep_search/rg (`^#`) and read that range.\n\n"
     )
 
 
@@ -122,7 +122,7 @@ def banner(domain, upstream_file):
         f"skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, "
         f"`scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this "
         f"template. Paths under `<upstream-build>/` name the upstream author's build project: "
-        f"provenance only. Large file: find a heading with Grep (`^#`) and read that range.\n\n"
+        f"provenance only. Large file: find a heading with grep_search/rg (`^#`) and read that range.\n\n"
     )
 
 
@@ -205,7 +205,7 @@ def main():
     written = []
     for domain, (owner, folder) in MAP.items():
         up = SRC / f"scenario-unreal-{domain}"
-        dest = REPO / ".claude/skills" / owner / "references" / folder
+        dest = REPO / "skills" / owner / "references" / folder
         dest.mkdir(parents=True, exist_ok=True)
 
         body, desc = strip_frontmatter((up / "SKILL.md").read_text(encoding="utf-8"))

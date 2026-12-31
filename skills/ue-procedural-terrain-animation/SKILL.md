@@ -3,7 +3,7 @@ name: ue-procedural-terrain-animation
 description: "Grow traversal geometry at runtime so characters can cross terrain — procedural bridges, ladders and ramps from line traces and splines. Triggers on terrain-adaptive traversal, spline bridge/ladder generation, auto-generate a bridge across a gap. 中文触发：程序化桥梁/自适应地形通行/样条生成。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[traversal geometry question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[traversal geometry question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE5 Procedural Terrain-Adaptive Animation
 

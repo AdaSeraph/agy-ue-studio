@@ -3,9 +3,9 @@ name: skill-improve
 description: "Improve a skill via a test-fix-retest loop — static checks, targeted fixes, keep or revert on score change."
 ---
 
-> **AGY Skill Meta** — Arguments: `[skill-name]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/skill-improve/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[skill-name]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -37,10 +37,7 @@ Example: /skill-improve tech-debt
 Verify `skills/[name]/SKILL.md` exists. If not, stop with:
 "Skill '[name]' not found."
 
-Glob `CCGS Skill Testing Framework/catalog.yaml`. When it exists, say so first:
-"`CCGS Skill Testing Framework/` was renamed `studio-tests/` in 1.2.0, and this
-skill reads only `studio-tests/`. Move any specs you wrote there; UPGRADING.md
-(v1.1.3 → v1.2.0, `studio-tests/`) says how." Then go on.
+If a legacy `Skill Testing Framework/catalog.yaml` directory exists, note that specs now live exclusively under `studio-tests/` and migrate any custom specs there before continuing.
 
 ---
 
@@ -102,10 +99,10 @@ For each failing or warning **static** check, identify the exact gap:
 - **Check 1 fail** → which frontmatter field is missing
 - **Check 2 fail** → how many phases found vs. minimum required
 - **Check 3 fail** → no verdict keywords anywhere in the skill body
-- **Check 4 fail** → Write or Edit in allowed-tools but no ask-before-write language
+- **Check 4 fail** → mutating `write_file`/`edit_file` instructions without ask-before-write language
 - **Check 5 warn** → no follow-up or next-step section at the end
-- **Check 6 warn** → `context: fork` set but fewer than 5 phases found
-- **Check 7 warn** → argument-hint is empty or doesn't match documented modes
+- **Check 6 warn** → legacy `context: fork` set with fewer than 5 phases found
+- **Check 7 warn** → `Arguments:` in `AGY Skill Meta` is empty or doesn't match documented modes
 
 For each failing or warning **category** check (if category was assigned in Phase 2b),
 identify the exact gap in the skill's text. For example:
@@ -173,7 +170,7 @@ Report: "Combined score did not improve."
 Show what changed and why it may not have helped.
 Ask: "May I restore `skills/[name]/SKILL.md` to the content it had before this run?"
 — naming every file Phase 5 wrote.
-If yes: write the content recorded in Phase 5 back to each file with Write; if no, leave the files as written. Never
+If yes: write the content recorded in Phase 5 back to each file with `write_file`; if no, leave the files as written. Never
 `git checkout` it — that returns the last *committed* version and discards any edits
 made before this run that were not yet committed.
 

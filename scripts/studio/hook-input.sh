@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # hook-input.sh — what a PreToolUse payload for Write or Edit says, read one
 # way: the tool, the file it writes (made project-relative), the subagent that
-# calls it, and the content the file will hold once the call has run. The hooks
-# that check writes (validate-registry.sh, validate-write.sh) and reads
-# (validate-read.sh) read the payload through this script, so the JSON
-# decoding and the Edit rebuild exist once.
+# calls it, and the content the file will hold once the call has run. Native AGY
+# hooks parse payloads in hooks/agy-hook-router.mjs and hooks/lib/guards.mjs;
+# this helper remains available so external shell callers share one JSON
+# decoder and Edit rebuild.
 #
-# EMITS OBSERVATIONS, NOT A VERDICT (CLAUDE.md, "Helpers in .claude/scripts/").
+# EMITS OBSERVATIONS, NOT A VERDICT (AGENTS.md, "Helpers in scripts/studio/").
 #
-# Usage: bash .claude/scripts/hook-input.sh [--root DIR] [--new FILE] < payload.json
+# Usage: bash scripts/studio/hook-input.sh [--root DIR] [--new FILE] < payload.json
 #   --new FILE   also write the content the file will hold to FILE: Write's
 #                content, or Edit's old_string replaced by new_string in the
 #                current file (first match, or every one with replace_all)
@@ -23,8 +23,8 @@
 #   existed <yes | no | ->      the file was there before the call
 #   agent <agent_type | ->      set when a subagent makes the call
 #   replace_all <true | false>
-#   bounded <yes | no>          Read only: the read gives an offset or a limit
-#                               (validate-read.sh)
+#   bounded <yes | no>          Read only: checks offset or limit only (StartLine/
+#                               EndLine are also checked by isReadBounded in hooks/lib/guards.mjs)
 #   new <ok | -> | new <unread FIELD> | new <notfound> | new <empty-old>
 #       (only with --new): ok, the content is in FILE; unread, the payload
 #       has no such string; notfound, old_string is not in the current file;

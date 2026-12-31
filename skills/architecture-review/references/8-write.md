@@ -43,7 +43,7 @@ before this run edited them records the old content, and the next run reads
 this run's own edit as `CHANGED`.
 
 ```
-Bash: bash scripts/studio/review-receipts.sh hash docs/architecture/adr-*.md design/gdd/*.md docs/architecture/tr-registry.yaml docs/architecture/architecture.md docs/engine-reference/[engine]/*.md docs/engine-reference/[engine]/modules/*.md project.yaml studio/docs/technical-preferences.md docs/consistency-failures.md skills/architecture-review/SKILL.md skills/architecture-review/references/*.md
+Run: bash scripts/studio/review-receipts.sh hash docs/architecture/adr-*.md design/gdd/*.md docs/architecture/tr-registry.yaml docs/architecture/architecture.md docs/engine-reference/[engine]/*.md docs/engine-reference/[engine]/modules/*.md project.yaml studio/docs/technical-preferences.md docs/consistency-failures.md skills/architecture-review/SKILL.md skills/architecture-review/references/*.md
 ```
 
 It is the same list as Phase 1a's check, with `[engine]` filled in the same way.

@@ -5,7 +5,7 @@
 `/tech-debt` tracks technical debt through four subcommands: `scan`, `add`,
 `prioritize` and `report`. With no subcommand it prints usage and stops with
 Verdict FAIL. `scan` searches the code root (`Source/`, resolved per
-`.claude/docs/code-root-resolution.md`) for `TODO`, `FIXME`, `HACK` and `@deprecated` markers,
+`studio/docs/code-root-resolution.md`) for `TODO`, `FIXME`, `HACK` and `@deprecated` markers,
 duplicated blocks, files over 500 lines and functions over 50 lines, sorts the
 findings into six debt categories, states how many files it covered, and asks
 "May I write these findings to `docs/tech-debt-register.md`?" before appending
@@ -15,7 +15,7 @@ skill's Debt Register Format (next `TD-NNN`, ten columns, an `Added` date). A
 scan over zero source files is `NOT ASSESSED — no source files to scan`, an
 unresolved code root is `NOT ASSESSED — code root unresolved`, and both write
 nothing. `add` collects an
-entry through prompts and three `AskUserQuestion` choices, then asks "May I append
+entry through prompts and three `ask_question` choices, then asks "May I append
 this entry to `docs/tech-debt-register.md`?". `prioritize` scores each register
 item as `impact ÷ effort` from its Impact and Effort columns, re-sorts
 and asks before writing it back; it recommends what goes in the next sprint, or at
@@ -31,7 +31,7 @@ subcommand), NOT ASSESSED.
 
 Verified automatically by `/skill-test static` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains verdict keywords: REGISTER UPDATED, NO NEW DEBT FOUND
 - [ ] Contains "May I write" language (skill writes to debt register)
@@ -50,7 +50,7 @@ invoked.
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---

@@ -43,7 +43,7 @@ decides *whether* the panel runs, `workflow` decides *how wide* it is.
 - `lean` → run the panel (phase gates always run in lean mode — this is their purpose).
 - `full` → run the panel.
 
-**Axis 2 — `workflow` decides the panel width.** Directors are Opus-tier, so the
+**Axis 2 — `workflow` decides the panel width.** Directors are top-tier review agents, so the
 panel is sized to the project rather than fixed at four. The gate still runs at
 every tier; only its breadth scales:
 
@@ -64,7 +64,7 @@ UX spec set for them to assess.
 > the strictest verdict returned by *whoever ran* still wins. Do not infer PASS
 > from a perspective that was never consulted.
 
-Before generating the final verdict, spawn the directors for the resolved tier as **parallel subagents** via `invoke_subagent` using the parallel gate protocol from `studio/docs/director-gates.md`. Issue all the `Agent` calls simultaneously — do not wait for one before starting the next.
+Before generating the final verdict, spawn the directors for the resolved tier as **parallel subagents** via `invoke_subagent` using the parallel gate protocol from `studio/docs/director-gates.md`. Issue all the `invoke_subagent` calls simultaneously — do not wait for one before starting the next.
 
 **Gate IDs:**
 
@@ -93,8 +93,8 @@ gate files:
   line of `design/game-brief.md`), and the art bible path.
 
 Tell each director to read any GDD, ADR or the art bible by section: find the
-headings with the Grep tool (pattern `^#`, content mode) and Read those
-ranges with offset and limit.
+headings with `rg` / `grep_search` (pattern `^#`) and read those
+ranges with `view_file` (`StartLine`/`EndLine`).
 
 Pass each context item as one of three things, so no director has to guess:
 - **Present** — its path or value (`0` blocked stories is a value).

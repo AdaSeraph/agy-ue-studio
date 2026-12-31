@@ -3,7 +3,7 @@ name: team-release
 description: "Orchestrate the release team — release-manager, qa-lead, devops-engineer, producer — to execute a release from candidate to deployment."
 ---
 
-> **AGY Skill Meta** — Arguments: `[version number or 'next'] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, TaskCreate, TaskGet, TaskList, TaskUpdate, Bash(bash "*/.claude/skills/team-release/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[version number or 'next'] [--review full | lean | solo]` | Portability: `studio`
 
 # Team Release
 
@@ -26,7 +26,7 @@ in `autonomous` mode it runs end to end, recording each phase outcome via
 
 ## Phase 0: Resolve Config
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,team.size,workflow,project.stage`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,team.size,workflow,project.stage` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,team.size,workflow,project.stage`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.
@@ -103,16 +103,16 @@ enforced.**
 ## How to Delegate
 
 Use the `invoke_subagent` tool to spawn each team member as a subagent:
-- `subagent_type: release-manager` — Release tag, versioning, changelog, patch notes, deployment
-- `subagent_type: qa-lead` — Test sign-off, regression suite, release quality gate
-- `subagent_type: devops-engineer` — Build pipeline, artifacts, deployment automation
-- `subagent_type: security-engineer` — Security audit for online/multiplayer/data features
-- `subagent_type: analytics-engineer` — Telemetry event verification and dashboard readiness
-- `subagent_type: community-manager` — Launch communication, written from the patch notes
-- `subagent_type: producer` — Go/no-go decision, stakeholder communication
-- `subagent_type: network-programmer` — Netcode stability sign-off (invoke if game has multiplayer)
-- `subagent_type: localization-lead` — Translation completeness sign-off (Phase 4)
-- `subagent_type: performance-analyst` — Performance benchmarks against targets (Phase 4)
+- `release-manager` — Release tag, versioning, changelog, patch notes, deployment
+- `qa-lead` — Test sign-off, regression suite, release quality gate
+- `devops-engineer` — Build pipeline, artifacts, deployment automation
+- `security-engineer` — Security audit for online/multiplayer/data features
+- `analytics-engineer` — Telemetry event verification and dashboard readiness
+- `community-manager` — Launch communication, written from the patch notes
+- `producer` — Go/no-go decision, stakeholder communication
+- `network-programmer` — Netcode stability sign-off (invoke if game has multiplayer)
+- `localization-lead` — Translation completeness sign-off (Phase 4)
+- `performance-analyst` — Performance benchmarks against targets (Phase 4)
 
 **Brief each agent — do not dump context.** Read the shared inputs **once** and pass a distilled brief inline: the lines each agent actually needs, never a file path for a document you have already read (an agent handed a path re-reads the whole file). Pass a path only for a document you have not read and only that agent needs.
 
@@ -147,7 +147,7 @@ agent standing in for one outside the active set writes that agent's file:
 > spawn agents in parallel; two agents appending to one file race, and the loser's
 > section vanishes silently.
 
-> **Why this does not violate the Collaboration Protocol.** `rules/AGENTS.md` requires an agent to ask "May I write this to [filepath]?" before Write/Edit. A subagent spawned here writes **without** asking, and that is a deliberate, bounded exception rather than an oversight — the same call already made for `consistency-check` appending to `active.md`. The exception holds only when all three are true: (1) the path is one **you** named in the prompt, so the user approved the destination when they approved the phase; (2) it is a new artifact under `production/`, `docs/` or `tests/`, never an edit to existing source or config; (3) the phase that produced it is itself gated by an `ask_question` before the pipeline advances. Outside those three, the agent must ask. **Do not "fix" this by asking per subagent** — a prompt per agent per phase makes an orchestrator unusable, which is why the exception exists.
+> **Why this does not violate the Collaboration Protocol.** `rules/AGENTS.md` requires an agent to ask "May I write this to [filepath]?" before `write_file`/`edit_file`. A subagent spawned here writes **without** asking, and that is a deliberate, bounded exception rather than an oversight — the same call already made for `consistency-check` appending to `active.md`. The exception holds only when all three are true: (1) the path is one **you** named in the prompt, so the user approved the destination when they approved the phase; (2) it is a new artifact under `production/`, `docs/` or `tests/`, never an edit to existing source or config; (3) the phase that produced it is itself gated by an `ask_question` before the pipeline advances. Outside those three, the agent must ask. **Do not "fix" this by asking per subagent** — a prompt per agent per phase makes an orchestrator unusable, which is why the exception exists.
 
 Launch independent agents in parallel where the pipeline allows it (e.g., Phase 3 agents can run simultaneously).
 
@@ -246,7 +246,7 @@ Only after explicit approval, delegate to **release-manager** + **devops-enginee
 - Human team action: Monitor dashboards and error rates for 48 hours post-release. Schedule a follow-up retrospective using `/retrospective` at the 48-hour mark.
 
 In parallel with deployment, delegate to **release-manager**:
-- Finalize the patch notes drafted in Polish using `/patch-notes [version]` — release-manager carries that skill and the Bash access its `git log` step needs; `community-manager` has neither
+- Finalize the patch notes drafted in Polish using `/patch-notes [version]` — release-manager carries that skill and the `run_command` access its `git log` step needs; `community-manager` has neither
 
 Then hand those patch notes to **community-manager**:
 - Prepare launch announcement (store page updates, social media, community post)

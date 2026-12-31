@@ -3,7 +3,7 @@ name: ue-animation-transition-math
 description: "Math of animation transitions: inertialization, dead blending, motion matching, root motion vs code-driven displacement. Triggers on FAnimNode_Inertialization, DeadBlending, blend profile, popping, PoseSearch, foot sliding, velocity mismatch. 中文触发：惯性化/过渡跳变/动作匹配/根运动/滑步/速度不一致。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[transition or displacement question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[transition or displacement question]` | Portability: `universal`
 
 # Animation transition math and the displacement question
 

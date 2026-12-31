@@ -64,10 +64,10 @@ npx -y --min-release-age=0 ue-mcp@1.4.11 init --yes --project="<absolute path>/<
 
 | Flag | Why the studio sets it |
 |---|---|
-| `--clients=claude-code` | Project-scoped `.mcp.json` only; never the global `~/.claude/.mcp.json` or Desktop config, which touch every project on the machine |
+| `--clients=claude-code` | *(Required literal in `ue-mcp@1.4.11`: its `CLIENT_IDS` only accepts `claude-code`, `claude-code-global`, `claude-desktop`, `cursor`, `codex`.)* Writes project-scoped `.mcp.json` only; never global or Desktop configs |
 | `--pin` | The `.mcp.json` entry names `ue-mcp@<version>` instead of `@latest`: server and bridge move together, and nothing new is downloaded on a session start without a decision |
 | `--no-feedback` | `feedback(submit)` files GitHub issues on `db-lyon/ue-mcp` or a plugin's repo — coordination rule 7 forbids it (§6) |
-| `--no-hook` | Otherwise `init` writes a `PostToolUse` hook (`npx ue-mcp hook post-tool-use`, matcher `mcp__ue-mcp__editor`) into `hooks.json`, nudging the agent to file feedback after `execute_python` |
+| `--no-hook` | Otherwise `init` writes a `PostToolUse` hook (`npx ue-mcp hook post-tool-use`, targeting `ue-mcp` `editor` calls) into hooks config, nudging the agent to file feedback after `execute_python` |
 | `--no-skills` | Otherwise `init` copies `ue-mcp-workflow`, `ue-mcp-blueprint`, `ue-mcp-niagara`, `ue-mcp-animation`, `ue-mcp-native-cpp`, `ue-mcp-epic-routing` into `skills/`. They are already merged into the studio skills (table below); a second copy would trigger beside them without the studio's routing, owners or reconciliations |
 | `--dry-run` (optional, first) | Prints the plan and changes nothing |
 
@@ -76,7 +76,7 @@ What `init` changes: deploys `Plugins/UE_MCP_Bridge/` (source, or binaries witho
 category plugins in the `.uproject`, writes the `ue-mcp` entry into `.mcp.json`, creates or
 updates `ue-mcp.yml`, and adds `ue-mcp.local.yml` to `.gitignore`. **Re-read `ue-mcp.yml`
 afterwards** and confirm `disable: [feedback]` survived. Restart the editor once so the bridge
-loads. Approve the new `.mcp.json` server when Claude Code asks (`/mcp` to reconnect).
+loads. Approve the new `.mcp.json` server in AGY when reconnecting MCP servers.
 
 The `.mcp.json` entry it writes (shape for a hand-written one; absolute path, forward slashes):
 
@@ -103,7 +103,7 @@ Where the merged upstream skills live:
 | `ue-mcp-niagara` | `/ue-niagara-effects` `references/ue-mcp-niagara.md` |
 | `ue-mcp-animation` | `/ue-animation-system` `references/ue-mcp-control-rig.md` |
 
-`detect-gaps.sh` (SessionStart) reports a configured ue-mcp entry, a missing bridge or
+`hooks/agy-hook-router.mjs` (`session-start`, backed by `hooks/lib/guards.mjs`) reports a configured ue-mcp entry, a missing bridge or
 `ue-mcp.yml`, feedback left on, and any of the six skills or the feedback hook that an `init`
 without the studio flags put back.
 
@@ -169,7 +169,7 @@ than the one configured. `npx ue-mcp doctor` first.
 - **No upstream filing (coordination rule 7).** Never call `feedback(submit)`, `feedback(route)`
   is pointless, and `npx ue-mcp auth` is never needed. A tool gap becomes a `/bug-report` draft
   the user submits. `ue-mcp.yml` `disable: [feedback]` removes the tool; `hooks.json`
-  also denies `mcp__ue-mcp__feedback` for the `lean`/`full` strategies.
+  also denies the `ue-mcp` `feedback` tool for the `lean`/`full` strategies.
 - **`execute_python` and `epic(call_tool)` are privileged writes** — same approval as the edit
   they perform (`/ue5-mcp` §0.3).
 - **Skills and plugins install into `skills/`.** `init` without `--no-skills`, and

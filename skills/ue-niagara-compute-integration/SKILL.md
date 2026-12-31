@@ -3,7 +3,7 @@ name: ue-niagara-compute-integration
 description: "Feed your own GPU compute results into Niagara via a custom Data Interface. Triggers on UNiagaraDataInterface, custom NDI, GetFunctionHLSL, FNiagaraDataInterfaceProxy, StructuredBuffer to Niagara, boids/SPH sims. 中文触发：Niagara 数据接口/自定义 NDI/计算着色器接入 Niagara。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[Niagara compute question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[Niagara compute question]` | Portability: `universal`
 
 # Bridging your own GPU compute into Niagara (custom Data Interface)
 

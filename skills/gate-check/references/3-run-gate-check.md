@@ -26,7 +26,7 @@ For each item in the target gate:
 what exists:**
 
 ```
-Bash: bash scripts/studio/artifact-check.sh --phase [source-phase]
+Run: bash scripts/studio/artifact-check.sh --phase [source-phase]
 ```
 
 Pass the phase being advanced *from* (its steps are the work that must be
@@ -89,7 +89,7 @@ does not turn on.
 For code checks, verify directory structure and file counts.
 
 **Systems Design → Technical Setup gate — cross-GDD review check**:
-Use `Glob('design/gdd/gdd-cross-review-*.md')` to find the `/review-all-gdds` report.
+Search for `design/gdd/gdd-cross-review-*.md` (e.g., via `rg --files -g 'design/gdd/gdd-cross-review-*.md'`) to find the `/review-all-gdds` report.
 If no file matches: at `full` mark the "cross-GDD review report exists" artifact as
 **FAIL** and surface it prominently ("No `/review-all-gdds` report found in
 `design/gdd/`. Run `/review-all-gdds` before advancing to Technical Setup."); at
@@ -103,7 +103,7 @@ A report whose `Focus:` line names one pass only (a `consistency` or
 `design-theory` run) is treated the same way: the other pass never ran.
 
 ### Quality Checks
-- For test checks: Run the test suite via `Bash` if a test runner is configured.
+- For test checks: Run the test suite via `run_command` if a test runner is configured.
   **If no runner is configured, that is `NOT ASSESSED`, not a silent skip** — see
   the trigger in the verdict section. A gate that ran no tests found no test
   failures, which is not the same as passing.
@@ -131,7 +131,7 @@ A report whose `Focus:` line names one pass only (a `consistency` or
   read the GDDs to count headings:
 
   ```
-  Bash: bash scripts/studio/gdd-structure-check.sh
+  Run: bash scripts/studio/gdd-structure-check.sh
   ```
 
   It prints a `PRESENT:` / `ABSENT:` pair per GDD, plus a `PLACEHOLDER:` line
@@ -147,8 +147,7 @@ A report whose `Focus:` line names one pass only (a `consistency` or
   that is optional at the effective tier is advisory. A section reported PRESENT
   can still fail review if it is an empty heading — spot-read any section the
   verdict actually turns on. Read GDDs by section: find the headings with
-  the Grep tool (pattern `^#`, content mode) and Read those ranges with offset
-  and limit.
+  `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 - For performance checks: read the budgets (`performance.target_framerate`,
   `frame_budget_ms`, `draw_call_limit`, `memory_ceiling_mb`) from `project.yaml`
   (else technical-preferences.md) and compare against any profiling data in
@@ -161,7 +160,7 @@ A report whose `Focus:` line names one pass only (a `consistency` or
 
   Only these three values are recognized. Surface anything else to the user and
   fall back to `warn` rather than guessing.
-- For localization checks: `Grep` for hardcoded player-facing strings (raw `FString`/`TEXT()` where `FText`/`LOCTEXT` belongs) in the **code root** (resolve per `studio/docs/code-root-resolution.md`). **If the code root is unresolved, report `NOT ASSESSED — code root unresolved` rather than zero hits.**
+- For localization checks: `rg` / `grep_search` for hardcoded player-facing strings (raw `FString`/`TEXT()` where `FText`/`LOCTEXT` belongs) in the **code root** (resolve per `studio/docs/code-root-resolution.md`). **If the code root is unresolved, report `NOT ASSESSED — code root unresolved` rather than zero hits.**
 
 ### Cross-Reference Checks
 - Compare `design/gdd/` documents against implementations in the **code root**

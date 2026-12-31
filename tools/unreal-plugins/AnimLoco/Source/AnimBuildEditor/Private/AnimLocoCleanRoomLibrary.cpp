@@ -34,7 +34,14 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "PhysicsAssetUtils.h"
+#include "PhysicsEngine/BodySetup.h"
+#include "PhysicsEngine/ConstraintInstance.h"
+#include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/PhysicsConstraintTemplate.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
 #include "ReferenceSkeleton.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "RetargetEditor/IKRetargeterController.h"
 #include "Retargeter/IKRetargeter.h"
 #include "Retargeter/IKRetargetProcessor.h"
@@ -1461,5 +1468,182 @@ FString UAnimLocoCleanRoomLibrary::RetargetAnimSequencesCleanRoom(const FString&
 	Out->SetStringField(TEXT("source_mesh"), SourceMeshPath);
 	Out->SetStringField(TEXT("target_mesh"), TargetMeshPath);
 	Out->SetArrayField(TEXT("results"), Results);
+	return JsonToString(Out);
+}
+
+FString UAnimLocoCleanRoomLibrary::CreatePhysicsAsset(
+	const FString& SkeletalMeshPath,
+	const FString& TargetAssetPath,
+	bool bAssignToMesh,
+	float MinBoneSize,
+	bool bDisableCollisionsByDefault)
+{
+	USkeletalMesh* SkelMesh = LoadSkeletalMeshFromPath(SkeletalMeshPath);
+	if (!SkelMesh)
+	{
+		return MakeCleanRoomError(FString::Printf(TEXT("SkeletalMesh not found: %s"), *SkeletalMeshPath));
+	}
+
+	if (!SkelMesh->GetResourceForRendering())
+	{
+		SkelMesh->Build();
+	}
+	if (!SkelMesh->GetResourceForRendering())
+	{
+		return MakeCleanRoomError(FString::Printf(TEXT("SkeletalMesh has no render data: %s"), *SkeletalMeshPath));
+	}
+
+	FString PkgName = TargetAssetPath.TrimStartAndEnd().Replace(TEXT("\\"), TEXT("/"));
+	if (PkgName.Contains(TEXT(".")))
+	{
+		PkgName = PkgName.Left(PkgName.Find(TEXT(".")));
+	}
+	if (PkgName.IsEmpty() || !PkgName.StartsWith(TEXT("/Game/")))
+	{
+		return MakeCleanRoomError(FString::Printf(TEXT("TargetAssetPath must be a valid /Game/... package path: %s"), *TargetAssetPath));
+	}
+
+	const FString AssetName = FPackageName::GetLongPackageAssetName(PkgName);
+	if (AssetName.IsEmpty())
+	{
+		return MakeCleanRoomError(FString::Printf(TEXT("Could not resolve asset name from TargetAssetPath: %s"), *TargetAssetPath));
+	}
+
+	UPackage* Pkg = GetOrCreateAssetPackage(PkgName);
+	if (!Pkg)
+	{
+		return MakeCleanRoomError(FString::Printf(TEXT("Failed to create or load package: %s"), *PkgName));
+	}
+
+	UObject* ExistingObj = FindObject<UObject>(Pkg, *AssetName);
+	if (!ExistingObj)
+	{
+		ExistingObj = Pkg->FindAssetInPackage();
+	}
+	UPhysicsAsset* PhysAsset = nullptr;
+	if (ExistingObj)
+	{
+		PhysAsset = Cast<UPhysicsAsset>(ExistingObj);
+		if (!PhysAsset)
+		{
+			return MakeCleanRoomError(FString::Printf(
+				TEXT("Existing non-PhysicsAsset object (%s) occupies %s"),
+				*ExistingObj->GetClass()->GetName(), *PkgName));
+		}
+		PhysAsset->Modify();
+		PhysAsset->SkeletalBodySetups.Empty();
+		PhysAsset->ConstraintSetup.Empty();
+		PhysAsset->CollisionDisableTable.Empty();
+		PhysAsset->BoundsBodies.Empty();
+		PhysAsset->BodySetupIndexMap.Empty();
+#if WITH_EDITORONLY_DATA
+		PhysAsset->EditorBodyFlags.Empty();
+#endif
+	}
+	else
+	{
+		PhysAsset = NewObject<UPhysicsAsset>(Pkg, FName(*AssetName), RF_Public | RF_Standalone);
+		FAssetRegistryModule::AssetCreated(PhysAsset);
+	}
+
+	if (!PhysAsset)
+	{
+		return MakeCleanRoomError(FString::Printf(TEXT("Failed to allocate UPhysicsAsset at %s"), *PkgName));
+	}
+
+	FPhysAssetCreateParams Params;
+	Params.MinBoneSize = FMath::Max(1.0f, MinBoneSize);
+	Params.MinWeldSize = KINDA_SMALL_NUMBER;
+	Params.GeomType = EFG_Sphyl;
+	Params.VertWeight = EVW_DominantWeight;
+	Params.bAlwaysUseVertices = true;
+	Params.bIncludeChildBones = true;
+	Params.bAutoOrientToBone = true;
+	Params.bCreateConstraints = true;
+	Params.bWalkPastSmall = true;
+	Params.bBodyForAll = false;
+	Params.bDisableCollisionsByDefault = bDisableCollisionsByDefault;
+	Params.AngularConstraintMode = ACM_Limited;
+
+	FText ErrorMsg;
+	const bool bCreated = FPhysicsAssetUtils::CreateFromSkeletalMesh(
+		PhysAsset,
+		SkelMesh,
+		Params,
+		ErrorMsg,
+		bAssignToMesh,
+		/*bShowProgress=*/false);
+
+	if (!bCreated || PhysAsset->SkeletalBodySetups.IsEmpty())
+	{
+		const FString ErrStr = ErrorMsg.IsEmpty()
+			? TEXT("FPhysicsAssetUtils::CreateFromSkeletalMesh returned false with 0 bodies")
+			: ErrorMsg.ToString();
+		return MakeCleanRoomError(ErrStr);
+	}
+
+	// Configure bodies & constraints for stable world-space ragdoll collapse without jitter or locking.
+	PhysAsset->SetPreviewMesh(SkelMesh);
+	PhysAsset->SolverType = EPhysicsAssetSolverType::World;
+
+	TArray<TSharedPtr<FJsonValue>> BodyNames;
+	for (const TObjectPtr<USkeletalBodySetup>& BodyPtr : PhysAsset->SkeletalBodySetups)
+	{
+		if (USkeletalBodySetup* BS = BodyPtr.Get())
+		{
+			BS->Modify();
+			BS->CollisionTraceFlag = CTF_UseSimpleAsComplex;
+			BS->CollisionReponse = EBodyCollisionResponse::BodyCollision_Enabled;
+			BS->PhysicsType = PhysType_Default;
+			BS->DefaultInstance.LinearDamping = 0.05f;
+			BS->DefaultInstance.AngularDamping = 0.5f;
+			BodyNames.Add(MakeShared<FJsonValueString>(BS->BoneName.ToString()));
+		}
+	}
+
+	for (const TObjectPtr<UPhysicsConstraintTemplate>& ConstraintPtr : PhysAsset->ConstraintSetup)
+	{
+		if (UPhysicsConstraintTemplate* CS = ConstraintPtr.Get())
+		{
+			CS->Modify();
+			CS->DefaultInstance.SetLinearLimits(LCM_Locked, LCM_Locked, LCM_Locked, 0.0f);
+			CS->DefaultInstance.SetAngularSwing1Limit(ACM_Limited, 45.0f);
+			CS->DefaultInstance.SetAngularSwing2Limit(ACM_Limited, 45.0f);
+			CS->DefaultInstance.SetAngularTwistLimit(ACM_Limited, 35.0f);
+			CS->DefaultInstance.ProfileInstance.bEnableProjection = true;
+			CS->DefaultInstance.ProfileInstance.bEnableMassConditioning = true;
+			CS->SetDefaultProfile(CS->DefaultInstance);
+		}
+	}
+
+	PhysAsset->UpdateBodySetupIndexMap();
+	PhysAsset->UpdateBoundsBodiesArray();
+	PhysAsset->PostEditChange();
+	PhysAsset->MarkPackageDirty();
+
+	const bool bSavedAsset = SavePackageToDisk(Pkg, PhysAsset);
+	bool bSavedMesh = true;
+	if (bAssignToMesh)
+	{
+		SkelMesh->SetPhysicsAsset(PhysAsset);
+		SkelMesh->PostEditChange();
+		SkelMesh->MarkPackageDirty();
+		bSavedMesh = SavePackageToDisk(SkelMesh->GetOutermost(), SkelMesh);
+	}
+
+	const FString ObjectPath = FString::Printf(TEXT("%s.%s"), *PkgName, *AssetName);
+	TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	Out->SetBoolField(TEXT("ok"), bSavedAsset && bSavedMesh);
+	Out->SetStringField(TEXT("asset_path"), ObjectPath);
+	Out->SetStringField(TEXT("package_path"), PkgName);
+	Out->SetStringField(TEXT("skeletal_mesh"), SkeletalMeshPath);
+	Out->SetBoolField(TEXT("assigned_to_mesh"), bAssignToMesh && bSavedMesh);
+	Out->SetNumberField(TEXT("body_count"), PhysAsset->SkeletalBodySetups.Num());
+	Out->SetNumberField(TEXT("constraint_count"), PhysAsset->ConstraintSetup.Num());
+	Out->SetArrayField(TEXT("bodies"), BodyNames);
+	if (!(bSavedAsset && bSavedMesh))
+	{
+		Out->SetStringField(TEXT("error"), TEXT("Failed to save PhysicsAsset or SkeletalMesh package to disk"));
+	}
 	return JsonToString(Out);
 }

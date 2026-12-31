@@ -51,7 +51,7 @@ Build one with `/learn-engine-api learn <ENGINE> <plugin>` (one plugin per run).
 ## How to Use This Guide
 
 **✅ Detailed Documentation Available** - See `plugins/` directory for comprehensive guides
-**🟡 Brief Overview Only** - Links to official docs, use WebSearch for details
+**🟡 Brief Overview Only** - Links to official docs, use `search_web` for details
 **⚠️ Experimental** - May have breaking changes in future versions
 **📦 Plugin Required** - Must be enabled in `Edit > Plugins`
 
@@ -268,11 +268,11 @@ engine's word.
 
 ---
 
-## On-Demand WebSearch Strategy
+## On-Demand `search_web` Strategy
 
 For plugins NOT listed above, use the following approach when users ask:
 
-1. **WebSearch** for latest documentation: `"Unreal Engine <pinned version> [plugin name]"`
+1. **`search_web`** for latest documentation: `"Unreal Engine <pinned version> [plugin name]"`
 2. Verify if plugin is:
    - Post-cutoff (beyond May 2025 training data)
    - Experimental vs Production-Ready

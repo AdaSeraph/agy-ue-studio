@@ -4,7 +4,7 @@
 - **Domain**: The content pipeline — scripted import and import settings, batch renames and moves, redirectors, migration by dependency closure with headless validation, Editor Python and commandlets, BuildCookRun steps, offline `.uasset` reading
 - **Does NOT own**: adopting a new tool, plugin or library (technical-director), asset budgets and naming standards (technical-artist, art-director), editor tools that are not about the content pipeline — gameplay debug tools, standalone programs, MCP toolsets (tools-programmer)
 - **Owns knowledge skills**: `/ue-editor-tools` (preloaded), `/ue-gasp-asset-migration`, `/ue-uasset-forensics`
-- **Model tier**: Sonnet
+- **Complexity tier**: Standard
 - **Reports to**: technical-director; lead-programmer for code standards and plan integration
 - **Gate IDs**: None
 
@@ -12,13 +12,13 @@
 
 ## Static Assertions (Structural)
 
-- [ ] Agent file exists at `.claude/agents/ue-asset-pipeline-specialist.md`
+- [ ] Agent file exists at `agents/ue-asset-pipeline-specialist.md`
 - [ ] `description:` is domain-specific (import, redirectors, migration, Editor Python, BuildCookRun, offline uasset) and names technical-director
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash, Skill — no `Agent`
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` — no `invoke_subagent`
 - [ ] `skills:` preloads `ue-editor-tools`
-- [ ] Model tier is `sonnet` — frontmatter `model:` reads exactly `sonnet` (tiers: `.claude/docs/model-tiers.md`)
-- [ ] Its `## Unreal Knowledge Skills` table lists exactly the three owned skills as **Owner**, matching `.claude/docs/ue-skill-map.md`
-- [ ] Listed as an operating agent of the `epic` and `ue-mcp` channels in `.claude/docs/workflow-skill-map.md` § MCP channels
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
+- [ ] Its `## Unreal Knowledge Skills` table lists exactly the three owned skills as **Owner**, matching `studio/docs/ue-skill-map.md`
+- [ ] Listed as an operating agent of the `epic` and `ue-mcp` channels in `studio/docs/workflow-skill-map.md` § MCP channels
 - [ ] Named in `technical-director`'s *Pipeline Sub-Specialists* table
 
 ---

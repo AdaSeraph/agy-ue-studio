@@ -55,7 +55,7 @@ not add a second direct connection during normal recovery.**
   `unreal_mcp_status`. After recovery it sends `notifications/tools/list_changed`.
 - Clients must fetch `tools/list` again after that notification. A client that ignores
   it can keep the status-only catalog or an older one. Once Unreal is reachable, use
-  the client's reconnect or configuration-reload action (in Claude Code, `/mcp`);
+  the client's reconnect or configuration-reload action (in AGY, reload MCP servers);
   otherwise restart the client. This is a client refresh limitation, not the normal
   recovery path.
 - Killing the proxy closes the client's STDIO connection. `Transport closed` then
@@ -93,7 +93,7 @@ With several editors running, confirm which one answers before making changes.
 | Editor logs "Failed to listen on port" | Another process holds the port. Change `ServerPortNumber` in the per-user `EditorPerProjectUserSettings.ini`, or pass `-ModelContextProtocolPort=<port>` on the next launch; restart the editor and re-run `ModelContextProtocol.GenerateClientConfig ClaudeCode` to refresh `.mcp.json`. With several editors, give each workspace its own port (`epic-server-setup.md` step 5). |
 | An expected toolset (e.g. `NiagaraTools`) is missing | Run `ModelContextProtocol.RefreshTools`. Still missing → its plugin is not enabled in `<UPROJECT>`. |
 | Tool calls hang or return errors | The editor may be compiling, loading a level, or in PIE. Wait and retry. For C++ compiles, drive `LiveCodingToolset.CompileLiveCoding` — it returns when the compile actually finishes. |
-| `AIAssistantToolset.GetDockedContext` returns empty | The Claude Code tab must be docked inside an asset editor (Blueprint, Material, …) to provide docked context; undocked, the tool has nothing to report. |
+| `AIAssistantToolset.GetDockedContext` returns empty | The AI Assistant / agent tab must be docked inside an asset editor (Blueprint, Material, …) to provide docked context; undocked, the tool has nothing to report. |
 | Concurrent tool calls produce conflicting results | The server accepts concurrent requests and synchronizes dispatch, but request order is not completion order. Serialize dependent calls and mutations of the same state; run in parallel only independent work whose tools support overlap. |
 
 ## Security — what an MCP connection grants / 安全边界
@@ -110,7 +110,7 @@ Treat it like running arbitrary code from an assistant, because in practice it i
   editor-privileged functions in reach. Treat each call as a privileged write that can
   mutate, move or delete content — and that succeeds without a second confirmation
   when approvals are off.
-- **`--dangerously-skip-permissions` removes the per-tool approval gate.** Claude can
+- **Skipping per-tool approval gates removes human confirmation.** The agent can
   then drive the editor and run Python through `execute_tool_script` with no further
   consent. Prefer not to combine the two; if you must, keep the blast radius small
   (narrow prompts, read-heavy tasks, a throwaway sandbox project).

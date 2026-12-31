@@ -3,7 +3,7 @@ name: ue-save-game-system
 description: "Save/load game progress and world state in C++ (ActionRoguelike model). Triggers on SaveGame subsystem, USaveGame, UPROPERTY(SaveGame), FMemoryWriter, SaveGameToSlot, persisting actors, checkpoint, saved variables not restoring. 中文触发：存档/读档/保存进度/存档恢复失败。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[save system question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[save system question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE SaveGame System
 

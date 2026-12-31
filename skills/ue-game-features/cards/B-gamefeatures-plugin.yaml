@@ -29,7 +29,7 @@
   key_symbols: [IsValidGameFeaturePlugin]
   code_ref: [Engine/Plugins/Runtime/GameFeatures/Source/GameFeatures/Private/GameFeaturesSubsystemSettings.cpp:23]
   ue_version: "5.8.4"
-  sources: ["studio:.claude/skills/ue-game-features/SKILL.md@864b227:56", "studio:references/game-feature-patterns.md@864b227:24"]
+  sources: ["studio:skills/ue-game-features/SKILL.md@864b227:56", "studio:references/game-feature-patterns.md@864b227:24"]
   confidence: conflict
 
 - id: B.uplugin.builtin-initial-state
@@ -70,7 +70,7 @@
   key_symbols: [bExplicitlyLoaded]
   code_ref: [Engine/Plugins/Runtime/GameFeatures/Source/GameFeatures/Private/GameFeaturePluginStateMachine.cpp:2705]
   ue_version: "5.8.4"
-  sources: ["studio:.claude/skills/ue-game-features/SKILL.md@864b227:465"]
+  sources: ["studio:skills/ue-game-features/SKILL.md@864b227:465"]
   confidence: conflict
 
 - id: B.gfd.lookup-path
@@ -179,7 +179,7 @@
   key_symbols: [FGameFeaturePluginState_Terminal]
   code_ref: [Engine/Plugins/Runtime/GameFeatures/Source/GameFeatures/Private/GameFeaturePluginStateMachine.cpp:1368]
   ue_version: "5.8.4"
-  sources: ["studio:.claude/skills/ue-game-features/SKILL.md@864b227:105"]
+  sources: ["studio:skills/ue-game-features/SKILL.md@864b227:105"]
   confidence: conflict
 
 - id: B.sm.action-callbacks

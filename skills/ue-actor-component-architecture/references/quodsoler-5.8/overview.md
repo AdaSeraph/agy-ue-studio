@@ -2,7 +2,7 @@
 >
 > **Engine: UNVERIFIED here.** Upstream states these APIs were verified against the UE 5.8 headers; this template has not re-checked them. Apply only up to the project's engine pin (`docs/engine-reference/unreal/VERSION.md`, else the `.uproject`): below 5.8, treat a 5.8-only API as absent. Confirm an API against the engine source before relying on it. Not in the code-pipeline Loading Table.
 >
-> **In this template.** The parent `SKILL.md` grew from upstream 1.0 (March 2026); this folder is the upstream 2.0 rewrite for UE 5.8 kept whole, including its "Deprecated — do not use" list. Where the two disagree on an API, the engine source decides. Upstream sibling names are rewritten to the skill that holds them here. Large file: find a heading with Grep (`^#`) and read that range.
+> **In this template.** The parent `SKILL.md` grew from upstream 1.0 (March 2026); this folder is the upstream 2.0 rewrite for UE 5.8 kept whole, including its "Deprecated — do not use" list. Where the two disagree on an API, the engine source decides. Upstream sibling names are rewritten to the skill that holds them here. Large file: find a heading with `rg` / `grep_search` (`^#`) and read that range.
 
 **Upstream triggers.** Use when writing or debugging AActor and UActorComponent C++: constructor vs BeginPlay, PostInitializeComponents, EndPlay cleanup, SpawnActor/SpawnActorDeferred/FinishSpawning, CreateDefaultSubobject, NewObject + RegisterComponent, SetupAttachment/AttachToComponent, tick groups, UChildActorComponent, UINTERFACE, actor pooling. Also use when the user mentions 'BeginPlay', 'Tick', 'SpawnActor', 'CreateDefaultSubobject', 'attach a component', 'root component', 'lifecycle', 'PrimaryActorTick', 'FAttachmentTransformRules'. For collision and overlaps, see ue-physics-collision; for GameMode/Pawn/Controller, see ue-gameplay-framework; for replicated actors, see ue-networking-replication.
 
@@ -14,7 +14,7 @@ Build actors out of components: lifecycle hooks in the right order, spawning (im
 
 ## Context
 
-**Project context first.** Read the project's own context file if it has one (`CLAUDE.md` / `AGENTS.md`, plus anything it references); otherwise derive the facts on the spot: `*.uproject` → engine version + enabled plugins, `Source/*/*.Build.cs` → module names + dependencies, `Config/Default*.ini` → subsystem and plugin settings. From it, determine: module names, conventions, enabled plugins, GAS/networking setup. A missing context file is not a blocker.
+**Project context first.** Read the project's own context file if it has one (`AGENTS.md`, plus anything it references); otherwise derive the facts on the spot: `*.uproject` → engine version + enabled plugins, `Source/*/*.Build.cs` → module names + dependencies, `Config/Default*.ini` → subsystem and plugin settings. From it, determine: module names, conventions, enabled plugins, GAS/networking setup. A missing context file is not a blocker.
 
 Identify the area from the request and the codebase. Ask only when two plausible readings would produce different code.
 

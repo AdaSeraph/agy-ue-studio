@@ -35,7 +35,7 @@
         ]
       },
       {
-        "matcher": "write_file|edit_file",
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content",
         "hooks": [
           {
             "type": "command",
@@ -45,7 +45,7 @@
         ]
       },
       {
-        "matcher": "read_file",
+        "matcher": "read_file|view_file",
         "hooks": [
           {
             "type": "command",
@@ -57,7 +57,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "write_file|edit_file",
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content",
         "hooks": [
           {
             "type": "command",

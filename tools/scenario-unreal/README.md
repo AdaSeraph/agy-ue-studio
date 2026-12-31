@@ -45,7 +45,7 @@ py -X utf8 -c "import sys; sys.path.insert(0, 'tools/scenario-unreal/scenario-un
 On Windows use `py -X utf8` (the studio's Python, see `/skill-hunt` Step 2); elsewhere `python3`.
 The channels (Epic MCP, Editor Python over Remote Execution, headless `-run=pythonscript`,
 Remote Control, console, UAT) and the call each toolkit function makes are in
-`.claude/skills/ue-editor-tools/references/scenario-expert/toolkit-map.md`.
+`skills/ue-editor-tools/references/scenario-expert/toolkit-map.md`.
 
 Studio rules that apply to every call:
 
@@ -55,7 +55,7 @@ Studio rules that apply to every call:
 - **Python in the editor is a privileged write** (`/ue5-mcp` §0.3): give each job the approval
   the edit it performs would need; save before, one mutating agent per editor.
 - **Evidence.** A player-observable change still needs a retained screenshot in
-  `production/qa/evidence/` (`.claude/docs/run-and-observe.md`).
+  `production/qa/evidence/` (`studio/docs/run-and-observe.md`).
 
 ## Checks
 

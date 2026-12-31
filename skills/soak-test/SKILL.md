@@ -3,9 +3,9 @@ name: soak-test
 description: "Soak test protocol for extended play — what to observe and log for slow leaks, fatigue, late-appearing edge cases."
 ---
 
-> **AGY Skill Meta** — Arguments: `[duration: 30m | 1h | 2h | 4h] [focus: memory | stability | balance | all]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/soak-test/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[duration: 30m | 1h | 2h | 4h] [focus: memory | stability | balance | all]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -67,8 +67,7 @@ Read:
   soak duration), core loop description (or `design/game-brief.md`, the one-page
   brief that replaces it at `rigor: minimal` — core loop, and session length only
   if its "Who it's for" line states one). Read it by section: find the headings you
-  need with the Grep tool (pattern `^#`, content mode) and Read those ranges
-  with offset and limit.
+  need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 - Most recent file in `production/qa/playtests/` — prior playtest findings
   (to avoid re-documenting known issues)
 - Most recent file in `production/qa/qa-plan-*.md` — current sprint test coverage

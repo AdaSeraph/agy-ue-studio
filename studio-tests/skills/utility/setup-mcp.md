@@ -4,7 +4,7 @@
 
 `/setup-mcp` is the in-session front end of `tools/mcp/setup-mcp.sh` and
 `tools/mcp/install-studio-mcp.sh`. It runs `status` (read-only), then the chosen
-command with `--dry-run`, shows that plan unabridged, asks one `AskUserQuestion`
+command with `--dry-run`, shows that plan unabridged, asks one `ask_question`
 (`[A] Install as planned` / `[B] Cancel — change nothing`), and only on `[A]` re-runs the
 same command with `--yes`. It never edits a project file itself. `install` picks the channel
 set from the engine version (5.8+ → epic, vibeue, blueprint-dump; 5.4–5.7 → ue-mcp,
@@ -17,8 +17,8 @@ reported UNTESTED until `tools/anim-dump/INSTALL.md` step 6. Owner: `tools-progr
 
 ## Static Assertions (Structural)
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
-- [ ] `allowed-tools` limits Bash to `setup-mcp.sh`, `install-studio-mcp.sh` and the script's test — no `Edit`/`Write`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
+- [ ] Shell steps are limited to `setup-mcp.sh`, `install-studio-mcp.sh` and the script's test — no direct file edits or writes
 - [ ] Has ≥2 phase headings, including a dry-run plan phase before the approval phase
 - [ ] The verdict vocabulary includes `NOT ASSESSED`, ranked as not-a-pass
 - [ ] `--yes` is said to come only from the approval, never from the arguments
@@ -36,7 +36,7 @@ None. `/setup-mcp` is a setup utility.
 
 Every case uses `modes.automation: collaborative`, Node.js on `PATH`, and a repo root holding
 one `Game.uproject` with `"EngineAssociation": "5.8"` and no `Plugins` entries, unless its own
-Fixture says otherwise. No editor is running. Rules: `studio-tests/CLAUDE.md` § Fixture defaults.
+Fixture says otherwise. No editor is running. Rules: `studio-tests/AGENTS.md` § Fixture defaults.
 
 ---
 

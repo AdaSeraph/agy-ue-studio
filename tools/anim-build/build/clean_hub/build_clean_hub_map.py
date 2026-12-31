@@ -493,6 +493,21 @@ swim_vol.set_editor_property("fluid_friction", 0.3)
 
 LES.save_current_level()
 
+# Preserve HomeScreen.EnableHomeScreen=0 in DefaultEngine.ini to prevent SHomeScreen generate_204 polling freezes during PIE
+_def_engine_ini = os.path.join(str(unreal.Paths.project_config_dir()), "DefaultEngine.ini")
+if not os.path.isfile(_def_engine_ini):
+    _def_engine_ini = r"D:\AnmationBP\AnimDistillCleanHub\Config\DefaultEngine.ini"
+if os.path.isfile(_def_engine_ini):
+    with open(_def_engine_ini, "r", encoding="utf-8") as _f:
+        _ini_txt = _f.read()
+    if "HomeScreen.EnableHomeScreen=0" not in _ini_txt:
+        if "[ConsoleVariables]" in _ini_txt:
+            _ini_txt = _ini_txt.replace("[ConsoleVariables]", "[ConsoleVariables]\nHomeScreen.EnableHomeScreen=0", 1)
+        else:
+            _ini_txt = _ini_txt.rstrip() + "\n\n[ConsoleVariables]\nHomeScreen.EnableHomeScreen=0\n"
+        with open(_def_engine_ini, "w", encoding="utf-8") as _f:
+            _f.write(_ini_txt)
+
 print(json.dumps({
     "ok": True,
     "map": MAP_PATH,

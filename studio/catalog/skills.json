@@ -673,7 +673,7 @@
   },
   {
     "name": "setup-engine",
-    "description": "Configure the Unreal Engine version, language balance and specialists. Pins it in CLAUDE.md; WebSearch fills reference docs when the version is beyond LLM training data.",
+    "description": "Configure the Unreal Engine version, language balance and specialists. Pins it in AGENTS.md; search_web fills reference docs when the version is beyond LLM training data.",
     "kind": "workflow",
     "path": "skills/setup-engine/SKILL.md",
     "portability": "studio",
@@ -685,7 +685,7 @@
   },
   {
     "name": "setup-mcp",
-    "description": "Install or check the studio's Unreal MCP channels from inside Claude Code: picks the set for the pinned engine, shows the plan, installs after one approval. Triggers on set up MCP, install MCP, connect Claude to the editor, MCP status. 中文触发：安装 MCP/配置 MCP/连接编辑器/MCP 状态/一键装 MCP。",
+    "description": "Install or check the studio's Unreal MCP channels from inside AGY: picks the set for the pinned engine, shows the plan, installs after one approval. Triggers on set up MCP, install MCP, connect AGY to the editor, MCP status. 中文触发：安装 MCP/配置 MCP/连接编辑器/MCP 状态/一键装 MCP。",
     "kind": "mcp",
     "path": "skills/setup-mcp/SKILL.md",
     "portability": "studio",
@@ -1573,7 +1573,7 @@
   },
   {
     "name": "ue-mcp-skill-sync",
-    "description": "Sync local .claude/skills into the UE editor as AgentSkill assets and back, and author Agent Skills (UAsset or Python @agent_skill). Triggers on AgentSkillToolset, CreateSkill, UpdateSkill, push skills into UE, write an Agent Skill. 中文触发：把 skill 推进编辑器/AgentSkill 资产/skill 同步/写编辑器内 skill。",
+    "description": "Sync local skills/ into the UE editor as AgentSkill assets and back, and author Agent Skills (UAsset or Python @agent_skill). Triggers on AgentSkillToolset, CreateSkill, UpdateSkill, push skills into UE, write an Agent Skill. 中文触发：把 skill 推进编辑器/AgentSkill 资产/skill 同步/写编辑器内 skill。",
     "kind": "ue-knowledge",
     "path": "skills/ue-mcp-skill-sync/SKILL.md",
     "portability": "pipeline",

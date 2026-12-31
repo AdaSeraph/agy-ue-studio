@@ -3,7 +3,7 @@ name: als-reconstruct
 description: "Rebuild ALS-Refactored 4.18 (b754d6f) in a clean UE 5.8.3 project from declared inputs through the ALSAgentBridge MCP toolsets, then verify it against the reference. Triggers on reconstruct ALS, rebuild ALS from spec, ALS reconstruction pipeline, ALSAgentBridge. 中文触发：重建 ALS/复刻 ALS 架构/ALS 重构流水线。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[target project dir] [stage | all | verify]` | Portability: `pipeline` | Version: `0.6.0` | Risk: `caution` | Source tool scope: `Read, Glob, Grep, Bash, Write, Edit`
+> **AGY Skill Meta** — Arguments: `[target project dir] [stage | all | verify]` | Portability: `pipeline` | Version: `0.6.0` | Risk: `caution`
 
 # ALS reconstruction
 

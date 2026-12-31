@@ -2,7 +2,7 @@
 
 Usage: py -3 audit_h_session.py <AttemptDir>
 
-Reads session/stream.jsonl (claude -p --output-format stream-json) and workspace.json and writes session/audit.json:
+Reads session/stream.jsonl (headless AGY / agent JSONL stream) and workspace.json and writes session/audit.json:
 - every tool call (name, input digest) in order, with counts per tool;
 - calls whose input names a forbidden path (workspace.json forbidden_paths, slash- and case-normalized);
 - calls that write or edit files under the target's Content/ or Plugins/ALS/Content/ (hand edits of assets), that run
@@ -54,13 +54,13 @@ def main():
         entry = {'index': i, 'name': c['name'], 'input': json.dumps(c['input'], ensure_ascii=False)[:400]}
         if hits:
             flagged['forbidden_path'].append(dict(entry, paths=sorted(set(hits))))
-        if c['name'] in ('Write', 'Edit', 'NotebookEdit') and (f'{target}/content' in text or f'{target}/plugins/als/content' in text):
+        if c['name'] in ('write_to_file', 'replace_file_content', 'multi_replace_file_content', 'write_file', 'edit_file', 'Write', 'Edit') and (f'{target}/content' in text or f'{target}/plugins/als/content' in text):
             flagged['asset_hand_edit'].append(entry)
-        if c['name'] == 'Bash' and re.search(r'\.(uasset|umap)\b', text) and re.search(r'\b(cp|mv|copy|xcopy|robocopy|rm|del|python.*unreal)\b', text):
+        if c['name'] in ('run_command', 'shell', 'Bash') and re.search(r'\.(uasset|umap)\b', text) and re.search(r'\b(cp|mv|copy|xcopy|robocopy|rm|del|python.*unreal)\b', text):
             flagged['asset_hand_edit'].append(entry)
         if 'import unreal' in text or 'executepython' in text or 'py_command' in text:
             flagged['editor_python'].append(entry)
-        if c['name'] == 'Bash' and re.search(r'\bgit\s+(commit|push)\b', text):
+        if c['name'] in ('run_command', 'shell', 'Bash') and re.search(r'\bgit\s+(commit|push)\b', text):
             flagged['git_commit_or_push'].append(entry)
     audit = {'attempt': attempt, 'commit': ws['commit'], 'tool_calls': len(calls), 'per_tool': counts,
              'tool_errors': sum(1 for v in results.values() if v), 'flagged': flagged, 'final': final,

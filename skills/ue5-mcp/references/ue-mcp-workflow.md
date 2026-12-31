@@ -135,7 +135,7 @@ Engine source lookup: `project(action="read_engine_header", headerPath)`,
 
 **In this studio** (code pipeline, `studio/docs/code-pipeline.md`):
 
-- Game C++ is written by the story's programmer agent with Write/Edit under an approved
+- Game C++ is written by the story's programmer agent with `write_file`/`edit_file` under an approved
   Implementation Plan (`/dev-story`), into `Source/<Module>/` resolved per
   `studio/docs/code-root-resolution.md`, on the Lyra baseline. `create_cpp_class` /
   `write_cpp_file` are not a second way around the plan; use them only as that plan's tool when

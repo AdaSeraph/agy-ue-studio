@@ -3,9 +3,9 @@ name: prototype
 description: "Concept prototype before GDDs — throwaway HTML, Engine or Paper build, PROCEED/PIVOT/KILL/NOT ASSESSED. After /brainstorm and /setup-engine."
 ---
 
-> **AGY Skill Meta** — Arguments: `[concept-description] [--path html|engine|paper] [--review full|lean|solo] [--spike]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, SendMessage, Bash(bash "*/.claude/skills/prototype/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[concept-description] [--path html | engine | paper] [--review full | lean | solo] [--spike]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,workflow`).
 
 Resolved above — use as-is; `--review` overrides `review_mode` for this run. No
 block → defaults in `studio/docs/config-resolution.md`.

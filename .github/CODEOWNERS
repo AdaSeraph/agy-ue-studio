@@ -3,14 +3,19 @@
 # Last match wins. Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
 # Default owner for everything
-*                           @Donchitos
+*                           @AdaSeraph
 
-# Core configuration — owner review required
-CLAUDE.md                   @Donchitos
-.claude/                    @Donchitos
-settings.json               @Donchitos
+# Core AGY plugin configuration — owner review required
+plugin.json                 @AdaSeraph
+package.json                @AdaSeraph
+hooks.json                  @AdaSeraph
+mcp_config.json             @AdaSeraph
+rules/AGENTS.md             @AdaSeraph
+cli/                        @AdaSeraph
+mcp/                        @AdaSeraph
+studio/                     @AdaSeraph
 
-# Skills and agents — high-impact, review carefully
-.claude/skills/             @Donchitos
-.claude/agents/             @Donchitos
-.claude/hooks/              @Donchitos
+# Skills, agents, and lifecycle hooks — high-impact, review carefully
+skills/                     @AdaSeraph
+agents/                     @AdaSeraph
+hooks/                      @AdaSeraph

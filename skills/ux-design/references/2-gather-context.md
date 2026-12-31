@@ -19,8 +19,8 @@
 
 Read all relevant context **before** asking the user anything. The skill's value
 comes from arriving informed. Read each GDD and the art bible by section: find the
-headings you need with the Grep tool (pattern `^#`, content mode) and Read those
-ranges with offset and limit.
+headings you need with `rg` / `grep_search` (pattern `^#`) and read those
+ranges with `view_file` (`StartLine`/`EndLine`).
 
 ### 2a: Required Reads
 
@@ -63,7 +63,7 @@ If designing the HUD, you need the UI Requirements of **every** system — the H
 aggregates them. Collect them with one scan rather than opening each GDD:
 
 ```
-Grep pattern="^#+ .*UI Requirements" glob="design/gdd/*.md" output_mode="content" -A 20
+rg -A 20 -g 'design/gdd/*.md' '^#+ .*UI Requirements'
 ```
 
 Establish the denominator first (glob `design/gdd/*.md`, count **N**) and check
@@ -189,7 +189,7 @@ Glob the resolved output path from Phase 1 — `design/ux/[filename].md`, or
 
 - Skip Section 3 (skeleton creation) — the file already exists
 - In Phase 4 (Section Authoring), only work on sections with Status: Empty or Placeholder
-- Use `Edit` to fill placeholders in-place rather than creating a new skeleton
+- Use `edit_file` / `replace_file_content` to fill placeholders in-place rather than creating a new skeleton
 
 **If the file does not exist — fresh authoring mode:**
 Proceed to Phase 3 (Create File Skeleton) as normal.

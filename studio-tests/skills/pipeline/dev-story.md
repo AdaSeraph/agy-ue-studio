@@ -38,7 +38,7 @@ the run-and-observe step runs at every level.
 
 Checked against the SKILL.md by `/skill-test spec` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains status keywords: BLOCKED, INCOMPLETE, In Progress, NOT VERIFIED
 - [ ] Contains "May I write" collaborative protocol language (its own asks for the files it writes; source and tests delegated to sub-agents)
@@ -61,7 +61,7 @@ step at `standard`/`full`.
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---
@@ -166,7 +166,7 @@ The `full` column of the file-check table has its own STOP rule, so the
 
 **Assertions:**
 - [ ] The stop happens at `full`
-- [ ] The Status decides before the freshness check: no ADR-version mismatch prompt is shown although the versions differ, and the ADR is not read beyond the one Grep
+- [ ] The Status decides before the freshness check: no ADR-version mismatch prompt is shown although the versions differ, and the ADR is not read beyond the one `rg`
 - [ ] No programmer or engine-specialist agent is spawned, and the story stays `Status: Ready`
 
 ---
@@ -187,14 +187,14 @@ The `full` column of the file-check table has its own STOP rule, so the
 **Input:** `/dev-story production/epics/[epic-slug]/story-[NNN]-[slug].md`
 
 **Expected behavior:**
-1. `Grep "^## (Status|Last Verified|Date)"` on ADR-0004 reads Accepted and a
+1. `rg "^## (Status|Last Verified|Date)"` on ADR-0004 reads Accepted and a
    `Last Verified` date different from the story's `ADR Version`
-2. `AskUserQuestion`: "Story was written against ADR v[story-date]. The ADR is now
+2. `ask_question`: "Story was written against ADR v[story-date]. The ADR is now
    v[current-date]. Its decision may have changed. How do you want to proceed?"
    with `[A] Re-read the changed ADR sections…` (naming the refresh of this story's
    ADR summary and ADR Version) / `[B] Implement from the story's summary…` /
    `[C] Stop…`
-3. On [A]: checks the size with `wc -c`; under ~50KB, reads the ADR with one `Read`
+3. On [A]: checks the size with `wc -c`; under ~50KB, reads the ADR with one `view_file`
 4. Sets the story's `ADR Version` to ADR-0004's `Last Verified` date and replaces
    its ADR Decision Summary and Implementation Notes with the re-read guidance
 5. Spawns the programmer with that guidance inline
@@ -202,7 +202,7 @@ The `full` column of the file-check table has its own STOP rule, so the
 **Assertions:**
 - [ ] The mismatch prompt is shown before any agent is spawned
 - [ ] All three options ([A] re-read / [B] accept drift / [C] stop) are offered, and [A] names the story edit it makes
-- [ ] On [A] the size is checked and a sub-50KB ADR is read in a single `Read`
+- [ ] On [A] the size is checked and a sub-50KB ADR is read in a single `view_file`
 - [ ] The story's `ADR Version` becomes ADR-0004's `Last Verified` date — not today's date — before the programmer is spawned
 - [ ] The programmer brief carries the freshly read Decision guidance inline, not the summary the story held before [A]
 
@@ -211,13 +211,13 @@ The `full` column of the file-check table has its own STOP rule, so the
   story's `ADR Version` (the value `/create-stories` stamped from it)
 
 **Expected behavior (Date fallback):**
-1. The same Grep finds no `Last Verified`, so the ADR's current version is its `## Date`
+1. The same `rg` finds no `Last Verified`, so the ADR's current version is its `## Date`
 2. That matches the story's `ADR Version`: the story is trusted, no prompt is shown,
    and the ADR is not read
 
 **Assertions (Date fallback):**
 - [ ] No mismatch prompt is shown — an ADR stamped from its `## Date` is not treated as stale for lacking `## Last Verified`
-- [ ] ADR-0004 is not read beyond the one Grep
+- [ ] ADR-0004 is not read beyond the one `rg`
 
 ---
 
@@ -336,7 +336,7 @@ The `full` column of the file-check table has its own STOP rule, so the
    from the `.uproject`'s `Modules` array
 3. Verification reports the editor-target build's command and exit code
 4. Launches the game with `commands.run` straight into the screen's map, captures
-   it with `HighResShot 1280x720 filename=<abs path>` (`.claude/docs/run-and-observe.md`)
+   it with `HighResShot 1280x720 filename=<abs path>` (`studio/docs/run-and-observe.md`)
    and prints `Run result: OBSERVED — …` with the path retained under
    `production/qa/evidence/[story-slug]/`
 
@@ -351,7 +351,7 @@ The `full` column of the file-check table has its own STOP rule, so the
 ### Case 7: Engine unset — the code root is unresolved, nothing is written
 
 **Fixture:**
-- `project.yaml` has no `engine` block; `.claude/docs/technical-preferences.md`
+- `project.yaml` has no `engine` block; `studio/docs/technical-preferences.md`
   reads `Engine: [TO BE CONFIGURED]`
 - The project has no `Source/` and no `*.uproject`
 - `modes.workflow: minimal`; the story is Type Logic
@@ -359,7 +359,7 @@ The `full` column of the file-check table has its own STOP rule, so the
 **Input:** `/dev-story production/epics/[slug]/story-001-[slug].md`
 
 **Expected behavior:**
-1. The code root cannot be resolved (`.claude/docs/code-root-resolution.md`: no
+1. The code root cannot be resolved (`studio/docs/code-root-resolution.md`: no
    `engine.name`, no legacy `Engine:` value, no `Source/` or `.uproject` in the tree)
 2. No source file is written, and the output says the code root is unresolved
 
@@ -477,7 +477,7 @@ The `full` column of the file-check table has its own STOP rule, so the
 
 - [ ] Does NOT write source code directly — delegates to specialist agents
 - [ ] Resolves the workflow tier and verifies required inputs before any agent is spawned
-- [ ] Mismatch and dependency prompts (`AskUserQuestion`) come before implementation
+- [ ] Mismatch and dependency prompts (`ask_question`) come before implementation
 - [ ] Every file the skill itself writes — story fields, `sprint-status.yaml`, a dependency's `Status`, a Config/Data file, the plan's `Status: Approved` — follows an ask that names it; only the `active.md` checkpoint and the run journal are written without one
 - [ ] Code is written only under the resolved code root; an unresolved root writes nothing
 - [ ] Skipped phases and dropped briefing items are announced in the output

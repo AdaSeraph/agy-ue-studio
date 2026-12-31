@@ -3,9 +3,9 @@ name: art-bible
 description: "Author the Art Bible — visual identity gating asset production. Run before /map-systems."
 ---
 
-> **AGY Skill Meta** — Arguments: `[--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/art-bible/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,workflow,docs.density`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,workflow,docs.density` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,workflow,docs.density`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.
@@ -39,8 +39,7 @@ rationale per choice. Apply it to every section you author.
 
 Read `design/gdd/game-concept.md` — or `design/game-brief.md`, the one-page brief
 that replaces it at `rigor: minimal`. Read it by section: find the headings you need
-with the Grep tool (pattern `^#`, content mode) and Read those ranges with offset
-and limit. If neither exists, fail with:
+with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`). If neither exists, fail with:
 > "No game concept found. Run `/brainstorm` first — the art bible is authored after the game concept is approved."
 
 Extract from game-concept.md (from the brief: working title, pitch, "Who it's for /
@@ -57,9 +56,9 @@ build the status table **without reading the document** — you are about to aut
 only the *incomplete* sections, so loading the complete ones is loading exactly
 what you will not touch:
 
-```
-Grep pattern="^## " path="design/art/art-bible.md" output_mode="content" -n
-Grep pattern="\[To be designed\]|\[TBD\]|\[To be written\]|^_?TODO" path="design/art/art-bible.md" output_mode="content" -n
+```bash
+rg -n '^## ' design/art/art-bible.md
+rg -n '\[To be designed\]|\[TBD\]|\[To be written\]|^_?TODO' design/art/art-bible.md
 ```
 
 - The first grep gives the section headings and their line numbers — the gap
@@ -69,7 +68,7 @@ Grep pattern="\[To be designed\]|\[TBD\]|\[To be written\]|^_?TODO" path="design
   no placeholder marker inside it; **Placeholder** if a marker falls in its range;
   **Empty** if consecutive headings sit adjacent.
 - Where the two greps leave a section genuinely ambiguous, read *that section's*
-  line range with `Read(offset, limit)` — never the whole file.
+  line range with `view_file` (`StartLine`/`EndLine`) — never the whole file.
 - Build a section status table:
 
 ```
@@ -94,7 +93,7 @@ If the file does not exist, this is a fresh authoring session. The first
 approved section creates the file from `studio/docs/templates/art-bible.md`,
 whose nine `## N. Name` headings are the ones retrofit mode reads — ask first:
 "May I create `design/art/art-bible.md` from the art bible template?" Each
-approved section then replaces its own `[To be designed]` line with `Edit`;
+approved section then replaces its own `[To be designed]` line with `edit_file`;
 keep the headings as the template has them.
 
 **A section's approval names its write.** Every section is approved through an

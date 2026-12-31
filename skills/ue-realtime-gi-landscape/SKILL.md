@@ -3,7 +3,7 @@ name: ue-realtime-gi-landscape
 description: "Real-time GI techniques and where Lumen sits among them — for choosing a GI strategy. Triggers on global illumination, Lumen, ReSTIR, Radiance Cascades, DDGI, probes, VXGI, SSGI, bake vs dynamic, denoiser. 中文触发：全局光照/GI 选型/光照探针/烘焙还是实时。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[GI strategy question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[GI strategy question]` | Portability: `universal`
 
 # Real-time GI: the family tree and where to place your bet
 

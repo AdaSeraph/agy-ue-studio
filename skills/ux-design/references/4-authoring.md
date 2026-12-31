@@ -26,6 +26,6 @@ Context  ->  Questions  ->  Options  ->  Decision  ->  Draft  ->  Approval  ->  
    Do not proceed to step 7 until the user selects "Yes".
 7. **Write**: Use `ask_question`: "May I write the [section name] section to `[filepath]`?"
    - Options: "Yes, write it", "Wait — one more change"
-   Once confirmed, use `Edit` to replace the `[To be designed]` placeholder with approved content.
+   Once confirmed, use `edit_file` / `replace_file_content` to replace the `[To be designed]` placeholder with approved content.
 
 After writing each section, update `production/session-state/active.md`.

@@ -57,6 +57,18 @@ HUMAN_TARGETS: dict[str, dict[str, Any]] = {
             "source_map": "/Game/Levels/DefaultLevel",
             "parity_map": "/Game/_AnimBuild/Parity/GASP/L_Parity_Test",
             "input_profile": "gasp_orig",
+            "scenario_overrides": {
+                "S10_": {
+                    "class_path": "/Game/Blueprints/SandboxCharacter_Mover.SandboxCharacter_Mover_C",
+                    "abp_path": "/Game/Blueprints/SandboxCharacter_Mover_ABP",
+                    "input_profile": "gasp_mover_orig",
+                },
+                "S10b_": {
+                    "class_path": "/Game/Blueprints/SandboxCharacter_Mover.SandboxCharacter_Mover_C",
+                    "abp_path": "/Game/Blueprints/SandboxCharacter_Mover_ABP",
+                    "input_profile": "gasp_mover_orig",
+                },
+            },
         },
         "round_b": {
             "project": r"D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject",
@@ -192,7 +204,7 @@ INPUT_ADAPTERS: dict[str, dict[str, Any]] = {
         "walk": {"key": "LeftControl", "mode": "toggle"},
         "sprint": {"key": "LeftShift", "mode": "hold"},
         "crouch": {"key": "C", "mode": "toggle"},
-        "slide": {"key": "C", "mode": "tap"},
+        "slide": {"key": "LeftAlt", "mode": "tap"},
         "roll": {"key": "X", "mode": "tap"},
         "ragdoll": {"key": "R", "mode": "tap"},
         "aim": {"key": "RightMouseButton", "mode": "hold"},
@@ -212,8 +224,8 @@ INPUT_ADAPTERS: dict[str, dict[str, Any]] = {
         "sprint": {"key": "LeftShift", "mode": "hold"},
         "crouch": {"key": "C", "mode": "toggle"},
         "slide": {"key": "LeftAlt", "mode": "tap"},
-        "roll": {"key": "X", "mode": "tap"},
-        "ragdoll": {"key": "R", "mode": "tap"},
+        "roll": None,
+        "ragdoll": {"key": "X", "mode": "tap"},
         "aim": {"key": "RightMouseButton", "mode": "hold"},
         "traverse_jump": {"key": "SpaceBar", "mode": "tap"},
         "next_overlay": {"key": "RightBracket", "mode": "tap"},
@@ -268,9 +280,28 @@ INPUT_ADAPTERS: dict[str, dict[str, Any]] = {
         "walk": {"key": "LeftControl", "mode": "toggle"},
         "sprint": {"key": "LeftShift", "mode": "hold"},
         "crouch": {"key": "C", "mode": "toggle"},
-        "slide": {"key": "LeftAlt", "mode": "tap"},
+        "slide": None,
         "roll": None,
         "ragdoll": None,
+        "aim": {"key": "RightMouseButton", "mode": "hold"},
+        "traverse_jump": {"key": "SpaceBar", "mode": "tap"},
+        "next_overlay": None,
+        "prev_overlay": None,
+        "overlay_menu": None,
+        "mouse_x_sign": 1.0,
+        "mouse_y_sign": 1.0,
+        "mouse_scale": 1.0,
+        "mouse_x_scale": 1.0,
+        "mouse_y_scale": 1.0,
+    },
+    "gasp_mover_orig": {
+        "move_f": "W", "move_b": "S", "move_l": "A", "move_r": "D",
+        "walk": {"key": "LeftControl", "mode": "toggle"},
+        "sprint": {"key": "LeftShift", "mode": "hold"},
+        "crouch": {"key": "C", "mode": "toggle"},
+        "slide": {"key": "C", "mode": "toggle"},
+        "roll": None,
+        "ragdoll": {"key": "R", "mode": "tap"},
         "aim": {"key": "RightMouseButton", "mode": "hold"},
         "traverse_jump": {"key": "SpaceBar", "mode": "tap"},
         "next_overlay": None,
@@ -287,13 +318,13 @@ INPUT_ADAPTERS: dict[str, dict[str, Any]] = {
         "walk": {"key": "LeftAlt", "mode": "toggle"},
         "sprint": {"key": "LeftShift", "mode": "hold"},
         "crouch": {"key": "C", "mode": "toggle"},
-        "slide": {"key": "C", "mode": "tap"},
+        "slide": None,
         "roll": {"key": "X", "mode": "tap"},
         "ragdoll": {"key": "R", "mode": "tap"},
         "aim": {"key": "RightMouseButton", "mode": "hold"},
         "traverse_jump": {"key": "SpaceBar", "mode": "tap"},
-        "next_overlay": {"key": "MouseScrollUp", "mode": "tap"},
-        "prev_overlay": {"key": "MouseScrollDown", "mode": "tap"},
+        "next_overlay": {"key": "MouseScrollDown", "mode": "tap"},
+        "prev_overlay": {"key": "MouseScrollUp", "mode": "tap"},
         "overlay_menu": {"key": "Q", "mode": "hold"},
         "mouse_x_sign": 1.0,
         "mouse_y_sign": 1.0,
@@ -306,9 +337,9 @@ INPUT_ADAPTERS: dict[str, dict[str, Any]] = {
         "walk": {"key": "LeftControl", "mode": "toggle"},
         "sprint": {"key": "LeftShift", "mode": "hold"},
         "crouch": {"key": "C", "mode": "toggle"},
-        "slide": {"key": "LeftAlt", "mode": "tap"},
-        "roll": {"key": "X", "mode": "tap"},
-        "ragdoll": {"key": "R", "mode": "tap"},
+        "slide": None,
+        "roll": None,
+        "ragdoll": {"key": "X", "mode": "tap"},
         "aim": {"key": "RightMouseButton", "mode": "hold"},
         "traverse_jump": {"key": "SpaceBar", "mode": "tap"},
         "next_overlay": {"key": "MouseScrollDown", "mode": "tap"},
@@ -383,6 +414,7 @@ def discover_sites_from_records(actor_records: list[dict[str, Any]], cap_hh: flo
     sites: dict[str, Any] = {
         "flat": {"loc": [0.0, 0.0, max(50.0, cap_hh + 5.0)], "yaw": 0.0},
         "slope": None,
+        "slope_30deg": None,
         "vault_1m": None,
         "mantle_1m": None,
         "mantle_2m": None,
@@ -410,15 +442,18 @@ def discover_sites_from_records(actor_records: list[dict[str, Any]], cap_hh: flo
             o = r["origin"]
             e = r["extent"]
             rot = r.get("rot") or [0.0, 0.0, 0.0]
-            sites["slope"] = {
+            cand_site = {
                 "label": preferred,
                 "loc": [round(o[0] - e[0] - 40.0, 2), round(o[1], 2), round(max(0.0, o[2] - e[2]) + cap_hh + 5.0, 2)],
                 "yaw": 0.0,
                 "ang": round(max(abs(rot[0]), abs(rot[2])), 1),
                 "aabb": {"min": [o[0] - e[0], o[1] - e[1], o[2] - e[2]], "max": [o[0] + e[0], o[1] + e[1], o[2] + e[2]]},
             }
-            slope_cand = sites["slope"]
-            break
+            if slope_cand is None:
+                sites["slope"] = cand_site
+                slope_cand = cand_site
+            if preferred == "ZoneB_Slope_30deg":
+                sites["slope_30deg"] = cand_site
     if slope_cand is None and "LevelBlock35" in by_lbl and "LevelBlock34" in by_lbl:
         # GameAnimationSample DefaultLevel continuous 10->15->20->25deg ramp rising +X at y=1600
         r34, r36 = by_lbl["LevelBlock34"], by_lbl["LevelBlock36"]
@@ -605,10 +640,13 @@ def discover_sites_from_records(actor_records: list[dict[str, Any]], cap_hh: flo
             else:
                 ok_exit = _dir_clear(cx - 110.0, cx + 110.0, ay0 - 450.0, ay0 - 15.0)
             if ok_exit:
-                back_off = min(45.0, max(0.0, half_d - 75.0))
+                # Fixed 75.0 cm approach distance to the drop-off edge across ALL platform sizes (8011/8012/8013/8017)
+                d_edge = min(75.0, half_d)
+                sx = (edge_c - dx * d_edge) if axis_d == "x" else cx
+                sy = (edge_c - dy * d_edge) if axis_d == "y" else cy
                 sites["drop_2m"] = {
                     "label": drop_cand.get("label", "drop_2m"),
-                    "loc": [round(cx - dx * back_off, 2), round(cy - dy * back_off, 2), round(az1 + cap_hh + 2.0, 2)],
+                    "loc": [round(sx, 2), round(sy, 2), round(az1 + cap_hh + 2.0, 2)],
                     "yaw": dyaw,
                     "top_z": round(az1, 2),
                     "bot_z": round(max(0.0, az0), 2),
@@ -750,9 +788,9 @@ def build_s01_to_s11_scenarios(
     scens.append({
         "id": "S02_TurnInPlace_90_180",
         "site": flat,
-        "dur": 4.0,
+        "dur": 4.8,
         "events": sorted(s02_events, key=lambda x: x[0]),
-        "meta": {"turn1_win": (0.20, 1.75), "turn2_win": (1.80, 3.95)},
+        "meta": {"turn1_win": (0.20, 2.90), "turn2_win": (1.80, 4.75)},
     })
 
     # S03: 8-Direction Walk & Run Starts/Stops (SPEC.md §6.2)
@@ -792,6 +830,88 @@ def build_s01_to_s11_scenarios(
         ],
         "meta": {"walk_b_win": (0.15, 3.40), "steady_win": (0.80, 3.30), "stop_win": (3.55, 4.00)},
     })
+
+    # S03c: Walk + Default-Run Camera-Turn Orientation (Fast & Slow 180-deg camera turns, P0-9)
+    if species == "Human" and arch in ("GASP", "ALS-GASP"):
+        s03c_events = (
+            # Part A: LeftControl + W (Walk) fast 180° & slow 180° camera turns
+            [
+                (0.05, "intent", ("walk", "Pressed")),
+                (0.08, "intent", ("move_f", "Pressed")),
+            ]
+            + _make_mouse_sweep(0.65, 0.95, yaw_deg=180.0)
+            + [
+                (2.25, "intent", ("move_f", "Released")),
+                (2.28, "intent", ("walk", "Released")),
+                (2.45, "intent", ("walk", "Pressed")),
+                (2.48, "intent", ("move_f", "Pressed")),
+            ]
+            + _make_mouse_sweep(2.75, 4.25, yaw_deg=180.0)
+            + [
+                (5.35, "intent", ("move_f", "Released")),
+                (5.38, "intent", ("walk", "Released")),
+            ]
+            # Part B: Default non-Shift W (Run ~500 cm/s) fast 180° & slow 180° camera turns
+            + [(5.55, "intent", ("move_f", "Pressed"))]
+            + _make_mouse_sweep(6.10, 6.40, yaw_deg=180.0)
+            + [
+                (7.60, "intent", ("move_f", "Released")),
+                (7.80, "intent", ("move_f", "Pressed")),
+            ]
+            + _make_mouse_sweep(8.05, 9.55, yaw_deg=180.0)
+            + [(10.65, "intent", ("move_f", "Released"))]
+        )
+        scens.append({
+            "id": "S03c_Walk_CameraTurn_FastSlow",
+            "site": flat,
+            "dur": 10.9,
+            "events": sorted(s03c_events, key=lambda x: x[0]),
+            "meta": {
+                "walk_fast_tail": (1.85, 2.20),
+                "walk_slow_mid": (3.15, 4.25),
+                "walk_slow_tail": (4.30, 4.75),
+                "run_fast_tail": (7.20, 7.55),
+                "run_slow_mid": (8.45, 9.55),
+                "run_slow_tail": (9.75, 10.35),
+                "kind": "walk_cam_turn",
+            },
+        })
+
+        # S03d: Walk & Run Small (±25-30 deg) + Large (±110-135 deg) Mouse Sway Stability (SPEC.md §7.5 P0-28/P0-31)
+        s03d_events = (
+            [(0.05, "intent", ("walk", "Pressed")), (0.08, "intent", ("move_f", "Pressed"))]
+            + _make_mouse_sweep(0.55, 0.90, yaw_deg=25.0)
+            + _make_mouse_sweep(0.92, 1.52, yaw_deg=-50.0)
+            + _make_mouse_sweep(1.54, 2.14, yaw_deg=50.0)
+            + _make_mouse_sweep(2.16, 2.50, yaw_deg=-25.0)
+            + _make_mouse_sweep(2.65, 3.15, yaw_deg=110.0)
+            + _make_mouse_sweep(3.20, 4.05, yaw_deg=-220.0)
+            + _make_mouse_sweep(4.10, 4.60, yaw_deg=110.0)
+            + [(4.85, "intent", ("move_f", "Released")), (4.88, "intent", ("walk", "Released"))]
+            + [(5.10, "intent", ("move_f", "Pressed"))]
+            + _make_mouse_sweep(5.55, 5.90, yaw_deg=30.0)
+            + _make_mouse_sweep(5.92, 6.52, yaw_deg=-60.0)
+            + _make_mouse_sweep(6.54, 7.14, yaw_deg=60.0)
+            + _make_mouse_sweep(7.16, 7.50, yaw_deg=-30.0)
+            + _make_mouse_sweep(7.65, 8.20, yaw_deg=135.0)
+            + _make_mouse_sweep(8.25, 9.20, yaw_deg=-270.0)
+            + _make_mouse_sweep(9.25, 9.80, yaw_deg=135.0)
+            + [(10.15, "intent", ("move_f", "Released"))]
+        )
+        scens.append({
+            "id": "S03d_Mouse_Sway_Small_And_Large",
+            "site": flat,
+            "dur": 10.5,
+            "events": sorted(s03d_events, key=lambda x: x[0]),
+            "meta": {
+                "kind": "mouse_sway_stability",
+                "walk_small_win": (0.55, 2.55),
+                "walk_large_win": (2.65, 4.65),
+                "run_small_win": (5.55, 7.55),
+                "run_large_win": (7.65, 9.85),
+                "sway_windows": [(0.55, 4.75), (5.55, 10.05)],
+            },
+        })
 
     # S04: Sprint 180 Pivots & Stops (SPEC.md §6.2)
     s04_events = (
@@ -847,6 +967,32 @@ def build_s01_to_s11_scenarios(
         "meta": {"pure_pitch_win": (3.65, 4.55), "aim_sweep_win": (3.60, 5.15)},
     })
 
+    # S05b: Bidirectional Stand <-> Crouch Transition Smoothness (Idle & Moving, SPEC.md P0-26)
+    if species == "Human" and arch in ("GASP", "ALS-GASP"):
+        s05b_events = [
+            (0.50, "intent", ("crouch", "Pressed")),
+            (1.60, "intent", ("crouch", "Released")),
+            (2.30, "intent", ("move_f", "Pressed")),
+            (3.00, "intent", ("crouch", "Pressed")),
+            (4.10, "intent", ("crouch", "Released")),
+            (4.75, "intent", ("move_f", "Released")),
+        ]
+        scens.append({
+            "id": "S05b_Stand_Crouch_Bidirectional",
+            "site": flat,
+            "dur": 5.0,
+            "events": sorted(s05b_events, key=lambda x: x[0]),
+            "meta": {
+                "kind": "stand_crouch_bidirectional",
+                "transitions": [
+                    {"name": "idle_stand_to_crouch", "t_cmd": 0.50, "to_crouch": True},
+                    {"name": "idle_crouch_to_stand", "t_cmd": 1.60, "to_crouch": False},
+                    {"name": "move_stand_to_crouch", "t_cmd": 3.00, "to_crouch": True},
+                    {"name": "move_crouch_to_stand", "t_cmd": 4.10, "to_crouch": False},
+                ],
+            },
+        })
+
     # S06: Slopes 15 & 30 Deg + Pitch View (SPEC.md §6.2)
     slope_site = sites.get("slope") or flat
     s06_events = (
@@ -882,36 +1028,64 @@ def build_s01_to_s11_scenarios(
         "meta": {},
     })
 
-    # S08: Traversal Vault 1m Barrier (SPEC.md §§6.2 & 7.2 Defect 7)
-    # Primary Run (500 cm/s) + Walk (S08b) + Sprint (S08c) multi-speed short-barrier sub-checks.
+    # S07c: Repeated Jump While Holding W / LeftShift+W (P0-G16: no air Walk/Run float or misfired traversal)
+    if species == "Human" and arch in ("GASP", "ALS-GASP"):
+        scens.append({
+            "id": "S07c_MultiJump_NoAirWalkFloat",
+            "site": flat,
+            "dur": 5.0,
+            "events": [
+                (0.05, "intent", ("move_f", "Pressed")),
+                # 2 consecutive Walk/Run jumps (W held)
+                (0.42, "intent", ("traverse_jump", "Pressed")),
+                (0.55, "intent", ("traverse_jump", "Released")),
+                (1.28, "intent", ("traverse_jump", "Pressed")),
+                (1.42, "intent", ("traverse_jump", "Released")),
+                # 3 consecutive Sprint jumps (LeftShift + W held)
+                (1.85, "intent", ("sprint", "Pressed")),
+                (2.18, "intent", ("traverse_jump", "Pressed")),
+                (2.32, "intent", ("traverse_jump", "Released")),
+                (3.05, "intent", ("traverse_jump", "Pressed")),
+                (3.18, "intent", ("traverse_jump", "Released")),
+                (3.92, "intent", ("traverse_jump", "Pressed")),
+                (4.05, "intent", ("traverse_jump", "Released")),
+                (4.55, "intent", ("move_f", "Released")),
+                (4.60, "intent", ("sprint", "Released")),
+            ],
+            "meta": {"jump_times": [0.42, 1.28, 2.18, 3.05, 3.92], "kind": "multi_jump_no_air_walk"},
+        })
+
+    # S08: Traversal Vault 1m Barrier (SPEC.md §§6.2 & 7.2 Defect 7, P0-11, P0-12, P0-13)
+    # Primary Run (500 cm/s) + Walk (S08b) + Sprint (S08c) + Stand (S08d) + Crouch (S08e) multi-variant sub-checks.
+    # Hold W past vault/mantle completion (2.40s) so P0-11 immediate post-vault movement & P0-13 ALS leg recovery are tested.
     vault_site = sites.get("vault_1m") or flat
     scens.append({
         "id": "S08_Traversal_Vault_1m_Barrier",
         "site": vault_site,
-        "dur": 3.0,
+        "dur": 3.4,
         "events": [
             (0.05, "intent", ("move_f", "Pressed")),
             (0.55, "intent", ("traverse_jump", "Pressed")),
             (0.70, "intent", ("traverse_jump", "Released")),
-            (1.75, "intent", ("move_f", "Released")),
+            (2.40, "intent", ("move_f", "Released")),
         ],
-        "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "run"},
+        "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "run", "w_release_t": 2.40},
     })
     if species == "Human" and arch in ("GASP", "ALS-GASP"):
         scens.append({
             "id": "S08b_Walk_Vault_1m_Barrier",
             "parent_id": "S08_Traversal_Vault_1m_Barrier",
             "site": vault_site,
-            "dur": 3.2,
+            "dur": 3.6,
             "events": [
                 (0.02, "intent", ("walk", "Pressed")),
                 (0.05, "intent", ("move_f", "Pressed")),
                 (0.85, "intent", ("traverse_jump", "Pressed")),
                 (1.00, "intent", ("traverse_jump", "Released")),
-                (2.30, "intent", ("move_f", "Released")),
-                (2.35, "intent", ("walk", "Released")),
+                (3.05, "intent", ("move_f", "Released")),
+                (3.10, "intent", ("walk", "Released")),
             ],
-            "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "walk"},
+            "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "walk", "w_release_t": 3.05},
         })
         scens.append({
             "id": "S08c_Sprint_Vault_1m_Barrier",
@@ -923,10 +1097,10 @@ def build_s01_to_s11_scenarios(
                 (0.05, "intent", ("move_f", "Pressed")),
                 (0.28, "intent", ("traverse_jump", "Pressed")),
                 (0.42, "intent", ("traverse_jump", "Released")),
-                (1.55, "intent", ("move_f", "Released")),
-                (1.60, "intent", ("sprint", "Released")),
+                (2.25, "intent", ("move_f", "Released")),
+                (2.30, "intent", ("sprint", "Released")),
             ],
-            "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "sprint"},
+            "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "sprint", "w_release_t": 2.25},
         })
         scens.append({
             "id": "S08d_Stand_Vault_1m_Barrier",
@@ -941,25 +1115,41 @@ def build_s01_to_s11_scenarios(
                 (1.25, "intent", ("traverse_jump", "Pressed")),
                 (1.40, "intent", ("traverse_jump", "Released")),
                 (1.45, "intent", ("move_f", "Pressed")),
-                (2.20, "intent", ("move_f", "Released")),
+                (2.35, "intent", ("move_f", "Released")),
             ],
-            "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "stand"},
+            "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "stand", "w_release_t": 2.35},
+        })
+        scens.append({
+            "id": "S08e_Crouch_Vault_1m_Barrier",
+            "parent_id": "S08_Traversal_Vault_1m_Barrier",
+            "site": vault_site,
+            "dur": 3.6,
+            "events": [
+                (0.02, "intent", ("crouch", "Pressed")),
+                (0.05, "intent", ("move_f", "Pressed")),
+                (0.85, "intent", ("traverse_jump", "Pressed")),
+                (1.00, "intent", ("traverse_jump", "Released")),
+                (3.05, "intent", ("move_f", "Released")),
+                (3.10, "intent", ("crouch", "Released")),
+            ],
+            "meta": {"obstacle": vault_site, "kind": "vault", "entry_speed": "crouch", "w_release_t": 3.05},
         })
 
     # S09: Traversal Mantle 1m and 2m (S09b 2m mantle is Human-only per SPEC.md §5.3's 50-130cm Dog limit)
     m1_site = sites.get("mantle_1m") or flat
+    w_rel_9a = 2.15 if (species == "Human" and arch == "ALS") else 1.45
     scens.append({
         "id": "S09a_Traversal_Mantle_1m",
         "parent_id": "S09_Traversal_Mantle_1m_And_2m",
         "site": m1_site,
-        "dur": 3.0,
+        "dur": 3.2 if (species == "Human" and arch == "ALS") else 2.6,
         "events": [
             (0.05, "intent", ("move_f", "Pressed")),
             (0.55, "intent", ("traverse_jump", "Pressed")),
             (0.70, "intent", ("traverse_jump", "Released")),
-            (1.45, "intent", ("move_f", "Released")),
+            (w_rel_9a, "intent", ("move_f", "Released")),
         ],
-        "meta": {"obstacle": m1_site, "kind": "mantle_1m"},
+        "meta": {"obstacle": m1_site, "kind": "mantle_1m", "w_release_t": w_rel_9a},
     })
     if species == "Human":
         m2_site = sites.get("mantle_2m") or m1_site
@@ -967,17 +1157,17 @@ def build_s01_to_s11_scenarios(
             "id": "S09b_Traversal_Mantle_2m",
             "parent_id": "S09_Traversal_Mantle_1m_And_2m",
             "site": m2_site,
-            "dur": 3.0,
+            "dur": 3.3,
             "events": [
                 (0.05, "intent", ("move_f", "Pressed")),
                 (0.55, "intent", ("traverse_jump", "Pressed")),
                 (0.70, "intent", ("traverse_jump", "Released")),
-                (1.45, "intent", ("move_f", "Released")),
+                (2.65, "intent", ("move_f", "Released")),
             ],
-            "meta": {"obstacle": m2_site, "kind": "mantle_2m"},
+            "meta": {"obstacle": m2_site, "kind": "mantle_2m", "w_release_t": 2.65},
         })
 
-    # S10: Slide Under Low Beam (Human only per SPEC.md §§6.2 & 7.3)
+    # S10: Slide Under Low Beam (Human only per SPEC.md §§6.2 & 7.3; t=0.68 ensures VSizeXY > 380 for SandboxCharacter_Mover)
     if species == "Human":
         beam_site = sites.get("slide_beam") or flat
         scens.append({
@@ -987,39 +1177,91 @@ def build_s01_to_s11_scenarios(
             "events": [
                 (0.05, "intent", ("sprint", "Pressed")),
                 (0.08, "intent", ("move_f", "Pressed")),
-                (0.62, "intent", ("slide", "Pressed")),
-                (0.72, "intent", ("slide", "Released")),
+                (0.68, "intent", ("slide", "Pressed")),
+                (1.95, "intent", ("slide", "Released")),
                 (2.20, "intent", ("move_f", "Released")),
                 (2.25, "intent", ("sprint", "Released")),
             ],
             "meta": {"obstacle": beam_site, "kind": "slide"},
         })
 
-    # S11: Overlay Switch & Left-Hand Grip IK / Crouch-Aim Leg Isolation (Human_ALS, Human_ALS-GASP, Dog_*)
+        # S10_SlideCancel_Jump: Sprint -> Slide -> SpaceBar MUST cancel Slide cleanly into Stand/Move WITHOUT Jumping (SPEC.md §7.5 P0-30)
+        scens.append({
+            "id": "S10_SlideCancel_Jump",
+            "site": flat,
+            "dur": 2.6,
+            "events": [
+                (0.05, "intent", ("sprint", "Pressed")),
+                (0.08, "intent", ("move_f", "Pressed")),
+                (0.68, "intent", ("slide", "Pressed")),
+                (0.95, "intent", ("traverse_jump", "Pressed")),
+                (1.05, "intent", ("slide", "Released")),
+                (1.08, "intent", ("traverse_jump", "Released")),
+                (2.10, "intent", ("move_f", "Released")),
+                (2.15, "intent", ("sprint", "Released")),
+            ],
+            "meta": {"slide_trigger_t": 0.68, "cancel_trigger_t": 0.95, "jump_trigger_t": 0.95, "kind": "slide_cancel_to_stand"},
+        })
+
+    # S11: Overlay Switch & Left-Hand Grip IK / Crouch-Aim Leg Isolation (Human_ALS 0..12, Human_ALS-GASP 0..8, Dog_*)
     if not (species == "Human" and arch == "GASP"):
         s11_events: list[tuple[float, str, Any]] = []
-        for idx in range(5):
-            t_ov = round(0.25 + idx * 0.40, 3)
+        if species == "Human" and arch == "ALS":
+            n_ov_steps = 12
+            ov_t0 = 0.25
+            ov_step = 0.38
+            t_crouch = 4.90
+            t_aim = 5.10
+            aim_w = (5.35, 6.40)
+            dur_11 = 6.7
+            expected_ovs = list(range(13))
+        elif species == "Human" and arch == "ALS-GASP":
+            n_ov_steps = 8
+            ov_t0 = 0.25
+            ov_step = 0.38
+            t_crouch = 3.35
+            t_aim = 3.55
+            aim_w = (3.80, 4.85)
+            dur_11 = 5.15
+            expected_ovs = list(range(9))
+        else:
+            n_ov_steps = 5
+            ov_t0 = 0.25
+            ov_step = 0.40
+            t_crouch = 2.20
+            t_aim = 2.40
+            aim_w = (2.80, 3.85)
+            dur_11 = 4.1
+            expected_ovs = list(range(4))
+        for idx in range(n_ov_steps):
+            t_ov = round(ov_t0 + idx * ov_step, 3)
             s11_events.append((round(t_ov - 0.04, 3), "intent", ("overlay_menu", "Pressed")))
             s11_events.append((t_ov, "intent", ("next_overlay", "Pressed")))
             s11_events.append((round(t_ov + 0.05, 3), "intent", ("next_overlay", "Released")))
             s11_events.append((round(t_ov + 0.09, 3), "intent", ("overlay_menu", "Released")))
+        t_sw1_start, t_sw1_end = aim_w[0], round(aim_w[0] + 0.50, 3)
+        t_sw2_start, t_sw2_end = round(aim_w[0] + 0.52, 3), aim_w[1]
         s11_events.extend([
-            (2.20, "intent", ("crouch", "Pressed")),
-            (2.40, "intent", ("aim", "Pressed")),
+            (t_crouch, "intent", ("crouch", "Pressed")),
+            (t_aim, "intent", ("aim", "Pressed")),
         ])
-        s11_events.extend(_make_mouse_sweep(2.80, 3.30, pitch_deg=-30.0))
-        s11_events.extend(_make_mouse_sweep(3.32, 3.85, pitch_deg=55.0))
+        s11_events.extend(_make_mouse_sweep(t_sw1_start, t_sw1_end, pitch_deg=-30.0))
+        s11_events.extend(_make_mouse_sweep(t_sw2_start, t_sw2_end, pitch_deg=55.0))
         s11_events.extend([
-            (3.90, "intent", ("aim", "Released")),
-            (3.95, "intent", ("crouch", "Released")),
+            (round(aim_w[1] + 0.05, 3), "intent", ("aim", "Released")),
+            (round(aim_w[1] + 0.10, 3), "intent", ("crouch", "Released")),
         ])
         scens.append({
             "id": "S11_Overlay_Switch_And_LeftHandIK",
             "site": flat,
-            "dur": 4.1,
+            "dur": dur_11,
             "events": sorted(s11_events, key=lambda x: x[0]),
-            "meta": {"aim_win": (2.80, 3.85)},
+            "meta": {
+                "aim_win": aim_w,
+                "expected_overlays": expected_ovs,
+                "ov_t0": ov_t0,
+                "ov_step_dt": ov_step,
+            },
         })
 
     # S06b: Uphill + Downhill High-Speed Slope Traversal (SPEC.md §§6.2 & 7.2, Human only)
@@ -1033,11 +1275,12 @@ def build_s01_to_s11_scenarios(
         scens.append({
             "id": "S06b_Slope_Run_UpDown",
             "site": slope_site,
-            "dur": 4.8,
+            "dur": 5.4,
             "events": sorted(s06b_events, key=lambda x: x[0]),
             "meta": {
                 "uphill_win": (0.20, 2.25),
                 "turn_win": (2.30, 2.70),
+                "turn_ex_win": (2.20, 2.85),
                 "downhill_win": (2.80, 4.20),
                 "kind": "slope_run_updown",
             },
@@ -1064,7 +1307,7 @@ def build_s01_to_s11_scenarios(
                 (0.05, "intent", ("sprint", "Pressed")),
                 (0.08, "intent", ("move_f", "Pressed")),
                 (0.75, "intent", ("slide", "Pressed")),
-                (0.85, "intent", ("slide", "Released")),
+                (1.80, "intent", ("slide", "Released")),
                 (1.95, "intent", ("move_f", "Released")),
                 (1.98, "intent", ("sprint", "Released")),
             ]
@@ -1073,7 +1316,7 @@ def build_s01_to_s11_scenarios(
                 (2.40, "intent", ("sprint", "Pressed")),
                 (2.42, "intent", ("move_f", "Pressed")),
                 (3.05, "intent", ("slide", "Pressed")),
-                (3.15, "intent", ("slide", "Released")),
+                (4.25, "intent", ("slide", "Released")),
                 (4.40, "intent", ("move_f", "Released")),
                 (4.45, "intent", ("sprint", "Released")),
             ]
@@ -1090,9 +1333,52 @@ def build_s01_to_s11_scenarios(
                 "kind": "slope_slide",
             },
         })
+        slope30_site = sites.get("slope_30deg") or slope_site
+        scens.append({
+            "id": "S10b_30deg_Slope_Slide_UpDown",
+            "site": slope30_site,
+            "dur": 5.0,
+            "events": sorted(s10b_events, key=lambda x: x[0]),
+            "meta": {
+                "obstacle": slope30_site,
+                "uphill_slide_win": (0.75, 1.95),
+                "downhill_slide_win": (3.05, 4.40),
+                "kind": "slope_slide_30deg",
+            },
+        })
 
-    # S12: ALS Ragdoll & Directional GetUp (Front/Prone & Back/Supine) (SPEC.md §§6.2 & 7.2)
+    # S10c: ALS Sprint-Gated Slide & Natural Un-Cancelled Deceleration Exit (P0-14)
     if species == "Human" and arch == "ALS":
+        scens.append({
+            "id": "S10c_ALS_SprintGate_And_NaturalDecel",
+            "site": flat,
+            "dur": 4.9,
+            "events": [
+                # Phase 1a: Walk (LeftControl + W) + LeftAlt -> MUST NOT slide
+                (0.05, "intent", ("walk", "Pressed")),
+                (0.08, "intent", ("move_f", "Pressed")),
+                (0.32, "intent", ("slide", "Pressed")),
+                (0.37, "intent", ("slide", "Released")),
+                (0.55, "intent", ("move_f", "Released")),
+                (0.58, "intent", ("walk", "Released")),
+                # Phase 1b: Default non-Shift Run (W only, ~375 cm/s) + LeftAlt -> MUST NOT slide
+                (0.65, "intent", ("move_f", "Pressed")),
+                (1.05, "intent", ("slide", "Pressed")),
+                (1.10, "intent", ("slide", "Released")),
+                (1.25, "intent", ("move_f", "Released")),
+                # Phase 2: Sprint (LeftShift + W) + LeftAlt -> sustained natural-decel Slide >= 0.45s
+                (1.35, "intent", ("sprint", "Pressed")),
+                (1.38, "intent", ("move_f", "Pressed")),
+                (2.10, "intent", ("slide", "Pressed")),
+                (2.15, "intent", ("slide", "Released")),
+                (2.18, "intent", ("move_f", "Released")),
+                (2.20, "intent", ("sprint", "Released")),
+            ],
+            "meta": {"walk_run_gate_win": (0.0, 1.32), "sprint_slide_win": (2.05, 4.85), "kind": "als_slide_gate"},
+        })
+
+    # S12: Ragdoll & Directional GetUp (Front/Prone & Back/Supine) — BOTH Human_ALS (R) and Human_ALS-GASP (X) (SPEC.md §§6.2 & 7.2)
+    if species == "Human" and arch in ("ALS", "ALS-GASP"):
         s12_events = [
             # Phase A: Forward sprint + Ragdoll (Prone / GetUp_Front) + premature move input test + post-GetUp walk
             (0.05, "intent", ("sprint", "Pressed")),
@@ -1107,30 +1393,42 @@ def build_s01_to_s11_scenarios(
             (2.68, "intent", ("move_f", "Released")),
             (4.00, "intent", ("move_f", "Pressed")),
             (4.45, "intent", ("move_f", "Released")),
-            # Phase B: Backward jump + Ragdoll (Supine / GetUp_Back) + premature move input test + post-GetUp walk
-            (4.60, "intent", ("move_b", "Pressed")),
-            (4.85, "intent", ("traverse_jump", "Pressed")),
-            (4.92, "intent", ("traverse_jump", "Released")),
-            (5.05, "intent", ("ragdoll", "Pressed")),
-            (5.10, "intent", ("ragdoll", "Released")),
-            (5.12, "intent", ("move_b", "Released")),
-            (6.80, "intent", ("ragdoll", "Pressed")),
-            (6.85, "intent", ("ragdoll", "Released")),
-            (7.10, "intent", ("move_f", "Pressed")),
-            (7.28, "intent", ("move_f", "Released")),
-            (8.35, "intent", ("move_f", "Pressed")),
-            (8.85, "intent", ("move_f", "Released")),
+            # Phase B: Backward walk/sprint + Ragdoll (Supine / GetUp_Back) + premature move input test + post-GetUp walk.
+            # Keep sprint on ALS (8012 already settles [False, True]); on ALS-GASP hold aim lock without sprint so backward velocity
+            # drops backward cleanly without -300cm/s shoulder-roll overshoot onto stomach.
+            (4.62, "intent", ("move_b", "Pressed")),
+            (5.25, "intent", ("ragdoll", "Pressed")),
+            (5.30, "intent", ("ragdoll", "Released")),
+            (5.32, "intent", ("move_b", "Released")),
+            (6.90, "intent", ("ragdoll", "Pressed")),
+            (6.95, "intent", ("ragdoll", "Released")),
+            (7.20, "intent", ("move_f", "Pressed")),
+            (7.38, "intent", ("move_f", "Released")),
+            (8.40, "intent", ("move_f", "Pressed")),
+            (8.90, "intent", ("move_f", "Released")),
         ]
+        if arch == "ALS":
+            s12_events.extend([
+                (4.60, "intent", ("sprint", "Pressed")),
+                (5.34, "intent", ("sprint", "Released")),
+            ])
+        else:
+            s12_events.extend([
+                (4.56, "intent", ("walk", "Pressed")),
+                (4.58, "intent", ("aim", "Pressed")),
+                (5.33, "intent", ("aim", "Released")),
+                (5.36, "intent", ("walk", "Released")),
+            ])
         scens.append({
-            "id": "S12_ALS_Ragdoll_GetUp",
+            "id": "S12_Ragdoll_GetUp",
             "site": flat,
             "dur": 9.0,
             "events": sorted(s12_events, key=lambda x: x[0]),
             "meta": {
-                "ragdoll_wins": [(0.60, 2.15), (5.10, 6.75)],
-                "getup_wins": [(2.20, 3.95), (6.80, 8.30)],
-                "post_wins": [(4.00, 4.45), (8.35, 8.85)],
-                "kind": "als_ragdoll",
+                "ragdoll_wins": [(0.60, 2.15), (5.30, 6.85)],
+                "getup_wins": [(2.20, 3.95), (6.90, 8.35)],
+                "post_wins": [(4.00, 4.45), (8.40, 8.90)],
+                "kind": "ragdoll_getup",
             },
         })
 
@@ -1150,6 +1448,9 @@ def resolve_event_for_profile(kind: str, arg: Any, profile: str, held_toggles: s
         return [(kind, arg)]
 
     intent, action = str(arg[0]), str(arg[1])
+    if intent == "traverse_jump" and action == "Pressed":
+        # Jump cancels active toggle-slides (e.g. SandboxCharacter_Mover C); prevent trailing slide Released from re-toggling Crouch.
+        held_toggles.discard("slide")
     spec = adapter.get(intent)
     if spec is None:
         return []

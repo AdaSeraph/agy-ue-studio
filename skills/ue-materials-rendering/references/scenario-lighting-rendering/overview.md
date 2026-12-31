@@ -4,7 +4,7 @@
 >
 > **Engine: UNVERIFIED.** Upstream targets UE 5.8 on macOS and states that nothing here was run inside Unreal; `[verify]` marks stay open. Check the project's engine pin (this template: `docs/engine-reference/unreal/VERSION.md`; else the `.uproject`) and confirm an engine API against the engine source before relying on it. Not in the code-pipeline Loading Table.
 >
-> **In this template** (studio routing; skip a path the project does not have). MegaLights, Virtual Shadow Maps and GI strategy have their own skills (`/ue-megalights`, `/ue-virtual-shadow-maps`, `/ue-realtime-gi-landscape`); stylized looks route through `/ue-stylized-render-pipeline`. Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with Grep (`^#`) and read that range.
+> **In this template** (studio routing; skip a path the project does not have). MegaLights, Virtual Shadow Maps and GI strategy have their own skills (`/ue-megalights`, `/ue-virtual-shadow-maps`, `/ue-realtime-gi-landscape`); stylized looks route through `/ue-stylized-render-pipeline`. Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with `rg` / `grep_search` (`^#`) and read that range.
 
 **Upstream triggers.** Use when lighting or rendering in Unreal Engine 5.8: physical light units and exposure (EV100, lux, lumens), Lumen GI and reflections, MegaLights, virtual shadow maps, sky, fog and clouds, post process and color grading, the path tracer, or Movie Render Graph stills. Triggers: "Lumen is noisy", "MegaLights noise", "the interior is too dark", "light leaks", neon signs, a night or dusk scene, "fireflies", "path tracer vs Lumen", "render a still", EXR settings.
 
@@ -15,7 +15,7 @@ the system that owns it. In this template each upstream sibling named here is a 
 
 **REQUIRED BACKGROUND:** `/ue-editor-tools` (scenario-expert) (channels, review loop, 5.8 traps).
 
-**Status (2026-09-24):** [`tools/scenario-unreal/scenario-unreal-lighting-rendering/scripts/ue_light.py`](../../../../../tools/scenario-unreal/scenario-unreal-lighting-rendering/scripts/ue_light.py) is **not yet run in Unreal**;
+**Status (2026-09-24):** [`tools/scenario-unreal/scenario-unreal-lighting-rendering/scripts/ue_light.py`](../../../../tools/scenario-unreal/scenario-unreal-lighting-rendering/scripts/ue_light.py) is **not yet run in Unreal**;
 200 pure, 65 editor-layer and 20 procedure checks pass offline against a fake `unreal`. First editor
 run: `<upstream-build>/tests/code/unreal-lighting-rendering/job_00_probe_lighting.py`.
 

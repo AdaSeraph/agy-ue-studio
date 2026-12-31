@@ -7,20 +7,20 @@
 # Replaces the by-hand reading of checks 1-7 over a skill's SKILL.md and its
 # references/, the counting that goes wrong across 74 skills.
 #
-# OBSERVATIONS, NEVER VERDICTS (CLAUDE.md, "Helpers in .claude/scripts/"). It
+# OBSERVATIONS, NEVER VERDICTS (AGENTS.md, "Helpers in scripts/studio/"). It
 # prints what it found, check by check, and nothing here is a PASS, WARN or
 # FAIL: whether three phase headings are enough, whether `HIGH` in a skill is a
 # severity or a word, whether a hint matches its modes, and the one verdict the
 # skill reports (COMPLIANT, WARNINGS, NON-COMPLIANT, NOT ASSESSED) stay with
 # /skill-test. The rows hold the numbers and words those calls need.
 #
-# Usage: bash .claude/scripts/skill-lint.sh <name>|all [--root DIR]
-#   <name>      one skill, the folder name under .claude/skills/
-#   all         every folder under .claude/skills/ that holds a SKILL.md
+# Usage: bash scripts/studio/skill-lint.sh <name>|all [--root DIR]
+#   <name>      one skill, the folder name under skills/
+#   all         every folder under skills/ that holds a SKILL.md
 #   --root DIR  the project; defaults to the repo this script is in
 #   -h, --help  this text
 #
-# Output: TSV. First `skills <n> .claude/skills`, then for each skill
+# Output: TSV. First `skills <n> skills`, then for each skill
 #   skill   <name>  files=<SKILL.md + references read>  lines=<n>
 #   check1  <name>  frontmatter=<ok|missing|unclosed|bad@LINE>  missing=<list|->  name=<match|mismatch:<v>|absent>
 #   check2  <name>  phases=<distinct numbered phase headings>  h2=<distinct ## headings>  h2_total=<all of them>
@@ -49,7 +49,7 @@
 #   - the last section is the last `## ` heading of SKILL.md and the text after
 #     it; skills_named lists the /names in it that are skill folders
 #
-# Exit codes: 0 done; 1 cannot read the root or find .claude/skills; 2 usage
+# Exit codes: 0 done; 1 cannot read the root or find skills; 2 usage
 # error; 3 no such skill. Reads only; never prompts.
 #
 # bash 3.2 and BWK awk safe, no Python.
@@ -79,10 +79,10 @@ if [ -n "$ROOT_ARG" ]; then
 else
   cd "$HERE/../.." 2>/dev/null || { echo "skill-lint: cannot reach the repo root" >&2; exit 1; }
 fi
-SK=".claude/skills"
+SK="skills"
 [ -d "$SK" ] || { echo "skill-lint: no $SK folder under $(pwd)" >&2; exit 1; }
 
-# Every folder under .claude/skills/, so skills_named can tell a skill from a path.
+# Every folder under skills/, so skills_named can tell a skill from a path.
 NAMES="|"
 for d in "$SK"/*/; do
   [ -d "$d" ] || continue
@@ -146,7 +146,7 @@ EOF
     split("", fmv); split("", h2seen); split("", phseen); split("", vcount); split("", named)
     fmstate = "missing"; badline = 0; h2total = 0; h2dist = 0; phdist = 0
     may = 0; bef = 0; apr = 0; askw = 0; nextall = 0; nextlast = 0; lastsec = ""; lastskills = ""
-    argsh = ""; argsat = 0; nfiles = 0; nlines = 0; skillread = 0; unreadable = ""
+    argsh = ""; argsat = 0; meta_args = ""; nfiles = 0; nlines = 0; skillread = 0; unreadable = ""
     nextsec = 0; secskills = ""
   }
   function flush(   i, k, req, miss, nm, vs, wt, tools, fm, hint, aw, w, ctx) {
@@ -157,8 +157,8 @@ EOF
     }
     read++
     printf "skill\t%s\tfiles=%d\tlines=%d\n", cur, nfiles, nlines
-    # check 1: the five fields Check 1 requires
-    req = "name description argument-hint user-invocable allowed-tools"
+    # check 1: AGY skill frontmatter requires name and description
+    req = "name description"
     n = split(req, ra, " "); miss = ""
     for (i = 1; i <= n; i++) if (!(ra[i] in fmv)) miss = miss (miss == "" ? "" : ",") ra[i]
     if (fmstate == "bad") fm = "bad@" badline; else fm = fmstate
@@ -179,22 +179,25 @@ EOF
     n = split("review audit check gate ready readiness validate assess", wa, " ")
     for (i = 1; i <= n; i++) if (cnt(tolower(fmv["description"]), wa[i]) > 0) aw = aw (aw == "" ? "" : ",") wa[i]
     printf "check3\t%s\tverdicts=%s\tassessment_words=%s\n", cur, (vs == "" ? "-" : vs), (aw == "" ? "-" : aw)
-    # check 4
+    # check 4: collaborative ask-before-write phrases (AGY skills do not declare allowed-tools)
     tools = ""
-    if (cnt(fmv["allowed-tools"], "Write") > 0) tools = "Write"
-    if (cnt(fmv["allowed-tools"], "Edit") > 0) tools = tools (tools == "" ? "" : ",") "Edit"
+    if ("tools" in fmv) {
+      if (cnt(fmv["tools"], "write_file") > 0 || cnt(fmv["tools"], "Write") > 0) tools = "write_file"
+      if (cnt(fmv["tools"], "edit_file") > 0 || cnt(fmv["tools"], "Edit") > 0) tools = tools (tools == "" ? "" : ",") "edit_file"
+    }
     printf "check4\t%s\tmay_i_write=%d\tbefore_writing=%d\tapproval=%d\task_write_lines=%d\twrite_tools=%s\n", cur, may, bef, apr, askw, (tools == "" ? "-" : tools)
     # check 5
     printf "check5\t%s\tlast_section=%s\tskills_named=%s\tnext_phrases=%d/%d\n", cur, (lastsec == "" ? "-" : lastsec), (lastskills == "" ? "-" : lastskills), nextall, nextlast
-    # check 6
+    # check 6: phase density (no fork context in AGY frontmatter)
     ctx = ("context" in fmv && unq(fmv["context"]) == "fork") ? "yes" : "no"
     printf "check6\t%s\tcontext_fork=%s\tphases=%d\th2=%d\n", cur, ctx, phdist, h2dist
-    # check 7
-    if (!("argument-hint" in fmv)) hint = "absent"
+    # check 7: AGY Skill Meta Arguments (or legacy argument-hint if present)
+    if (meta_args != "") hint = meta_args
+    else if (!("argument-hint" in fmv)) hint = "absent"
     else { hint = unq(trim(fmv["argument-hint"])); if (hint == "") hint = "empty" }
     printf "check7\t%s\thint=%s\targs_section=%s\n", cur, hint, (argsh == "" ? "-" : argsh "@" argsat)
   }
-  function scan(path, isskill,    l, ll, n, infm, infence, key, v, h, sec, p, nmx, rc, started, nm2, cut, curkey, x) {
+  function scan(path, isskill,    l, ll, n, infm, infence, key, v, h, sec, p, nmx, rc, started, nm2, cut, curkey, x, am) {
     n = 0; infm = 0; infence = 0; started = 0; curkey = ""
     while ((rc = (getline l < path)) > 0) {
       n++; nlines++
@@ -221,6 +224,11 @@ EOF
         curkey = substr(l, 1, p - 1); sub(/[ \t]+$/, "", curkey)
         fmv[curkey] = trim(substr(l, p + 1))
         continue
+      }
+      if (isskill && meta_args == "" && l ~ /^> \*\*AGY Skill Meta\*\*/ && match(l, /Arguments:[ \t]*`[^`]*`/)) {
+        am = substr(l, RSTART, RLENGTH)
+        sub(/^Arguments:[ \t]*`/, "", am); sub(/`$/, "", am)
+        meta_args = (trim(am) == "" ? "empty" : trim(am))
       }
       if (l ~ /^[ \t]*(```|~~~)/) infence = !infence
       ll = tolower(l)

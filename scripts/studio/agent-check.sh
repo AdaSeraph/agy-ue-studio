@@ -9,13 +9,13 @@
 # tool), a setting the tool ignores. This script finds those and prints them, so
 # every later change to an agent or a delegating skill is read the same way.
 #
-# OBSERVATIONS, NEVER VERDICTS (CLAUDE.md, "Helpers emit observations"). It
+# OBSERVATIONS, NEVER VERDICTS (AGENTS.md, "Helpers emit observations"). It
 # prints what it found, with denominators first, and always exits 0 once it has
 # run. Whether a tool list is beyond the job, whether two agents really overlap,
 # whether a brief is good enough: the reader decides. The delegation markers are
 # word counts, not grades.
 #
-# Usage: bash .claude/scripts/agent-check.sh [--agent <name>] [--skill <name>] [project-root]
+# Usage: bash scripts/studio/agent-check.sh [--agent <name>] [--skill <name>] [project-root]
 #   --agent <name>  one agent: its block, the overlap pairs it is in, and the
 #                   delegation blocks that name it
 #   --skill <name>  one skill: its delegation blocks only
@@ -24,9 +24,9 @@
 # Output:
 #   ROOT: <path>
 #   AGENTS: <n>  SKILLS: <n>  SKILL_FILES: <n>  DELEGATION_BLOCKS: <n>
-#   AGENT: <name> frontmatter=<ok|missing|unclosed> model=<v|unset> effort=<v|unset> maxTurns=<v|unset>
+#   AGENT: <name> frontmatter=<ok|missing|unclosed> subagent=<v|unset> mainAgent=<v|unset>
 #     description: <text>
-#     tools: <list | unset (inherits all)>   disallowed: <list>   skills: <list>
+#     tools: <list | unset (inherits all)>
 #     NOTE: <kind> <detail>                  one line per observation
 #   OVERLAP: <a> <b> jaccard=<x> shared=<words>   (threshold printed first)
 #   DELEGATION: <skill> <file>:<line> "<heading>" agents=<names> lines=<n>
@@ -34,15 +34,10 @@
 #
 # NOTE kinds:
 #   frontmatter       a line that is not `key: value`, a list item or a continuation;
-#                     a duplicate key; name missing or not the file name; no description
-#   agent-type-list   `tools` lists Agent(...) types. In an agent file the type list
-#                     is ignored; only the Agent tool itself counts
-#   preload-off       `skills:` preloads a skill that sets disable-model-invocation:
-#                     true, or one that does not exist
-#   disallowed-specifier  a `disallowedTools` entry with a specifier, e.g.
-#                     Bash(git push *): it removes the whole tool, not only those calls
-#   memory-grants     `memory:` is set, which turns on Read, Write and Edit even when
-#                     `tools` leaves them out
+#                     a duplicate key; name missing or not the file name; no description;
+#                     missing subagent or mainAgent flag
+#   legacy-key        a legacy non-AGY frontmatter key (model, effort, maxTurns, disallowedTools)
+#   agent-type-list   `tools` lists typed subagent spawns instead of `invoke_subagent`
 #   asks-user         a body line that tells the agent to ask the user or wait for
 #                     approval; an agent's questions must come back in its report
 #   no-delegations    printed under DELEGATION when no block was found, so "none
@@ -74,12 +69,12 @@ else
   ROOT="$(pwd -W 2>/dev/null || pwd)"
 fi
 
-if [ ! -d "$ROOT/.claude/agents" ]; then
-  echo "agent-check: no .claude/agents folder under $ROOT" >&2
+if [ ! -d "$ROOT/agents" ]; then
+  echo "agent-check: no agents folder under $ROOT" >&2
   exit 1
 fi
 
-# Python fallback chain: python -> python3 -> py (matches yaml-helper.sh).
+# Python fallback chain: python -> python3 -> py.
 PYBIN=""
 for candidate in python python3 py; do
   if command -v "$candidate" >/dev/null 2>&1; then
@@ -120,7 +115,7 @@ used uses using via what when where which while who will with within without you
 """.split())
 
 ASKS_USER = re.compile(
-    r"AskUserQuestion"
+    r"ask_question"
     r"|\bask(?:ing)? (?:the )?user\b"
     r"|\bask(?:ing)? (?:the user |them )?(?:clarifying |architecture |design |follow-up )?questions?\b"
     r"|\bMay I (?:write|create|edit|save|update|proceed|delete)\b"
@@ -129,10 +124,10 @@ ASKS_USER = re.compile(
     r"|\bconfirm with the user\b",
     re.IGNORECASE)
 
-NO_TOOL = re.compile(r"AskUserQuestion`? is not\b|\bno (?:question tool|`?AskUserQuestion`?)\b|\bwithout (?:a question tool|`?AskUserQuestion`?)", re.I)
+NO_TOOL = re.compile(r"ask_question`? is not\b|\bno question tool\b|\bwithout (?:a question tool|`?ask_question`?)", re.I)
 
 CUE = re.compile(
-    r"\bspawn|\bsub-?agents?\b|`Agent`|\bAgent tool\b|\bsubagent_type\b"
+    r"\bspawn|\bsub-?agents?\b|`invoke_subagent`"
     r"|\bdelegat|\bhand (?:it|this|them|each|the [\w-]+) (?:\w+ )?to\b|\bbrief\b",
     re.IGNORECASE)
 
@@ -209,8 +204,8 @@ def words(text):
 
 
 # --- agents ---------------------------------------------------------------
-agent_dir = os.path.join(root, ".claude", "agents")
-skill_dir = os.path.join(root, ".claude", "skills")
+agent_dir = os.path.join(root, "agents")
+skill_dir = os.path.join(root, "skills")
 agents = {}
 for fn in sorted(os.listdir(agent_dir)):
     if fn.endswith(".md"):
@@ -251,23 +246,17 @@ for name, path in agents.items():
             rec["notes"].append("frontmatter name %s is not the file name %s" % (unquote(fm["name"]), name))
         if not unquote(fm.get("description", "")):
             rec["notes"].append("frontmatter description missing or empty")
+        if "subagent" not in fm:
+            rec["notes"].append("frontmatter subagent missing")
+        if "mainAgent" not in fm:
+            rec["notes"].append("frontmatter mainAgent missing")
+        for lk in ("model", "effort", "maxTurns", "disallowedTools", "memory", "skills"):
+            if lk in fm:
+                rec["notes"].append("legacy-key %s is a non-AGY frontmatter field" % lk)
         tools = split_list(fm.get("tools", ""))
         typed = [t for t in tools if re.match(r"^Agent\s*\(", t)]
         if typed:
-            rec["notes"].append("agent-type-list tools lists %s; in an agent file only the Agent tool counts, the type list is ignored" % typed[0])
-        for t in split_list(fm.get("disallowedTools", "")):
-            if "(" in t:
-                rec["notes"].append("disallowed-specifier disallowedTools lists %s; a specifier still removes the whole tool, not only the matching calls" % t)
-        if unquote(fm.get("memory", "")) and tools:
-            missing = [t for t in ("Read", "Write", "Edit") if t not in tools]
-            if missing:
-                rec["notes"].append("memory-grants memory: is set, which turns on %s although tools does not list them" % ", ".join(missing))
-        for sk in split_list(fm.get("skills", "")):
-            off = model_invocation_off(sk)
-            if off is None:
-                rec["notes"].append("preload-off skills: lists %s, which is not a skill in .claude/skills/" % sk)
-            elif off:
-                rec["notes"].append("preload-off skills: lists %s, which sets disable-model-invocation: true" % sk)
+            rec["notes"].append("agent-type-list tools lists %s; use invoke_subagent in AGY agent frontmatter" % typed[0])
     body = text.splitlines()[body_start:]
     for i, line in enumerate(body, start=body_start + 1):
         # A line that says the question tool is absent is the fix, not the problem.
@@ -302,7 +291,7 @@ def names_in(text):
     found = []
     for n in agents:
         if n in weak:
-            pat = r"(?:`%s`|\*\*%s\*\*|subagent_type:\s*%s\b)" % ((re.escape(n),) * 3)
+            pat = r"(?:`%s`|\*\*%s\*\*)" % ((re.escape(n),) * 2)
         else:
             pat = r"(?<![\w-])%s(?![\w-])" % re.escape(n)
         if re.search(pat, text):
@@ -352,23 +341,20 @@ print("ROOT: %s" % root)
 print("AGENTS: %d  SKILLS: %d  SKILL_FILES: %d  DELEGATION_BLOCKS: %d"
       % (len(agents), len(skills), len(skill_files), len(blocks)))
 if agent_filter and agent_filter not in agents:
-    print("NOT FOUND: agent %s is not a file in .claude/agents/" % agent_filter)
+    print("NOT FOUND: agent %s is not a file in agents/" % agent_filter)
     show_agents = []
 if skill_filter and skill_filter not in skills:
-    print("NOT FOUND: skill %s is not a folder in .claude/skills/" % skill_filter)
+    print("NOT FOUND: skill %s is not a folder in skills/" % skill_filter)
 
 for name in show_agents:
     r = records[name]
     fm = r["fm"]
-    print("AGENT: %s frontmatter=%s model=%s effort=%s maxTurns=%s" % (
-        name, r["status"], unquote(fm.get("model", "")) or "unset",
-        unquote(fm.get("effort", "")) or "unset", unquote(fm.get("maxTurns", "")) or "unset"))
+    print("AGENT: %s frontmatter=%s subagent=%s mainAgent=%s" % (
+        name, r["status"], unquote(fm.get("subagent", "")) or "unset",
+        unquote(fm.get("mainAgent", "")) or "unset"))
     print("  description: %s" % (unquote(fm.get("description", "")) or "(none)"))
     tools = split_list(fm.get("tools", ""))
-    print("  tools: %s   disallowed: %s   skills: %s" % (
-        ", ".join(tools) if tools else "unset (inherits all)",
-        ", ".join(split_list(fm.get("disallowedTools", ""))) or "none",
-        ", ".join(split_list(fm.get("skills", ""))) or "none"))
+    print("  tools: %s" % (", ".join(tools) if tools else "unset (inherits all)"))
     for note in r["notes"]:
         print("  NOTE: %s" % note)
 

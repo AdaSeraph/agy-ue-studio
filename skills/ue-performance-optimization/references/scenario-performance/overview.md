@@ -4,7 +4,7 @@
 >
 > **Engine: UNVERIFIED.** Upstream targets UE 5.8 on macOS and states that nothing here was run inside Unreal; `[verify]` marks stay open. Check the project's engine pin (this template: `docs/engine-reference/unreal/VERSION.md`; else the `.uproject`) and confirm an engine API against the engine source before relying on it. Not in the code-pipeline Loading Table.
 >
-> **In this template** (studio routing; skip a path the project does not have). Frame budgets come from `project.yaml` (`performance.*`); `/perf-profile` writes the report. Diagnosis order and audit steps also live in `references/perf-diagnosis-and-audit.md`. Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with Grep (`^#`) and read that range.
+> **In this template** (studio routing; skip a path the project does not have). Frame budgets come from `project.yaml` (`performance.*`); `/perf-profile` writes the report. Diagnosis order and audit steps also live in `references/perf-diagnosis-and-audit.md`. Toolkit modules (`ue_*.py`) live in `tools/scenario-unreal/`. Upstream `scenario-unreal-*` siblings are rewritten to the skill that holds them here; `scenario-maya-*`, `scenario-blender-*`, `scenario-zbrush-*` and `scenario-3d` are Scenario's DCC skills, not part of this template. Paths under `<upstream-build>/` name the upstream author's build project: provenance only. Large file: find a heading with `rg` / `grep_search` (`^#`) and read that range.
 
 **Upstream triggers.** Use when an Unreal Engine 5.8 project misses its frame rate or stutters: "optimize to 60 fps", "we run at 38 fps", CPU or GPU bound, game or render thread too long, hitches, traversal or shader stutter (PSO), GC spikes, camera-cut spikes, Lumen, Nanite, VSM, ray tracing, foliage, crowds or Niagara too expensive, async compute, stat unit, ProfileGPU, Unreal Insights, TraceQuery, snapshothitches, scalability and device profiles, dynamic resolution and TSR, streaming budgets, or proving a fix with before and after captures.
 
@@ -16,7 +16,7 @@ proof; most fixes go back to the teammate who owns the content. In this template
 
 **REQUIRED BACKGROUND:** `/ue-editor-tools` (scenario-expert) (channels, review loop, 5.8 traps).
 
-**Status (2026-09-24):** [`tools/scenario-unreal/scenario-unreal-performance/scripts/ue_perf.py`](../../../../../tools/scenario-unreal/scenario-unreal-performance/scripts/ue_perf.py) is **not yet run in Unreal**;
+**Status (2026-09-24):** [`tools/scenario-unreal/scenario-unreal-performance/scripts/ue_perf.py`](../../../../tools/scenario-unreal/scenario-unreal-performance/scripts/ue_perf.py) is **not yet run in Unreal**;
 its pure layers pass `<upstream-build>/tests/code/unreal-performance/run_all.sh` (50 offline tests on synthetic
 captures). Every UE name is [verify]; first run: `job_probe_perf.py` (procedures P0).
 

@@ -3,7 +3,7 @@ name: settings
 description: "View or change project config — effective merged values, or set locally in project.local.yaml."
 ---
 
-> **AGY Skill Meta** — Arguments: `[key | key=value | --local key=value]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/settings/../../hooks/yaml-helper.sh" resolve_setting *), Bash(bash "*/.claude/skills/settings/../../hooks/yaml-helper.sh" get_yaml_key *), Bash(bash "*/.claude/skills/settings/../../hooks/yaml-helper.sh" validate_yaml_enum *), Bash(bash "*/.claude/skills/settings/../../hooks/yaml-helper.sh" validate_enum_value *), Bash(bash "*/.claude/skills/settings/../../hooks/yaml-helper.sh" is_locally_overridable *), Bash(bash .claude/scripts/config-set.sh *), Bash(grep -B14 '^> ### RESERVED' .claude/docs/effects-map.md), Bash(grep -E '^## ')`
+> **AGY Skill Meta** — Arguments: `[key | key=value | --local key=value]` | Portability: `studio`
 
 # /settings — view or change project config
 
@@ -44,23 +44,17 @@ Anything else that doesn't match the four forms above → Phase 6 (usage).
 
 ## Phase 1: Load Helper
 
-All four subcommands need `yaml-helper.sh`. Run each helper call as its own
-plain command:
+All four subcommands use the unified AGY CLI config helpers backed by `studio/config-schema.json`:
 
 ```bash
-bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" <helper call>
+node cli/agy-ue-studio.mjs config resolve --keys <k1,k2,...>
+node cli/agy-ue-studio.mjs config get <dotted.key>
+node cli/agy-ue-studio.mjs config validate
 ```
 
-`<helper call>` is the function each phase below names, for example
-`resolve_setting modes.review_mode` or `validate_yaml_enum project.yaml`. The
-helper moves to the project root itself, so those `project.yaml` and
-`project.local.yaml` arguments resolve when the session was started in a
-subfolder, and it keeps the function's exit status. `is_locally_overridable`
-also prints its `0` or `1`. Run the call exactly as shown: do not `source` the
-file, wrap it in `cd ... &&` or append `; echo $?`. This skill pre-approves the
-plain form only, and a compound command asks the user every time.
+Pass `--project <dir>` if running outside the project root. For writes, use `bash scripts/studio/config-set.sh`.
 
-If `hooks/legacy-bash/yaml-helper.sh` is missing, this is not a CCGS project.
+If `cli/agy-ue-studio.mjs` or `studio/config-schema.json` is missing, this is not an AGY UE Studio plugin/project root.
 Report the error and exit.
 
 ## Phase 1b: Reserved-setting detection
@@ -117,7 +111,7 @@ legitimate; storing it *silently* is the defect.
    If `project.local.yaml` exists, also run `validate_yaml_enum project.local.yaml`.
    Tag each error with its source file so the user can tell them apart.
 
-4. **Enumerate leaves.** Use the `Read` tool to read both YAML files as
+4. **Enumerate leaves.** Use `read_file` / `view_file` to read both YAML files as
    text. Walk through each file's structure and collect every leaf key
    into a deduplicated list of dotted paths. A leaf is a `key: value`
    line whose value is non-empty (a scalar or inline-array) — NOT a
@@ -193,7 +187,7 @@ Schema validation: ok
 Effective config:
 
 framework:
-  version: 1.2.0+ue.6       (project.yaml, locked)
+  version: 1.2.0+ue.7       (project.yaml, locked)
 
 modes:
   review_mode: lean         (project.yaml)
@@ -312,7 +306,7 @@ When the effective value is empty (key not set anywhere), print just:
 
 1b. **Known-key check**: run, from the project root as in Phase 1,
    `bash scripts/studio/config-set.sh <key> <value> --dry-run` and read its
-   `known` row. If it says `yes`, proceed. If it says `no`, nothing in CCGS reads
+   `known` row. If it says `yes`, proceed. If it says `no`, nothing in AGY UE Studio reads
    that key, so writing it changes nothing; it is most often a typo. Do not
    write yet: say so, and ask via `ask_question` with the options
    `Use <nearest> instead` (only when the row ends `nearest: <key>`),
@@ -337,34 +331,34 @@ When the effective value is empty (key not set anywhere), print just:
    - Prompt: ``Set `<key>=<value>` in `project.yaml`?``
    - Options: `[A] Yes, write` / `[B] No, cancel`
 
-5. **Write** using the `Edit` tool. The edit strategy depends on what
+5. **Write** using `edit_file` / `replace_file_content`. The edit strategy depends on what
    already exists in `project.yaml`:
 
    **Case A — key exists**: Read `project.yaml`. Locate the line
    `<lastsegment>: <oldvalue>` and the line immediately above it that
    introduces its parent block (e.g. `modes:` for `modes.review_mode`).
-   Construct the `Edit` with `old_string` that includes the parent
+   Construct the `replace_file_content` / `edit_file` call with `TargetContent` that includes the parent
    block line PLUS the leaf line, so the match is unique even if
    `<lastsegment>: <oldvalue>` appears elsewhere. Example for
    `modes.review_mode=full`:
    ```
-   old_string:
+   TargetContent:
      modes:
        review_mode: lean
-   new_string:
+   ReplacementContent:
      modes:
        review_mode: full
    ```
 
    **Case B — parent block exists, leaf doesn't**: Find the last line
-   of the parent block. Use `Edit` to append the new leaf line at the
-   correct indentation, using the last existing leaf as the `old_string`
+   of the parent block. Use `edit_file` / `replace_file_content` to append the new leaf line at the
+   correct indentation, using the last existing leaf as the `TargetContent`
    anchor.
 
    **Case C — parent block doesn't exist**: Append a new top-level
    block at end-of-file (deterministic — always end-of-file, never
-   between blocks). Use `Edit` with the last non-empty line of the
-   file as `old_string` and append the new block after it.
+   between blocks). Use `edit_file` / `replace_file_content` with the last non-empty line of the
+   file as `TargetContent` and append the new block after it.
 
    **Case D — file structure is unusual** (commented-out keys with the
    same name, ambiguous nesting, malformed YAML): STOP and ask via
@@ -423,7 +417,7 @@ When the effective value is empty (key not set anywhere), print just:
    - Options: `[A] Yes, write` / `[B] No, cancel`
 
 5. **Write**:
-   - If `project.local.yaml` doesn't exist, use `Write` to create it
+   - If `project.local.yaml` doesn't exist, use `write_file` / `write_to_file` to create it
      with the new setting wrapped in its parent block(s). Minimal
      example for `--local modes.automation=autonomous`:
      ```yaml
@@ -431,7 +425,7 @@ When the effective value is empty (key not set anywhere), print just:
      modes:
        automation: autonomous
      ```
-   - If it exists, use `Edit` with the same Case A/B/C strategy from
+   - If it exists, use `edit_file` / `replace_file_content` with the same Case A/B/C strategy from
      Phase 4 step 4.
 
 6. Confirm: ``Set `<key>=<value>` in `project.local.yaml` (your override).``
@@ -472,22 +466,24 @@ Either way the report's last line names what happened:
 
 ## Notes
 
-- All YAML writes go through `Edit` (existing keys/blocks) or `Write`
+- All YAML writes go through `edit_file` (existing keys/blocks) or `write_file`
   (new files). The skill does not depend on `yq` or any external YAML library.
-- The whitelist is enforced in `yaml-helper.sh`
-  (`is_locally_overridable` function). To extend it, edit the
-  `_yaml_helper_locally_overridable` constant — do not duplicate the list here.
+- The local-override whitelist is defined in `studio/config-schema.json`
+  (`locallyOverridable`) and enforced by `hooks/lib/project-config.mjs` — do not
+  duplicate the list here.
 - **Derived values are not stored anywhere.** `modes.workflow`, `docs.density`,
   `qa.level`, `modes.story_granularity`, `modes.review_mode` and `team.size` have no
   terminal default; when no file sets them their value comes from the `modes.rigor`
-  expansion in `yaml-helper.sh`
-  (`_yaml_helper_rigor_expansion`). Report them via `resolve_setting` — a
-  `get_yaml_key` read returns empty and would render them "(not set)" while every
-  skill is in fact acting on a real value.
-- The schema-validation enum constants are in `yaml-helper.sh`
-  (`_yaml_helper_enums`). `validate_enum_value` is the single-key
-  validator for pending writes; `validate_yaml_enum` validates whole
-  files (used by `session-start.sh`).
+  expansion table (`rigorPresets` in `studio/config-schema.json`, evaluated by
+  `hooks/lib/project-config.mjs`). Report them via
+  `node cli/agy-ue-studio.mjs config resolve --keys <key>` — a raw key read
+  returns empty and would render them "(not set)" while every skill is in fact
+  acting on a real value.
+- The schema-validation enum constants live in `studio/config-schema.json`
+  (`enums`). `validateYamlContent` and `validateProjectConfig` in
+  `hooks/lib/project-config.mjs` validate writes and whole files (used by
+  `cli/agy-ue-studio.mjs config validate` and `buildSessionStartContext` in
+  `hooks/lib/guards.mjs`).
 - `project.local.yaml` is gitignored. These
   overrides never propagate to teammates.
 - For **which value to choose** for a given game type or situation — and when to

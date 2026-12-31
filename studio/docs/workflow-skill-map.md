@@ -9,7 +9,7 @@ Together with `ue-skill-map.md` it covers all three layers, so no skill, agent o
 MCP channel stands alone. `/studio-doctor wiring` keeps this file, the skills and
 the agents' *Studio Commands* sections in step.
 
-> **Read one row, not the whole file.** `Grep` for `` `/<command>` `` here.
+> **Read one row, not the whole file.** `rg` / `grep_search` for `` `/<command>` `` here.
 
 ## The rules this file holds the studio to
 
@@ -171,12 +171,15 @@ names a new agent must update its row. **MCP** = the channels whose match tokens
 
 | Command | Tier | Owner | Agents | MCP |
 |---|---|---|---|---|
+| `/agy-studio-cli` | universal | `tools-programmer` | — | `animloco` |
 | `/als-reconstruct` | pipeline | `als-reconstruction-engineer` | — | `als-agent-bridge` |
+| `/blueprint-reader` | universal | `ue-blueprint-specialist` | — | `blueprint-reader` |
 | `/learn-engine-api` | pipeline | `unreal-specialist` | — | — |
 | `/skill-hunt` | studio | `tools-programmer` | `lead-programmer`, `tools-programmer` | — |
 | `/skill-improve` | studio | `tools-programmer` | `tools-programmer` | — |
 | `/skill-test` | studio | `tools-programmer` | `tools-programmer` | — |
-| `/studio-doctor` | studio | `tools-programmer` | `tools-programmer` | `ue-mcp`, `anim-dump` |
+| `/studio-doctor` | studio | `tools-programmer` | `tools-programmer` | `ue-mcp`, `anim-dump`, `blueprint-reader` |
+| `/studio-hot-update` | universal | `tools-programmer` | — | — |
 
 ## MCP channels
 
@@ -191,14 +194,14 @@ mutable resource: parallel agents may read it, only one mutates it at a time
 
 | Channel | Match | Set up by | Skills | Agents |
 |---|---|---|---|---|
-| `epic` | `unreal-mcp`, `ModelContextProtocol`, `call_tool`, `list_toolsets` | `bash tools/mcp/setup-mcp.sh epic` | `/setup-mcp`, `/ue-editor-tools`, `/ue-gameplay-framework`, `/ue-gasp-asset-migration`, `/ue-gasp-rebuild`, `/ue-k2node-custom-nodes`, `/ue-lyra-interaction`, `/ue-materials-rendering`, `/ue-mcp-skill-sync`, `/ue-module-build-system`, `/ue-niagara-effects`, `/ue-performance-optimization`, `/ue-procedural-generation`, `/ue-save-game-system`, `/ue-sequencer-cinematics`, `/ue-testing-debugging`, `/ue-toolset-authoring`, `/ue-ui-umg-slate`, `/ue5-mcp` | `tools-programmer`, `unreal-specialist`, `ue-blueprint-specialist`, `ue-asset-pipeline-specialist` |
-| `ue-mcp` | `ue-mcp[^-]` | `bash tools/mcp/setup-mcp.sh ue-mcp` | `/setup-engine`, `/setup-mcp`, `/studio-doctor`, `/ue-animation-system`, `/ue-editor-tools`, `/ue-niagara-effects`, `/ue-testing-debugging`, `/ue5-mcp` | `tools-programmer`, `unreal-specialist`, `ue-blueprint-specialist`, `technical-artist`, `ue-animation-specialist`, `ue-niagara-specialist`, `ue-asset-pipeline-specialist` |
+| `epic` | `unreal-mcp`, `ModelContextProtocol`, `call_tool`, `list_toolsets` | `bash tools/mcp/setup-mcp.sh epic` | `/setup-mcp`, `/ue5-mcp`, `/ue-editor-tools`, `/ue-gameplay-framework`, `/ue-gasp-asset-migration`, `/ue-gasp-rebuild`, `/ue-k2node-custom-nodes`, `/ue-lyra-interaction`, `/ue-materials-rendering`, `/ue-mcp-skill-sync`, `/ue-module-build-system`, `/ue-niagara-effects`, `/ue-performance-optimization`, `/ue-procedural-generation`, `/ue-save-game-system`, `/ue-sequencer-cinematics`, `/ue-testing-debugging`, `/ue-toolset-authoring`, `/ue-ui-umg-slate` | `tools-programmer`, `unreal-specialist`, `ue-blueprint-specialist`, `ue-asset-pipeline-specialist` |
+| `ue-mcp` | `ue-mcp[^-]` | `bash tools/mcp/setup-mcp.sh ue-mcp` | `/setup-engine`, `/setup-mcp`, `/studio-doctor`, `/ue5-mcp`, `/ue-animation-system`, `/ue-editor-tools`, `/ue-niagara-effects`, `/ue-testing-debugging` | `tools-programmer`, `unreal-specialist`, `ue-blueprint-specialist`, `technical-artist`, `ue-animation-specialist`, `ue-niagara-specialist`, `ue-asset-pipeline-specialist` |
 | `vibeue` | `VibeUE` | `bash tools/mcp/setup-mcp.sh vibeue` (after `epic`) | `/setup-mcp`, `/ue5-mcp` | `tools-programmer`, `unreal-specialist` |
 | `als-agent-bridge` | `ALSAgentBridge` | `tools/als-reconstruction/procedures/README.md` (bootstrap) | `/als-reconstruct` | `als-reconstruction-engineer` |
-| `blueprint-dump` | `BlueprintDumpTool` | `bash tools/mcp/setup-mcp.sh blueprint-dump` (copies `tools/unreal-plugins/BlueprintDumpTool`; console commands, reached by hand, by Epic's Python or by `anim-dump`) | `/setup-mcp`, `/ue-animation-system`, `/ue5-mcp` | `ue-animation-specialist`, `ue-blueprint-specialist`, `tools-programmer` |
-| `anim-dump` | `anim-dump`, `dump_chooser_table`, `DumpAnimBP` | `bash tools/mcp/setup-mcp.sh anim-dump` (after `blueprint-dump`; clones chongdashu/unreal-mcp at its pin and patches it — `tools/anim-dump/INSTALL.md`; opt-in, read-only, UNTESTED until its step 6) | `/setup-mcp`, `/studio-doctor`, `/ue-animation-system`, `/ue-gasp-motion-matching-data`, `/ue5-mcp` | `ue-animation-specialist`, `ue-blueprint-specialist`, `tools-programmer` |
-| `blueprint-reader` | `blueprint-reader`, `Blueprint Reader` | nothing to set up — offline, `tools/blueprint-reader/` | `/ue-uasset-forensics`, `/ue5-mcp` | `ue-blueprint-specialist`, `tools-programmer` |
-| `animloco` | `AnimLoco`, `animloco`, `AnimBuildRuntime`, `AnimBuildEditor`, `combat_combo_toolset` | `bash tools/mcp/setup-mcp.sh animloco --project <UPROJECT> --port <port> (copy or junction)` | `/anim-architect`, `/gasp-architect`, `/ue-animation-system`, `/ue-animation-transition-math`, `/ue-gasp-animgraph-warping`, `/ue-gasp-data-contracts`, `/ue-gasp-motion-matching-data`, `/ue-gasp-rebuild`, `/ue5-mcp` | `anim-blueprint-architect`, `ue-animation-specialist`, `ue-blueprint-specialist` |
+| `blueprint-dump` | `BlueprintDumpTool` | `bash tools/mcp/setup-mcp.sh blueprint-dump` (copies `tools/unreal-plugins/BlueprintDumpTool`; console commands, reached by hand, by Epic's Python or by `anim-dump`) | `/setup-mcp`, `/ue5-mcp`, `/ue-animation-system` | `ue-animation-specialist`, `ue-blueprint-specialist`, `tools-programmer` |
+| `anim-dump` | `anim-dump`, `dump_chooser_table`, `DumpAnimBP` | `bash tools/mcp/setup-mcp.sh anim-dump` (after `blueprint-dump`; clones chongdashu/unreal-mcp at its pin and patches it — `tools/anim-dump/INSTALL.md`; opt-in, read-only, UNTESTED until its step 6) | `/setup-mcp`, `/studio-doctor`, `/ue5-mcp`, `/ue-animation-system`, `/ue-gasp-motion-matching-data` | `ue-animation-specialist`, `ue-blueprint-specialist`, `tools-programmer` |
+| `blueprint-reader` | `blueprint-reader`, `Blueprint Reader` | nothing to set up — offline, `tools/blueprint-reader/` | `/blueprint-reader`, `/studio-doctor`, `/ue5-mcp`, `/ue-uasset-forensics` | `ue-blueprint-specialist`, `tools-programmer` |
+| `animloco` | `AnimLoco`, `animloco`, `AnimBuildRuntime`, `AnimBuildEditor`, `combat_combo_toolset`, `clean_room_toolset`, `AnimLocoCleanRoomTools` | `bash tools/mcp/setup-mcp.sh animloco --project <UPROJECT> --port 8017 (copy or junction)` | `/agy-studio-cli`, `/anim-architect`, `/gasp-architect`, `/ue5-mcp`, `/ue-animation-system`, `/ue-animation-transition-math`, `/ue-gasp-animgraph-warping`, `/ue-gasp-data-contracts`, `/ue-gasp-motion-matching-data`, `/ue-gasp-rebuild` | `anim-blueprint-architect`, `ue-animation-specialist`, `ue-blueprint-specialist` |
 
 Install the set for the project's engine in one command: `bash tools/mcp/install-studio-mcp.sh`
 (= `setup-mcp.sh install`; `--with-anim-dump`, `--channels`, `--dry-run`). Field manual for driving any of them: `/ue5-mcp` (§0 Epic, §0b ue-mcp,

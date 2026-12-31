@@ -8,7 +8,7 @@
 Once the setup inputs are known:
 
 - If version was provided, use it
-- If no version provided, use WebSearch to find the latest stable release:
+- If no version provided, use `search_web` to find the latest stable release:
   - Search: `"Unreal Engine latest stable version [current year]"`
   - Confirm with the user: "The latest stable Unreal Engine is [version]. Use this?"
 - If a `*.uproject` already exists, its `EngineAssociation` is the project's
@@ -21,7 +21,7 @@ A version found by web search is what exists, not what the developer has. Pinnin
 one they cannot run means every later instruction — build, test, smoke, the
 engine reference docs — targets an engine that is not on the machine.
 
-Probe for the engine (Bash), and treat failure as unknown, never as absent.
+Probe for the engine (run_command), and treat failure as unknown, never as absent.
 **Never start the editor to learn its version:** `UnrealEditor-Cmd` has no
 `-version` flag (UE 5.8) — it opens the editor and runs until killed. Read the
 engine's own files instead:

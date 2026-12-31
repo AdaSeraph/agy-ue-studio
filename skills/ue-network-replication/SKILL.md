@@ -3,7 +3,7 @@ name: ue-network-replication
 description: "C++ replication patterns (ActionRoguelike model). Triggers on replicated UPROPERTY, RepNotify/OnRep, DOREPLIFETIME conditions, Server/Client/Multicast RPCs, HasAuthority, net roles, sub-object replication, why isn't it replicating. 中文触发：复制/同步/RPC/权威/变量不同步。Concepts → ue-networking-replication."
 ---
 
-> **AGY Skill Meta** — Arguments: `[replication or RPC question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[replication or RPC question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE Network Replication
 

@@ -1,6 +1,6 @@
 # Path-Specific Rules
 
-Rules in `studio/rules/` carry `paths:` frontmatter. Claude Code loads a
+Rules in `studio/rules/` carry `paths:` frontmatter. AGY loads a
 path-scoped rule **when it READS a file matching one of those globs** — not on
 every tool use, and not when it creates one.
 
@@ -13,10 +13,10 @@ Three consequences, and none of them are optional reading:
    not the corner case.
 2. **Context, not enforcement.** A loaded rule is guidance the model weighs, the
    same as `rules/AGENTS.md`. Anything that must hold regardless of what the model
-   decides belongs in a hook — `hooks/legacy-bash/` already enforces JSON validity
+   decides belongs in a hook — `hooks/agy-hook-router.mjs` already enforces JSON validity
    and commit shape that way.
 3. **A rule with no `paths:` loads every session**, at the same priority as
-   `.claude/rules/AGENTS.md`. That is the lever for a rule that must always apply; it
+   `rules/AGENTS.md`. That is the lever for a rule that must always apply; it
    costs context in every session, so it is a deliberate trade, not a default.
 
 Where a rule duplicates guidance an agent definition already carries, the two
@@ -30,11 +30,11 @@ Directory names are Unreal PascalCase (`Gameplay`, `AI`, `UI`); the globs are
 case-sensitive.
 
 To see which rules actually load, and why, wire the `InstructionsLoaded` hook —
-`hooks/legacy-bash/log-instructions.sh` records every instruction file and its load
+`npm run doctor` verifies rule file loading and `rules/AGENTS.md` size limits; audit logs go to `$PLUGIN_DATA/logs/hooks.jsonl`
 reason (`session_start`, `path_glob_match`, `nested_traversal`, `include`,
 `compact`) to `production/session-logs/instructions-loaded.log`.
 
-**Globs match regardless of case.** Claude Code 2.1.282 matches `paths:`
+**Globs match regardless of case.** Path matching evaluates `paths:`
 gitignore-style and case-insensitively (observed; the docs do not say), so
 `Source/**/UI/**` also matches a lower-case `ui/` folder.
 
@@ -51,7 +51,7 @@ gitignore-style and case-insensitively (observed; the docs do not say), so
 | `test-standards.md` | `tests/**`, `Source/*Tests/**` | Test naming, coverage requirements, fixture patterns |
 | `prototype-code.md` | `prototypes/**` | Relaxed standards, README required, hypothesis documented |
 | `shader-code.md` | `assets/shaders/**`, `Shaders/**`, `Plugins/*/Shaders/**`, `**/*.{usf,ush}` | Naming conventions, performance targets, cross-platform rules |
-| `agent-memory.md` | `.claude/agent-memory/**` | The one place an agent may write unasked — and why a temporary absence must never be recorded as a durable fact |
+| `agent-memory.md` | `production/agent-memory/**` | The one place an agent may write unasked — and why a temporary absence must never be recorded as a durable fact |
 | `skill-authoring.md` | `skills/**`, `agents/**` | A check must be able to report that it did not run — the five obligations for verdicts, defaults, skips, sourcing and derived coverage |
 
 Two engine-facing rules match by file type rather than by folder alone:
@@ -61,7 +61,7 @@ Two engine-facing rules match by file type rather than by folder alone:
 - **`shader-code.md`** matches `.usf`/`.ush` shader source anywhere, plus `Shaders/**`
   and plugin `Shaders/` folders.
 - **Unreal scene and asset files** (`.uasset`, `.umap`) have no path rule: they are binary, so
-  `settings.json` denies `Edit` on them instead of a rule guiding the edit. (Upstream's
+  `hooks.json` (`hooks/agy-hook-router.mjs` `pre-write`) denies edits on them instead of a rule guiding the edit. (Upstream's
   `scene-files.md` covers only Godot and Unity text formats and is not shipped here.)
 
 > **`skill-authoring.md` is the odd one out and deliberately so.** Every other

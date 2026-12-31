@@ -288,6 +288,16 @@ def _modern_distill(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_json_params(raw: str | None, label: str = "--params") -> dict[str, object]:
+    try:
+        parsed = json.loads(raw or "{}")
+    except json.JSONDecodeError as exc:
+        raise AnimLocoCliError(f"{label} must be valid JSON: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise AnimLocoCliError(f"{label} must decode to a JSON object")
+    return parsed
+
+
 def _modern_reconstruct(args: argparse.Namespace) -> int:
     port = validate_animloco_port(args.port)
     project = _modern_project(args.project)
@@ -299,7 +309,9 @@ def _modern_reconstruct(args: argparse.Namespace) -> int:
         raise AnimLocoCliError(f"recipe architecture {recipe.get('architecture')!r} does not match --arch {args.arch!r}")
     if not str(args.target_root).startswith("/Game/_AnimBuild/"):
         raise AnimLocoCliError(f"--target-root must reside under /Game/_AnimBuild/, got {args.target_root}")
-    plan = {
+    extra_params = _parse_json_params(getattr(args, "params", "{}"))
+    plan: dict[str, object] = {
+        "arch": args.arch,
         "architecture": args.arch,
         "project": str(project),
         "port": port,
@@ -310,7 +322,11 @@ def _modern_reconstruct(args: argparse.Namespace) -> int:
         "pairing_path": str(Path(args.pairing).expanduser().resolve()),
         "recipe_clips": recipe.get("clips"),
         "paired_clip_count": len(pairing.get("clips") or []),
+        "force": bool(getattr(args, "force", False) or extra_params.get("force", False)),
     }
+    for k, v in extra_params.items():
+        if k not in ("force",):
+            plan[k] = v
     print(json.dumps(plan, ensure_ascii=False, indent=2))
     if args.dry_run or not args.script:
         return 0
@@ -330,16 +346,23 @@ def _modern_extend(args: argparse.Namespace) -> int:
     spec = schema.validate_extension_spec(spec_data)
     if not str(args.target_root).startswith("/Game/_AnimBuild/"):
         raise AnimLocoCliError(f"--target-root must reside under /Game/_AnimBuild/, got {args.target_root}")
-    payload = {
+    extra_params = _parse_json_params(getattr(args, "params", "{}"))
+    payload: dict[str, object] = {
+        "arch": args.arch,
         "architecture": args.arch,
         "project": str(project),
         "port": port,
         "url": endpoint(port),
         "target_root": args.target_root,
         "extension": spec.get("name"),
+        "ext_path": str(Path(args.spec).expanduser().resolve()),
         "anim_roots": args.anim_roots,
         "clips": spec.get("clips"),
+        "force": bool(getattr(args, "force", False) or extra_params.get("force", False)),
     }
+    for k, v in extra_params.items():
+        if k not in ("force",):
+            payload[k] = v
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     if args.dry_run or not args.script:
         return 0
@@ -348,6 +371,179 @@ def _modern_extend(args: argparse.Namespace) -> int:
         "--url", endpoint(port), "--may-write", args.target_root,
         "--params", json.dumps(payload, ensure_ascii=False),
     ]
+    return _run(command)
+
+
+def _modern_export_raw(args: argparse.Namespace) -> int:
+    port = validate_animloco_port(args.port)
+    script_map = {
+        "als": SCRIPT_DIR / "build" / "clean_hub" / "export_raw_als.py",
+        "uefn": SCRIPT_DIR / "build" / "clean_hub" / "export_raw_uefn.py",
+        "gaspals-overlays": SCRIPT_DIR / "build" / "clean_hub" / "export_raw_gaspals_overlays.py",
+        "gaspals-ragdoll": SCRIPT_DIR / "build" / "clean_hub" / "export_raw_gaspals_ragdoll.py",
+    }
+    script = script_map[args.source]
+    params = _parse_json_params(getattr(args, "params", "{}"))
+    if getattr(args, "skip_existing", False):
+        params["skip_existing"] = True
+    plan = {"source": args.source, "port": port, "url": endpoint(port), "script": str(script), "params": params}
+    print(json.dumps(plan, ensure_ascii=False, indent=2))
+    if args.dry_run:
+        return 0
+    return _run([
+        sys.executable, str(SCRIPT_DIR / "run_editor.py"), str(script),
+        "--url", endpoint(port), "--params", json.dumps(params, ensure_ascii=False),
+    ])
+
+
+def _modern_import_raw(args: argparse.Namespace) -> int:
+    port = validate_animloco_port(args.port)
+    project = _modern_project(args.project)
+    proj_dir = project.parent
+    params = _parse_json_params(getattr(args, "params", "{}"))
+    if getattr(args, "staging_root", None):
+        params["staging_root"] = str(args.staging_root)
+    if getattr(args, "slide_fbx_dir", None):
+        params["slide_fbx_dir"] = str(args.slide_fbx_dir)
+    if getattr(args, "synth_dir", None):
+        params["synth_dir"] = str(args.synth_dir)
+    elif "synth_dir" not in params and (proj_dir / "SyntheticManifests").is_dir():
+        params["synth_dir"] = str(proj_dir / "SyntheticManifests")
+    if getattr(args, "external_dog_dir", None):
+        params["external_dog_dir"] = str(args.external_dog_dir)
+    if getattr(args, "external_fish_dir", None):
+        params["external_fish_dir"] = str(args.external_fish_dir)
+    script = SCRIPT_DIR / "build" / "clean_hub" / "import_all_raw_inputs.py"
+    plan = {"project": str(project), "port": port, "url": endpoint(port), "may_write": "/Game/RawInputs/", "script": str(script), "params": params}
+    print(json.dumps(plan, ensure_ascii=False, indent=2))
+    if args.dry_run:
+        return 0
+    return _run([
+        sys.executable, str(SCRIPT_DIR / "run_editor.py"), str(script),
+        "--url", endpoint(port), "--may-write", "/Game/RawInputs/",
+        "--params", json.dumps(params, ensure_ascii=False),
+    ])
+
+
+def _modern_build_clean_hub(args: argparse.Namespace) -> int:
+    port = validate_animloco_port(args.port)
+    project = _modern_project(args.project) if getattr(args, "project", None) else Path(r"D:\AnmationBP\AnimDistillCleanHub\AnimDistillCleanHub.uproject")
+    proj_dir = project.parent if project.suffix.lower() == ".uproject" else project
+    recipes_dir = SCRIPT_DIR / "recipes"
+    synth_dir = proj_dir / "SyntheticManifests"
+    extra_params = _parse_json_params(getattr(args, "params", "{}"))
+    force = bool(getattr(args, "force", False) or extra_params.get("force", False))
+    target = args.target
+    arch_filter = args.arch
+
+    steps: list[dict[str, object]] = []
+    human_script = SCRIPT_DIR / "build" / "clean_hub" / "build_human_matrix.py"
+    creature_script = SCRIPT_DIR / "build" / "clean_hub" / "build_creature_matrix.py"
+    hub_script = SCRIPT_DIR / "build" / "clean_hub" / "build_clean_hub_map.py"
+    widget_script = SCRIPT_DIR / "build" / "clean_hub" / "build_hub_widget.py"
+
+    if target in ("all", "human"):
+        human_specs = [
+            ("gasp", "/Game/_AnimBuild/Human_GASP"),
+            ("als", "/Game/_AnimBuild/Human_ALS"),
+            ("als-slide", "/Game/_AnimBuild/Human_ALS"),
+            ("als-gasp", "/Game/_AnimBuild/Human_ALSGASP"),
+        ]
+        for arch_name, target_root in human_specs:
+            if arch_filter != "all" and arch_filter != arch_name:
+                continue
+            p: dict[str, object] = {"arch": arch_name, "target_root": target_root, "force": force}
+            p.update({k: v for k, v in extra_params.items() if k != "force"})
+            steps.append({"label": f"human:{arch_name}", "script": str(human_script), "may_write": "/Game/_AnimBuild/", "params": p})
+
+    for species, pairing_name in (("dog", "dog-pairing-manifest.json"), ("fish", "fish-pairing-manifest.json")):
+        if target not in ("all", species):
+            continue
+        species_specs = [
+            ("gasp", f"/Game/_AnimBuild/{species.capitalize()}_GASP", "gasp-universal.recipe.json"),
+            ("als", f"/Game/_AnimBuild/{species.capitalize()}_ALS", "als-universal.recipe.json"),
+            ("als-gasp", f"/Game/_AnimBuild/{species.capitalize()}_ALSGASP", "als-gasp-universal.recipe.json"),
+        ]
+        for arch_name, target_root, recipe_name in species_specs:
+            if arch_filter != "all" and arch_filter != arch_name:
+                continue
+            p = {
+                "arch": arch_name,
+                "species": species,
+                "target_root": target_root,
+                "recipe_path": str(recipes_dir / recipe_name),
+                "pairing_path": str(synth_dir / pairing_name),
+                "pack_spec_path": str(synth_dir / f"{species}-pack-spec.json"),
+                "force": force,
+            }
+            p.update({k: v for k, v in extra_params.items() if k != "force"})
+            steps.append({"label": f"{species}:{arch_name}", "script": str(creature_script), "may_write": "/Game/_AnimBuild/", "params": p})
+
+    if target in ("all", "hub"):
+        p = {"force": force, **{k: v for k, v in extra_params.items() if k != "force"}}
+        steps.append({"label": "hub:map", "script": str(hub_script), "may_write": "/Game/_AnimBuild/", "params": p})
+    if target in ("all", "widget"):
+        p = {"force": force, **{k: v for k, v in extra_params.items() if k != "force"}}
+        steps.append({"label": "hub:widget", "script": str(widget_script), "may_write": "/Game/_AnimBuild/", "params": p})
+
+    plan = {"project": str(project), "port": port, "url": endpoint(port), "target": target, "arch": arch_filter, "force": force, "steps": steps}
+    print(json.dumps(plan, ensure_ascii=False, indent=2))
+    if args.dry_run:
+        return 0
+    for step in steps:
+        rc = _run([
+            sys.executable, str(SCRIPT_DIR / "run_editor.py"), str(step["script"]),
+            "--url", endpoint(port), "--may-write", str(step["may_write"]),
+            "--params", json.dumps(step["params"], ensure_ascii=False),
+        ])
+        if rc != 0:
+            return rc
+    return 0
+
+
+def _modern_audit_clean_hub(args: argparse.Namespace) -> int:
+    port = validate_animloco_port(args.port)
+    project = _modern_project(args.project)
+    proj_dir = project.parent
+    out_path = Path(args.out_path).expanduser().resolve() if getattr(args, "out_path", None) else (proj_dir / "Saved" / "AnimLoco" / "final_audit_gates23.json")
+    cold_boot = Path(args.cold_boot_log).expanduser().resolve() if getattr(args, "cold_boot_log", None) else (proj_dir / "Saved" / "Logs" / f"{proj_dir.name}.log")
+    params: dict[str, object] = {
+        "out_path": str(out_path),
+        "project_dir": str(proj_dir),
+        "cold_boot_log_path": str(cold_boot),
+        "require_cold_boot_log": bool(getattr(args, "require_cold_boot", False)),
+    }
+    script = SCRIPT_DIR / "build" / "clean_hub" / "audit_final_clean_hub.py"
+    print(json.dumps({"project": str(project), "port": port, "script": str(script), "params": params}, ensure_ascii=False, indent=2))
+    if args.dry_run:
+        return 0
+    return _run([
+        sys.executable, str(SCRIPT_DIR / "run_editor.py"), str(script),
+        "--url", endpoint(port), "--params", json.dumps(params, ensure_ascii=False),
+    ])
+
+
+def _modern_report_final(args: argparse.Namespace) -> int:
+    proj_arg = Path(args.project).expanduser().resolve()
+    proj_dir = proj_arg.parent if proj_arg.suffix.lower() == ".uproject" else proj_arg
+    script = SCRIPT_DIR / "build" / "clean_hub" / "generate_final_report.py"
+    command = [
+        sys.executable, str(script),
+        "--project-dir", str(proj_dir),
+        "--doctor-rc", str(int(getattr(args, "doctor_rc", 0))),
+        "--doctor-summary", str(getattr(args, "doctor_summary", "") or ""),
+    ]
+    if getattr(args, "mode", "full") == "snapshot-v4":
+        try:
+            if "--mode" in script.read_text(encoding="utf-8"):
+                command.extend(["--mode", "snapshot-v4"])
+        except OSError:
+            pass
+    if getattr(args, "allow_no_ab_parity", False):
+        command.append("--allow-no-ab-parity")
+    print(json.dumps({"mode": getattr(args, "mode", "full"), "command": command}, ensure_ascii=False, indent=2))
+    if args.dry_run:
+        return 0
     return _run(command)
 
 
@@ -427,6 +623,130 @@ def _modern_synthesize(args: argparse.Namespace) -> int:
 
 def _modern_verify(args: argparse.Namespace) -> int:
     port = validate_animloco_port(args.port)
+    if getattr(args, "run", False):
+        proj_arg = Path(args.project).expanduser().resolve() if getattr(args, "project", None) else Path(r"D:\AnmationBP\AnimDistillCleanHub")
+        proj_dir = proj_arg.parent if proj_arg.suffix.lower() == ".uproject" else proj_arg
+        al_dir = proj_dir / "Saved" / "AnimLoco"
+        out_dir = Path(args.out_dir).expanduser().resolve() if getattr(args, "out_dir", None) else (al_dir / "pie_matrix")
+        round_a_dir = Path(args.round_a_dir).expanduser().resolve() if getattr(args, "round_a_dir", None) else (al_dir / "round_a")
+        only_raw = str(getattr(args, "only_keys", "") or getattr(args, "only", "") or "")
+        only_keys = [k.strip() for k in only_raw.split(",") if k.strip()]
+        only_scenarios = [s.strip() for s in str(getattr(args, "only_scenarios", "") or "").split(",") if s.strip()]
+        is_snapshot_v4 = (args.mode == "snapshot-v4")
+        if is_snapshot_v4:
+            if not only_keys:
+                only_keys = ["Human_GASP", "Human_ALS", "Human_ALS-GASP"]
+            if not only_scenarios:
+                only_scenarios = [
+                    "S02_TurnInPlace_90_180",
+                    "S03_Locomotion_Gait_Pivots",
+                    "S03d_Mouse_Sway_Small_And_Large",
+                    "S08_Traversal_And_Mantle",
+                    "S09b_Overlay_Weapon_Switching",
+                    "S10_SlideCancel_Jump",
+                    "S10b_Slide_30deg_And_Normal",
+                    "S11_Overlay_Weapons",
+                    "S12_Ragdoll_And_GetUp",
+                ]
+        extra_params = _parse_json_params(getattr(args, "params", "{}"))
+
+        if args.mode == "ab-parity":
+            ab_script = SCRIPT_DIR / "build" / "clean_hub" / "ab_parity_all_frame.py"
+            if getattr(args, "round_a", None) and getattr(args, "round_b", None) and getattr(args, "char", None):
+                out_json = Path(args.report).expanduser().resolve() if getattr(args, "report", None) else (al_dir / f"parity_{args.char}.json")
+                cmd = [
+                    sys.executable, str(ab_script),
+                    "--round-a", str(Path(args.round_a).expanduser().resolve()),
+                    "--round-b", str(Path(args.round_b).expanduser().resolve()),
+                    "--char", str(args.char),
+                    "--out", str(out_json),
+                ]
+                print(json.dumps({"mode": args.mode, "run": True, "command": cmd}, ensure_ascii=False, indent=2))
+                return 0 if getattr(args, "dry_run", False) else _run(cmd)
+            params = {
+                "mode": "collect",
+                "out_dir": str(round_a_dir),
+                "multiview_mode": str(getattr(args, "multiview_mode", "keyframe")),
+                **extra_params,
+            }
+            if only_keys:
+                params["only_keys"] = only_keys
+            if only_scenarios:
+                params["only_scenarios"] = only_scenarios
+            plan = {"mode": args.mode, "run": True, "port": port, "script": str(ab_script), "params": params}
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+            if getattr(args, "dry_run", False):
+                return 0
+            return _run([sys.executable, str(SCRIPT_DIR / "run_editor.py"), str(ab_script), "--url", endpoint(port), "--params", json.dumps(params, ensure_ascii=False)])
+
+        pie_script = SCRIPT_DIR / "build" / "clean_hub" / "clean_room_matrix_pie_gate.py"
+        pie_params: dict[str, object] = {
+            "out_dir": str(out_dir),
+            "round_a_dir": str(round_a_dir),
+            "parity_out_json": str(al_dir / "parity_all_frame_report.json"),
+            "log_path": str(proj_dir / "Saved" / "Logs" / f"{proj_dir.name}.log"),
+            "multiview_mode": str(getattr(args, "multiview_mode", "keyframe")),
+            **extra_params,
+        }
+        if is_snapshot_v4:
+            pie_params["snapshot_v4"] = True
+        if only_keys:
+            pie_params["only_keys"] = only_keys
+        if only_scenarios:
+            pie_params["only_scenarios"] = only_scenarios
+
+        if args.mode == "clean-matrix":
+            print(json.dumps({"mode": args.mode, "run": True, "port": port, "script": str(pie_script), "params": pie_params}, ensure_ascii=False, indent=2))
+            if getattr(args, "dry_run", False):
+                return 0
+            return _run([sys.executable, str(SCRIPT_DIR / "run_editor.py"), str(pie_script), "--url", endpoint(port), "--params", json.dumps(pie_params, ensure_ascii=False)])
+
+        # full-gate / snapshot-v4: clean_matrix -> audit_clean_hub -> generate_final_report
+        audit_script = SCRIPT_DIR / "build" / "clean_hub" / "audit_final_clean_hub.py"
+        audit_params = {
+            "out_path": str(al_dir / "final_audit_gates23.json"),
+            "project_dir": str(proj_dir),
+            "cold_boot_log_path": str(proj_dir / "Saved" / "Logs" / f"{proj_dir.name}.log"),
+            "require_cold_boot_log": bool(getattr(args, "require_cold_boot", False)),
+        }
+        report_script = SCRIPT_DIR / "build" / "clean_hub" / "generate_final_report.py"
+        report_cmd = [
+            sys.executable, str(report_script),
+            "--project-dir", str(proj_dir),
+            "--doctor-rc", str(int(getattr(args, "doctor_rc", 0))),
+            "--doctor-summary", str(getattr(args, "doctor_summary", "") or ""),
+        ]
+        if is_snapshot_v4:
+            try:
+                if "--mode" in report_script.read_text(encoding="utf-8"):
+                    report_cmd.extend(["--mode", "snapshot-v4"])
+            except OSError:
+                pass
+        print(json.dumps({
+            "mode": args.mode,
+            "run": True,
+            "port": port,
+            "snapshot_v4": is_snapshot_v4,
+            "only_keys": only_keys,
+            "only_scenarios": only_scenarios,
+            "steps": [
+                {"script": str(pie_script), "params": pie_params},
+                {"script": str(audit_script), "params": audit_params},
+                {"command": report_cmd},
+            ],
+        }, ensure_ascii=False, indent=2))
+        if getattr(args, "dry_run", False):
+            return 0
+        rc = _run([sys.executable, str(SCRIPT_DIR / "run_editor.py"), str(pie_script), "--url", endpoint(port), "--params", json.dumps(pie_params, ensure_ascii=False)])
+        if rc != 0:
+            return rc
+        rc = _run([sys.executable, str(SCRIPT_DIR / "run_editor.py"), str(audit_script), "--url", endpoint(port), "--params", json.dumps(audit_params, ensure_ascii=False)])
+        if rc != 0:
+            return rc
+        return _run(report_cmd)
+
+    if not getattr(args, "report", None):
+        raise AnimLocoCliError("--report is required when --run is not specified")
     report = Path(args.report).expanduser().resolve()
     result: dict[str, object] = {
         "mode": args.mode,
@@ -450,7 +770,7 @@ def _modern_verify(args: argparse.Namespace) -> int:
         result["error"] = str(exc)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 1
-    status = str(payload.get("status", payload.get("result", "UNTESTED"))).upper() if isinstance(payload, dict) else "UNTESTED"
+    status = str(payload.get("status", payload.get("overall_status", payload.get("result", "UNTESTED")))).upper() if isinstance(payload, dict) else "UNTESTED"
     cb = result.get("cold_boot_audit")
     if isinstance(cb, dict) and cb.get("status") == "FAIL":
         status = "FAIL"
@@ -579,6 +899,8 @@ def build_parser() -> argparse.ArgumentParser:
     reconstruct.add_argument("--pairing", required=True, type=Path)
     reconstruct.add_argument("--target-root", required=True)
     reconstruct.add_argument("--script", type=Path)
+    reconstruct.add_argument("--params", default="{}", help="optional JSON dict merged into script PARAMS")
+    reconstruct.add_argument("--force", action="store_true", help="force clean rebuild of generated assets")
     reconstruct.add_argument("--dry-run", action="store_true")
 
     extend = sub.add_parser("extend", help="incrementally inject a native capability extension (e.g. ALS Slide)")
@@ -589,7 +911,36 @@ def build_parser() -> argparse.ArgumentParser:
     extend.add_argument("--spec", required=True, type=Path)
     extend.add_argument("--anim-roots", default="")
     extend.add_argument("--script", type=Path)
+    extend.add_argument("--params", default="{}", help="optional JSON dict merged into script PARAMS")
+    extend.add_argument("--force", action="store_true", help="force clean re-application of the extension")
     extend.add_argument("--dry-run", action="store_true")
+
+    export_raw = sub.add_parser("export-raw", help="export pure SkeletalMeshes and AnimSequences as raw FBX staging inputs")
+    export_raw.add_argument("--source", choices=("als", "uefn", "gaspals-overlays", "gaspals-ragdoll"), required=True)
+    export_raw.add_argument("--port", type=int, default=ANIMLOCO_PORT)
+    export_raw.add_argument("--skip-existing", action="store_true")
+    export_raw.add_argument("--params", default="{}")
+    export_raw.add_argument("--dry-run", action="store_true")
+
+    import_raw = sub.add_parser("import-raw", help="import clean-room raw FBX + synthetic manifests into /Game/RawInputs/")
+    import_raw.add_argument("--project", required=True, type=Path)
+    import_raw.add_argument("--port", type=int, default=ANIMLOCO_PORT)
+    import_raw.add_argument("--staging-root", type=Path)
+    import_raw.add_argument("--slide-fbx-dir", type=Path)
+    import_raw.add_argument("--synth-dir", type=Path)
+    import_raw.add_argument("--external-dog-dir", type=Path)
+    import_raw.add_argument("--external-fish-dir", type=Path)
+    import_raw.add_argument("--params", default="{}")
+    import_raw.add_argument("--dry-run", action="store_true")
+
+    build_clean_hub = sub.add_parser("build-clean-hub", help="one-click clean-room build across Human/Dog/Fish x GASP/ALS/ALS-GASP + L_CleanDistillHub + WBP_CleanDistillHub")
+    build_clean_hub.add_argument("--project", type=Path)
+    build_clean_hub.add_argument("--port", type=int, default=ANIMLOCO_PORT)
+    build_clean_hub.add_argument("--target", choices=("all", "human", "dog", "fish", "hub", "widget"), default="all")
+    build_clean_hub.add_argument("--arch", choices=("all", "gasp", "als", "als-slide", "als-gasp"), default="all")
+    build_clean_hub.add_argument("--force", action="store_true", help="force clean rebuild of all selected targets (--force)")
+    build_clean_hub.add_argument("--params", default="{}")
+    build_clean_hub.add_argument("--dry-run", action="store_true")
 
     bootstrap = sub.add_parser("bootstrap-clean-hub", help="initialize a clean hub project + synthetic dog/fish manifests")
     bootstrap.add_argument("--destination", required=True, type=Path)
@@ -618,12 +969,43 @@ def build_parser() -> argparse.ArgumentParser:
     synthesize.add_argument("--port", type=int, default=ANIMLOCO_PORT)
     synthesize.add_argument("--dry-run", action="store_true")
 
-    verify = sub.add_parser("verify", help="run verification gate or inspect a saved AnimLoco report")
-    verify.add_argument("--mode", choices=("ab-parity", "clean-matrix", "full-gate"), default="full-gate")
+    verify = sub.add_parser("verify", help="run live PIE / A/B / snapshot-v4 / full-gate verification or inspect a saved AnimLoco report")
+    verify.add_argument("--mode", choices=("ab-parity", "clean-matrix", "snapshot-v4", "full-gate"), default="full-gate")
+    verify.add_argument("--run", action="store_true", help="execute live clean-hub verification scripts instead of reading a static report")
     verify.add_argument("--project", type=Path)
-    verify.add_argument("--report", required=True, type=Path)
+    verify.add_argument("--report", type=Path)
     verify.add_argument("--log", type=Path)
+    verify.add_argument("--out-dir", type=Path)
+    verify.add_argument("--round-a-dir", type=Path)
+    verify.add_argument("--round-a", type=Path)
+    verify.add_argument("--round-b", type=Path)
+    verify.add_argument("--char", default="")
+    verify.add_argument("--only", default="", help="comma-separated character keys (e.g. Human_GASP,Human_ALS,Human_ALS-GASP)")
+    verify.add_argument("--only-keys", default="", help="alias for --only")
+    verify.add_argument("--only-scenarios", default="", help="comma-separated focused scenario IDs (e.g. S03d_Mouse_Sway_Small_And_Large,S10_SlideCancel_Jump)")
+    verify.add_argument("--multiview-mode", default="keyframe")
+    verify.add_argument("--require-cold-boot", action="store_true")
+    verify.add_argument("--doctor-rc", type=int, default=0)
+    verify.add_argument("--doctor-summary", default="")
+    verify.add_argument("--params", default="{}")
+    verify.add_argument("--dry-run", action="store_true")
     verify.add_argument("--port", type=int, default=ANIMLOCO_PORT)
+
+    audit_clean_hub = sub.add_parser("audit-clean-hub", help="run Gate 2 (clean-room/crutches/firewall/hotkeys), Gate 3 (compile sweep), and Gate 4 (cold-boot log)")
+    audit_clean_hub.add_argument("--project", required=True, type=Path)
+    audit_clean_hub.add_argument("--port", type=int, default=ANIMLOCO_PORT)
+    audit_clean_hub.add_argument("--out-path", type=Path)
+    audit_clean_hub.add_argument("--cold-boot-log", type=Path)
+    audit_clean_hub.add_argument("--require-cold-boot", action="store_true")
+    audit_clean_hub.add_argument("--dry-run", action="store_true")
+
+    report_final = sub.add_parser("report-final", help="assemble final P0-1..P0-31 clean-hub verification JSON + Markdown report (full or snapshot-v4)")
+    report_final.add_argument("--project", required=True, type=Path)
+    report_final.add_argument("--mode", choices=("full", "snapshot-v4"), default="full")
+    report_final.add_argument("--doctor-rc", type=int, default=0)
+    report_final.add_argument("--doctor-summary", default="")
+    report_final.add_argument("--allow-no-ab-parity", action="store_true")
+    report_final.add_argument("--dry-run", action="store_true")
 
     golden = sub.add_parser("golden", aliases=["manifest"], help="extract the v4 golden manifest")
     golden.add_argument("--port", dest="port", type=int, default=argparse.SUPPRESS)
@@ -645,10 +1027,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             "distill": _modern_distill,
             "reconstruct": _modern_reconstruct,
             "extend": _modern_extend,
+            "export-raw": _modern_export_raw,
+            "import-raw": _modern_import_raw,
+            "build-clean-hub": _modern_build_clean_hub,
             "bootstrap-clean-hub": _modern_bootstrap_clean_hub,
             "scaffold-sandbox": _modern_scaffold,
             "synthesize": _modern_synthesize,
             "verify": _modern_verify,
+            "audit-clean-hub": _modern_audit_clean_hub,
+            "report-final": _modern_report_final,
         }
         if args.command in dispatch:
             return dispatch[args.command](args)

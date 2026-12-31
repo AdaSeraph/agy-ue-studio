@@ -18,7 +18,7 @@ project code, each behind approval.
 
 Verified automatically by `/skill-test static` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`, `portability`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys), `portability`
 - [ ] `portability: pipeline` (needs the engine source, not the studio doc tree for its core work)
 - [ ] Has ≥2 numbered sections and names the three modes: `learn`, `fix`, `doctor`
 - [ ] Engine source is treated as read-only — no instruction writes under `<ENGINE>`

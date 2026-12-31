@@ -10,14 +10,14 @@ and begin implementation?"
 
 If yes, create the directory.
 
-**Who builds it: the `prototyper` agent.** Spawn `prototyper` via `Agent` with the
+**Who builds it: the `prototyper` agent.** Spawn `prototyper` via `invoke_subagent` with the
 Phase 1 question, the Phase 3 path, the Phase 4 plan and the approved directory;
 it owns the code under this phase's relaxed standards and returns the file list
 and how to run the build. It runs in its own worktree (`isolation: worktree`):
 bring its `prototypes/[concept-name]-concept/` back into this checkout before
 Phase 6. The multi-turn loop below goes through it — pass each error report or
 observation back to the same `prototyper` with `SendMessage`. **Paper path, or
-no `Agent` tool in this session:** write the files here yourself and say so in
+no `invoke_subagent` tool in this session:** write the files here yourself and say so in
 the Phase 7 report (`Built by: main session — prototyper not spawned (<reason>)`).
 
 Every file must begin with:

@@ -31,4 +31,4 @@ project's design; any UE5 project adopting MM + Mover can use it.
 Knowledge skills that build on this series: `/ue-gasp-rebuild`, `/ue-gasp-mover-pipeline`,
 `/ue-gasp-motion-matching-data`, `/ue-gasp-animgraph-warping`, `/ue-gasp-data-contracts`,
 `/ue-gasp-overlay-layering`, `/ue-gasp-cpp-performance`, `/ue-gasp-multiplayer-replication`,
-`/ue-gasp-asset-migration` (owner: `ue-animation-specialist`, see `.claude/docs/ue-skill-map.md`).
+`/ue-gasp-asset-migration` (owner: `ue-animation-specialist`, see `studio/docs/ue-skill-map.md`).

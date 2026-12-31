@@ -3,9 +3,9 @@ name: milestone-review
 description: "Milestone progress review — completeness, quality metrics, risk, go/no-go recommendation. At checkpoints or before a deadline."
 ---
 
-> **AGY Skill Meta** — Arguments: `[milestone-name|current] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/milestone-review/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[milestone-name | current] [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,workflow`).
 
 Resolved above — use as-is; `--review` overrides `review_mode` for this run. No
 block → defaults in `studio/docs/config-resolution.md`.
@@ -75,7 +75,7 @@ scan the sections a milestone review actually aggregates rather than reading eac
 report whole:
 
 ```
-Grep pattern="^## (Sprint Goal|Capacity|Tasks|Carryover|Risks|Progress|Burndown Assessment|Emerging Risks|Definition of Done)" glob="production/sprints/sprint-*.md" output_mode="content" -A 12
+rg -A 12 -g 'production/sprints/sprint-*.md' '^## (Sprint Goal|Capacity|Tasks|Carryover|Risks|Progress|Burndown Assessment|Emerging Risks|Definition of Done)'
 ```
 
 > **These alternates are the headings `/sprint-plan` emits** (`## Sprint Goal`,
@@ -96,7 +96,7 @@ they are recorded: the `status: blocked` stories in `production/sprint-status.ya
 (with their `blocker` field) and, for stories outside that sprint, one grep:
 
 ```
-Grep pattern="^> \*\*Status\*\*: Blocked|BLOCKED:" glob="production/epics/**/story-*.md" output_mode="content"
+rg -g 'production/epics/**/story-*.md' '^> \*\*Status\*\*: Blocked|BLOCKED:'
 ```
 
 Each blocked story goes in the Blocked table under the feature its epic folder

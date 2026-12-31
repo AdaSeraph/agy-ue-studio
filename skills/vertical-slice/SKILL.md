@@ -3,9 +3,9 @@ name: vertical-slice
 description: "Pre-production validation — end-to-end build to confirm the full loop is achievable before committing to Production. After GDDs, architecture, UX specs."
 ---
 
-> **AGY Skill Meta** — Arguments: `[--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, SendMessage, Bash(bash "*/.claude/skills/vertical-slice/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,workflow`).
 
 Resolved above — use as-is; `--review` overrides `review_mode` for this run. No
 block → defaults in `studio/docs/config-resolution.md`.
@@ -51,8 +51,7 @@ Every `ask_question` call follows `studio/docs/automation-modes.md`
 
 Read the following files to understand the full design intent. Read each GDD, ADR
 and the control manifest by section: find the headings you need with
-the Grep tool (pattern `^#`, content mode) and Read those ranges with offset
-and limit.
+`rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 - `rules/AGENTS.md` — tech stack and engine
 - `design/gdd/game-concept.md` — core fantasy and game pillars (or
   `design/game-brief.md`, the one-page brief that replaces it at `rigor: minimal` —
@@ -123,7 +122,7 @@ Ask: "May I create the vertical slice directory at
 If yes, create the directory.
 
 **Who builds it: the `prototyper` agent** (its Mode 2). Spawn `prototyper` via
-`Agent` with the validation question, the Phase 2 scope, the Phase 3 build plan,
+`invoke_subagent` with the validation question, the Phase 2 scope, the Phase 3 build plan,
 the approved directory and the quality standards below; it returns the file list
 and how to run the build. It runs in its own worktree (`isolation: worktree`):
 bring its `prototypes/[concept-name]-vertical-slice/` back into this checkout

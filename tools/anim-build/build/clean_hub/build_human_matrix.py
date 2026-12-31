@@ -11,6 +11,7 @@ Supports:
 import json
 import os
 import sys
+from pathlib import Path
 import unreal
 
 P = PARAMS
@@ -20,10 +21,11 @@ TARGET_ROOT = P["target_root"].rstrip("/")
 if not TARGET_ROOT.startswith("/Game/_AnimBuild/"):
     raise RuntimeError(f"Refusing to write outside /Game/_AnimBuild/: {TARGET_ROOT}")
 
-EXT_DIR = r"D:\AnmationBP\Claude-Code-Game-Studios\tools\anim-build\recipes\extensions"
+_REPO_ROOT = Path(__file__).resolve().parents[4] if "__file__" in globals() else Path(os.environ.get("AGY_UE_STUDIO_ROOT", os.getcwd()))
+EXT_DIR = str(_REPO_ROOT / "tools" / "anim-build" / "recipes" / "extensions")
 DEFAULT_INTAKE = r"D:\AnmationBP\AnimDistillCleanHub\Saved\AnimLoco\intake\human_uefn"
 
-BUILD_ROOT = r"D:\AnmationBP\Claude-Code-Game-Studios\tools\anim-build\build"
+BUILD_ROOT = str(_REPO_ROOT / "tools" / "anim-build" / "build")
 EA = unreal.EditorAssetLibrary
 AR = unreal.AssetRegistryHelpers.get_asset_registry()
 
@@ -217,6 +219,27 @@ step_out = P.get("out_dir") or r"D:\AnmationBP\AnimDistillCleanHub\Saved\AnimLoc
 os.makedirs(step_out, exist_ok=True)
 summary = {"ok": True, "mode": mode, "target_root": TARGET_ROOT, "steps": []}
 
+# Unload hub level before modifying / recreating any Blueprint, AnimBlueprint, or Montage assets
+try:
+    _ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+    _les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    _w = _ues.get_editor_world()
+    if _w and "L_CleanDistillHub" in _w.get_path_name():
+        _les.load_level("/Engine/Maps/Templates/Template_Default")
+except Exception:
+    pass
+
+def _unload_and_gc(*asset_paths):
+    for _ap in asset_paths:
+        if EA.does_asset_exist(_ap):
+            EA.delete_asset(_ap)
+    try:
+        import gc as _gc
+        _gc.collect()
+        unreal.SystemLibrary.collect_garbage()
+    except Exception:
+        pass
+
 if mode == "gasp":
     skel_pkg = find_skeleton_under("/Game/RawInputs/Human/UEFN")
     mesh_pkg = "/Game/RawInputs/Human/UEFN/SKM_UEFN_Mannequin"
@@ -239,7 +262,10 @@ if mode == "gasp":
     reps = [("/Game/_AnimBuild/DistilledGASP", TARGET_ROOT)]
     s1_script = os.path.join(BUILD_ROOT, "gasp_native", "stage1_data_posesearch.py")
     s1_deps = [s1_script, P["recipe_path"], p_base["ext_path"], p_base["pairing_path"], p_base["manifest_path"]]
-    for fn in P.get("stages", ["stage1_data_posesearch.py", "stage2_abp_native.py", "stage3_character_native.py", "stage2b_abp_k2.py", "stage3b_character_k2.py"]):
+    _gasp_stages = P.get("stages", ["stage1_data_posesearch.py", "stage2_abp_native.py", "stage3_character_native.py", "stage2b_abp_k2.py", "stage3b_character_k2.py"])
+    if "stage1_data_posesearch.py" in _gasp_stages and _stage1_needs_rebuild(p_base["stage1_report_path"], s1_deps):
+        _unload_and_gc(f"{TARGET_ROOT}/BP_DistilledGASP", f"{TARGET_ROOT}/ABP_DistilledGASP", f"{TARGET_ROOT}/Choosers/CHT_Traversal", f"{TARGET_ROOT}/Choosers/CHT_PoseSearchDatabases")
+    for fn in _gasp_stages:
         if fn == "stage1_data_posesearch.py" and not _stage1_needs_rebuild(p_base["stage1_report_path"], s1_deps):
             summary["steps"].append(f"{fn}(cached)")
             continue
@@ -295,7 +321,10 @@ elif mode == "als":
         "patch_parity_polish.py",
     ]
     retired_als = {"patch_stage3_fixes.py", "refresh_overlay_curves.py"}
-    for fn in P.get("stages", default_als_stages):
+    _als_stages = P.get("stages", default_als_stages)
+    if "stage2_als_abp.py" in _als_stages and "stage1_als_data_curves.py" not in _als_stages:
+        _unload_and_gc(f"{TARGET_ROOT}/BP_DistilledALS", f"{TARGET_ROOT}/BPC_ALS_SlideAction", f"{TARGET_ROOT}/ABP_DistilledALS")
+    for fn in _als_stages:
         if fn in retired_als:
             summary["steps"].append(f"{fn}(retired)")
             continue
@@ -312,12 +341,18 @@ elif mode == "als-slide":
     skel_pkg = find_skeleton_under("/Game/RawInputs/Human/ALS")
     mesh_pkg = "/Game/RawInputs/Human/ALS/SKM_AnimMan"
     slide_src_root = (P.get("anim_roots") or "/Game/RawInputs/Human/ALS/Slide").rstrip("/")
+    if P.get("refresh_slide_raw", True):
+        s0_sp = os.path.join(BUILD_ROOT, "als_native", "stage0_import_slide.py")
+        exec_patched(s0_sp, {"target_root": TARGET_ROOT, "dest_dir": slide_src_root, "target_mesh": mesh_pkg, "target_skeleton": skel_pkg}, [])
+        summary["steps"].append("stage0_import_slide.py")
     slide_dst_root = f"{TARGET_ROOT}/Extensions/Slide"
     EA.make_directory(slide_dst_root)
     for ad in AR.get_assets_by_path(slide_src_root, recursive=True):
         if str(ad.asset_class_path.asset_name) == "AnimSequence":
             nm = str(ad.asset_name)
             dst = f"{slide_dst_root}/{nm}"
+            if nm == "AS_Slide_Baked":
+                continue
             if EA.does_asset_exist(dst):
                 EA.delete_asset(dst)
             EA.duplicate_asset(str(ad.package_name), dst)
@@ -378,7 +413,10 @@ elif mode == "als-gasp":
         ("/GASPALS/OverlaySystem/Props/Meshes/", "/Game/RawInputs/Human/Props/"),
         ("/Game/_AnimBuild/DistilledALSGASP", TARGET_ROOT),
     ]
-    for fn in P.get("stages", ["stage1_data_and_curves.py", "stage2_interfaces_and_layers.py", "stage3_main_abp_native.py", "stage4_character_native.py"]):
+    _ag_stages = P.get("stages", ["stage1_data_and_curves.py", "stage2_interfaces_and_layers.py", "stage3_main_abp_native.py", "stage4_character_native.py"])
+    if "stage1_data_and_curves.py" in _ag_stages or "stage3_main_abp_native.py" in _ag_stages:
+        _unload_and_gc(f"{TARGET_ROOT}/BP_DistilledALSGASP", f"{TARGET_ROOT}/ABP_DistilledALSGASP")
+    for fn in _ag_stages:
         sp = os.path.join(BUILD_ROOT, "als_gasp_native", fn)
         exec_patched(sp, p_base, reps)
         summary["steps"].append(fn)

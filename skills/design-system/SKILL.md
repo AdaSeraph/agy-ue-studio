@@ -3,9 +3,9 @@ name: design-system
 description: "Section-by-section GDD authoring for one system — walks through each required section, cross-references dependencies."
 ---
 
-> **AGY Skill Meta** — Arguments: `<system-name> [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, TaskCreate, TaskGet, TaskList, TaskUpdate, Bash(bash "*/.claude/skills/design-system/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/registry.sh *)`
+> **AGY Skill Meta** — Arguments: `<system-name> [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,workflow,docs.density,system_overrides`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,workflow,docs.density,system_overrides` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,workflow,docs.density,system_overrides`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.
@@ -93,8 +93,8 @@ If the session is interrupted (compaction, crash, new session):
    which sections are complete
 2. Read `design/gdd/[system-name].md` — sections with real content are done;
    sections with `[To be designed]` still need work. Read it by section: find the
-   headings with the Grep tool (pattern `^#`, content mode) and Read those
-   ranges with offset and limit.
+   headings with `rg` / `grep_search` (pattern `^#`) and read those
+   ranges with `view_file` (`StartLine`/`EndLine`).
 3. Resume from the next incomplete section — no need to re-discuss completed ones
 
 This is why incremental writing matters: every approved section survives any
@@ -112,7 +112,7 @@ applies universally.
 This skill follows the collaborative design principle at every step:
 
 1. **Question -> Options -> Decision -> Draft -> Approval** for every section
-2. **AskUserQuestion** at every decision point (Explain -> Capture pattern):
+2. **ask_question** at every decision point (Explain -> Capture pattern):
    - Phase 2: "Ready to start, or need more context?"
    - Phase 3: "May I create the skeleton?"
    - Phase 4 (each section): Design questions, approach options, draft approval
@@ -139,7 +139,7 @@ shows context at or above 70%. If so, append this notice to the response:
 
 > **Context is approaching the limit (≥70%).** Your progress is saved — all approved
 > sections are written to `design/gdd/[system-name].md`. When you're ready to continue,
-> open a fresh Claude Code session and run `/design-system [system-name]` — it will
+> open a fresh AGY session and run `/design-system [system-name]` — it will
 > detect which sections are complete and resume from the next one.
 
 ---

@@ -46,8 +46,7 @@ If the argument starts with `retrofit` or the argument is a file path to an
 existing `.md` file in `design/gdd/`, enter **retrofit mode**:
 
 1. Read the existing GDD file. Read it by section: find the headings with
-   the Grep tool (pattern `^#`, content mode) and Read those ranges with
-   offset and limit.
+   `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 2. Identify which of the 8 **possible** sections are present (scan for section
    headings): Overview, Player Fantasy, Detailed Design/Rules, Formulas,
    Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria.
@@ -77,7 +76,7 @@ existing `.md` file in `design/gdd/`, enter **retrofit mode**:
    skip creating the skeleton (file already exists) and in **Phase 4** skip
    sections that are already complete. Only run the section cycle for missing/
    incomplete sections.
-7. **Never overwrite existing section content.** Use Edit tool to replace only
+7. **Never overwrite existing section content.** Use `edit_file` / `replace_file_content` to replace only
    `[To be designed]` placeholders or empty section bodies.
 
 If NOT in retrofit mode, normalize the system name to kebab-case for the

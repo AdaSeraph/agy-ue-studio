@@ -41,7 +41,7 @@ the section cycle's Write step as for any other section.
 
 Read back the complete GDD from file (not from conversation memory — the file is
 the source of truth). This step needs the whole GDD: read it in ranges by its
-headings (found with the Grep tool: pattern `^#`, content mode), since a whole-file
+headings (found with `rg` / `grep_search` (pattern `^#`)), since a whole-file
 Read over 40 KB is refused. Verify:
 - The `## Summary` and its Quick reference are populated (not the placeholder)
 - Every section **required at this system's effective tier** has real content
@@ -68,7 +68,7 @@ Handle verdict per the standard rules in `director-gates.md`.
 On `Revise flagged items`, or to resolve a REJECT, each flagged section runs its
 section cycle again — its specialist consulted as that section's review-mode
 check says — and is re-approved through its "Approve the [Section Name]
-section?" widget before the Edit that writes it; then record `REVISED [date]`.
+section?" widget before the `edit_file` call that writes it; then record `REVISED [date]`.
 A `NOT ASSESSED` answer is never an approval: name the missing input, then
 supply it and re-run the gate, or record `NOT ASSESSED`.
 After resolution, record the verdict in the GDD Status header:
@@ -105,7 +105,7 @@ indistinguishable from "no candidate is registered yet":
 - **Present** — for each candidate, check whether it is already registered:
 
 ```
-Grep pattern="  - name: [candidate_name]" path="design/registry/entities.yaml"
+rg '  - name: [candidate_name]' design/registry/entities.yaml
 ```
 
 Present a summary:
@@ -143,7 +143,7 @@ Present a completion summary:
 > - Provisional assumptions: [list any assumptions about undesigned dependencies]
 > - Cross-system conflicts found: [list or "none"]
 
-> **To validate this GDD, open a fresh Claude Code session and run:**
+> **To validate this GDD, open a fresh AGY session and run:**
 > `/design-review design/gdd/[system-name].md`
 >
 > **Never run `/design-review` in the same session as `/design-system`.** The reviewing
@@ -169,8 +169,7 @@ nothing else in §5 hints the file may be absent.
 - **Present** — continue:
 
 - Read the systems index by section: find the headings you need with
-  the Grep tool (pattern `^#`, content mode) and Read those ranges with
-  offset and limit
+  `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`)
 - Update the target system's row:
   - If design-review was run and verdict is APPROVED: Status → "Approved"
   - If design-review was run and verdict is NEEDS REVISION or MAJOR REVISION NEEDED: Status → "Needs Revision" (that exact string — `/design-review` sets "In Review" only once the revisions are applied)

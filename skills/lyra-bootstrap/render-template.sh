@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# render-template.sh — render the CCGS minimal Lyra template into an Unreal project.
+# render-template.sh — render the AGY UE Studio minimal Lyra template into an Unreal project.
 #
-# Emits observations, never verdicts (CLAUDE.md § Context Management): one line per file
+# Emits observations, never verdicts (AGENTS.md § Context Management): one line per file
 # with what happened to it. /lyra-bootstrap decides what the observations mean.
 #
 #   written          the file did not exist and was rendered

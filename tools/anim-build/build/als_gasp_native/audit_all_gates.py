@@ -16,6 +16,7 @@ Runs inside the UE 5.8 editor on port 8013 via run_editor.py:
 import json
 import os
 import sys
+from pathlib import Path
 import unreal
 
 P = PARAMS
@@ -23,8 +24,9 @@ TARGET_ROOT = P["target_root"].rstrip("/")
 OUT_PATH = P["out_path"]
 os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
 
+_REPO_ROOT = Path(__file__).resolve().parents[4] if "__file__" in globals() else Path(os.environ.get("AGY_UE_STUDIO_ROOT", os.getcwd()))
 for py_root in (
-    "D:/AnmationBP/Claude-Code-Game-Studios/tools/unreal-plugins/AnimLoco/Content/Python",
+    str(_REPO_ROOT / "tools" / "unreal-plugins" / "AnimLoco" / "Content" / "Python"),
     "D:/AnmationBP/GASPALS/Plugins/AnimLoco/Content/Python",
 ):
     if py_root not in sys.path:

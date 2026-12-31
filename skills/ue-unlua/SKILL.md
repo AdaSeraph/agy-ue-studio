@@ -3,7 +3,7 @@ name: ue-unlua
 description: "UnLua Lua scripting for UE — bindings, overrides, GC rules, and the 5.4+ compatibility gate (upstream stops at 5.3). Triggers on UnLua, Lua scripting, hot reload, UnLuaInterface, UnLua.Class, self.Overridden, LuaPanda. 中文触发：UnLua/蓝图走 Lua/脚本层/Lua 热更/Lua 绑定。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[UnLua or Lua scripting question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[UnLua or Lua scripting question]` | Portability: `universal` | Version: `1.0.0`
 
 # UnLua — Lua 脚本层 / scripting layer
 

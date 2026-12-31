@@ -3,7 +3,7 @@ name: ue-projectiles
 description: "Projectiles and ranged attacks in C++. Triggers on projectile actor, ProjectileMovementComponent, hit vs overlap, impact VFX, server-authoritative damage, homing, projectile pooling, data-oriented projectiles with FastArray replication. 中文触发：投射物/子弹/火球/远程攻击/追踪导弹。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[projectile question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[projectile question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE Projectiles
 

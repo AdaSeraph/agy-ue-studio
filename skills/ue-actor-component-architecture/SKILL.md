@@ -3,7 +3,7 @@ name: ue-actor-component-architecture
 description: "Actor/component design and lifecycle in UE. Triggers on Actor, UActorComponent, USceneComponent, BeginPlay, Tick, EndPlay, SpawnActor, CreateDefaultSubobject, attachment, UINTERFACE, composition. 中文触发：Actor 生命周期/组件设计/组合/接口。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[actor, component or lifecycle question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[actor, component or lifecycle question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Actor-Component Architecture
 

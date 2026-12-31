@@ -4,7 +4,7 @@
 - **Domain**: Unreal runtime animation — Animation Blueprints and native `UAnimInstance` bases, montages, notifies, blend spaces, state machines, IK, linked anim layers, Motion Matching / Game Animation Sample (GASP), thread-safe animation update
 - **Does NOT own**: gameplay rules (gameplay-programmer), ability logic (ue-gas-specialist), network replication beyond animation-on-proxies coordination (ue-replication-specialist), animation assets and rigs (technical-artist)
 - **Owns knowledge skills**: `/ue-animation-system` (preloaded), `/ue-gasp-overlay-layering`, `/ue-gasp-cpp-performance`, `/ue-procedural-terrain-animation`
-- **Model tier**: Sonnet
+- **Complexity tier**: Standard
 - **Reports to**: unreal-specialist → lead-programmer → technical-director
 - **Gate IDs**: None; defers cross-domain calls to the appropriate specialist
 
@@ -13,12 +13,12 @@
 ## Static Assertions (Structural)
 
 - [ ] `description:` is domain-specific (AnimInstance, montages, Motion Matching / GASP)
-- [ ] `tools:` matches an implementer role (Read/Write/Edit/Bash; no Agent grant)
-- [ ] `skills:` preloads `ue-animation-system`
-- [ ] Has a `## Knowledge Skills` table matching `.claude/docs/ue-skill-map.md` ownership
+- [ ] AGY frontmatter has `name`, `description`, `subagent`, `mainAgent`, `tools` (matching an implementer role with `read_file`/`write_file`/`edit_file`/`run_command`/`manage_task`)
+- [ ] Body links/references `ue-animation-system`
+- [ ] Has a `## Knowledge Skills` table matching `studio/docs/ue-skill-map.md` ownership
 - [ ] Has a `## Version Awareness` section pointing at `docs/engine-reference/unreal/`
-- [ ] Model tier is Sonnet
-- [ ] Listed in `unreal-specialist`'s `Agent(...)` grant
+- [ ] Does not pin a vendor `model:` alias in frontmatter (complexity tier: standard)
+- [ ] Routed from `unreal-specialist` via `invoke_subagent`
 
 ---
 

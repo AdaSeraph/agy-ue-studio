@@ -3,7 +3,7 @@ name: ue-rpg-fullstack-architecture
 description: "How GAS, State Trees, Motion Matching/Warping and MVVM + CommonUI compose into one action-RPG (CursedLands model). Triggers on RPG architecture, GAS with State Trees, MVVM, ALS to Motion Matching migration, how the systems fit together. 中文触发：RPG 架构/系统组合/整体架构。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[system or integration question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[system or integration question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE5 RPG Full-Stack Architecture
 

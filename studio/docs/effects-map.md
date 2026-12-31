@@ -8,8 +8,8 @@
 >
 > **So opening it whole costs many times what you need.** To look up a setting:
 >
-> ```
-> Grep pattern="^## modes.review_mode" path="studio/docs/effects-map.md" -A 40
+> ```bash
+> rg -n -A 40 "^## modes.review_mode" studio/docs/effects-map.md
 > ```
 >
 > Read the section for your key and stop. The same rule the skills already apply
@@ -157,7 +157,7 @@ The rule for deciding which side a setting belongs on:
 > resolution never consults the local file for that path — the setting vanishes
 > and the user sees the default they were trying to override, with no error
 > anywhere. Every check validated the **value**; nothing validated the
-> **location**. `validate_local_scope` in `yaml-helper.sh` now names such keys on
+> **location**. `validate_local_scope` in `hooks/lib/project-config.mjs` now names such keys on
 > `resolve_config`'s `notes:` line. It **warns and never reconciles**: it does not
 > edit the file, does not begin honouring the key, and does not change
 > resolution — a locked setting decides which artifacts exist on disk, so
@@ -428,7 +428,7 @@ pipeline's own review steps run in every mode.
   gates are the minimum quality bar, not optional extras. **How many directors
   run is a separate axis** — `modes.workflow` sets panel width (`minimal` → PR
   only, `standard` → TD + PR, `full` → all four), because directors are
-  Opus-tier and a small project should not pay for the same four-director panel
+  Director-tier and a small project should not pay for the same four-director panel
   as a large one. Width never softens a verdict: the strictest verdict from
   whoever ran still wins, and `/gate-check` names the perspectives it skipped.
 - **art-bible** always spawns its section specialists regardless of mode — only
@@ -459,7 +459,7 @@ pipeline's own review steps run in every mode.
 `/start` asks that sets the six knobs below
 **Values:** `minimal` | `standard` | `full`
 **Default:** `minimal` — see the rationale block above `_yaml_helper_defaults`
-in `hooks/legacy-bash/yaml-helper.sh`. Short version: the heavier tier costs more to
+in `hooks/lib/project-config.mjs` and `studio/config-schema.json`. Short version: the heavier tier costs more to
 reach working code without producing a better result.
 **Set by:** `/start` (Phase 4: inferred from the user's description, shown, saved on a yes), `/settings`
 **Read by:** nothing directly — it is read *through* the six knobs it supplies
@@ -646,7 +646,7 @@ checklists differ per phase per mode.
      `minimal`. -->
 
 **Director panel width** (`/gate-check` Section 4b) is workflow's second effect
-here. Directors are Opus-tier, so the panel is sized to the project rather than
+here. Directors are Director-tier, so the panel is sized to the project rather than
 fixed at four:
 
 | `workflow` | Panel | Directors |
@@ -714,7 +714,7 @@ No documents are auto-deleted, auto-generated, or blocked. The setting only affe
 
 > **Why the location is called out.** `resolve_config` reads
 > `workflow_overrides.system_overrides.*` from the document root
-> (`yaml-helper.sh`), and all 14 consuming skill files grep the same top-level
+> (`hooks/lib/project-config.mjs`), and all 14 consuming skill files grep the same top-level
 > path. Nested under `modes:` it is still valid YAML, so nothing errors — the
 > setting is simply never read. If you copied a `workflow_overrides` block from
 > anywhere, check its indentation: it belongs at the document root, never under
@@ -800,8 +800,8 @@ recommend and proceed — the tradeoff between user control and speed
 | Value | Speed | Control | What changes |
 |-------|-------|---------|--------------|
 | `collaborative` | Slowest | Full — every decision is the user's | Current behavior. Q→O→D→Draft→Approval strictly followed. |
-| `guided` | Balanced | High — major decisions are the user's, minor ones proceed automatically | AI states recommendation and proceeds for minor decisions. AskUserQuestion reserved for major/irreversible decisions. |
-| `autonomous` | Fastest | Low — AI decides, logs, and proceeds | No AskUserQuestion (except categories in `automation_always_ask`). No draft review. No write approval. All decisions logged to decision log. |
+| `guided` | Balanced | High — major decisions are the user's, minor ones proceed automatically | AI states recommendation and proceeds for minor decisions. ask_question reserved for major/irreversible decisions. |
+| `autonomous` | Fastest | Low — AI decides, logs, and proceeds | No ask_question (except categories in `automation_always_ask`). No draft review. No write approval. All decisions logged to decision log. |
 
 ---
 
@@ -858,7 +858,7 @@ recommend and proceed — the tradeoff between user control and speed
 
 ### Major vs minor decision classification (guided mode)
 
-**Major — always use AskUserQuestion in guided mode:**
+**Major — always use ask_question in guided mode:**
 
 | Decision type | Example |
 |---------------|---------|
@@ -953,7 +953,7 @@ appends to the existing log.
 
 ## modes.automation_always_ask
 
-**Controls:** Decision categories that ALWAYS trigger AskUserQuestion regardless of automation mode
+**Controls:** Decision categories that ALWAYS trigger ask_question regardless of automation mode
 **Values:** list of category names
 **Default:** `[scope_changes, file_deletions, schema_changes]`
 **Set by:** `/settings`
@@ -1233,7 +1233,7 @@ closing, or produces a warning and lets work continue — per test type
 
 > **Implementation is toolchain-specific.** Unreal has no built-in coverage
 > report: coverage comes from the compiler toolchain (gcov/llvm-cov style clang
-> flags, or an MSVC coverage tool on Windows). CCGS does not unify these —
+> flags, or an MSVC coverage tool on Windows). AGY UE Studio does not unify these —
 > gate-check reads whatever report the project's CI produces.
 
 ---
@@ -1288,7 +1288,7 @@ closing, or produces a warning and lets work continue — per test type
 
 **Priority chain:** `team.size` in `project.local.yaml` → `project.yaml` → the `modes.rigor` expansion (`full` → `studio`, else `individual`) → no terminal default. Locally overridable — it is a personal-experience knob, not an on-disk artifact.
 
-> **`individual` at `minimal`/`standard`, `studio` at `full`.** CCGS's audience is
+> **`individual` at `minimal`/`standard`, `studio` at `full`.** AGY UE Studio's audience is
 > overwhelmingly solo indie developers, so the two lighter rigor tiers resolve
 > `team.size` to `individual` — a `minimal` (default) or `standard` project gets one active agent
 > per role, not 15 (directors and leads included). Only `rigor: full` opts into the
@@ -1297,7 +1297,7 @@ closing, or produces a warning and lets work continue — per test type
 
 > **Different axis from `workflow`.** `workflow` controls *what docs are required.*
 > `team.size` controls *which agents exist to make them.* A solo dev on
-> `workflow: full` still doesn't need all 48 agents — they need the same coverage
+> `workflow: full` still doesn't need all 52 agents — they need the same coverage
 > from a smaller active set.
 
 ---
@@ -1308,7 +1308,7 @@ closing, or produces a warning and lets work continue — per test type
 |-------|-----------|-------|
 | `individual` | Core 8: `producer`, `game-designer`, `gameplay-programmer`, engine-specialist (engine-driven), `technical-artist`, `sound-designer`, `qa-tester`, `writer`. **Default.** | Directors and lead-* run only on explicit invocation (e.g. via `/architecture-decision`). Specialists outside the core 8 routed through their nearest core agent. Each `team-*` skill names its own set per value, which can sit outside the core 8 (`team-release` runs `release-manager`); each skill's own `team.size` list is authoritative, and the Affected skills table below mirrors it. |
 | `small` | Core 15: directors (CD, TD, PR) + leads (LP, AD, QL, ND) + game-designer + systems-designer + engine-specialist + technical-artist + sound-designer + qa-tester + ux-designer + writer | `team-*` skills add their `small` set (below); most reach their full pipeline only at `studio`. |
-| `studio` | All 48 agents available. Engine sub-specialists (e.g. `ue-gas-specialist` separate from `unreal-specialist`) routed when relevant. The adversarial review pass in `team-combat`, `team-ui` and `team-polish`. | Commercial titles, learning the full org chart, large teams with parallel work. |
+| `studio` | All 52 agents available. Engine sub-specialists (e.g. `ue-gas-specialist` separate from `unreal-specialist`) routed when relevant. The adversarial review pass in `team-combat`, `team-ui` and `team-polish`. | Commercial titles, learning the full org chart, large teams with parallel work. |
 
 ---
 
@@ -1480,7 +1480,7 @@ must tell them apart)
 
 **Priority chain:** `accessibility.target` in `project.yaml` → hardcoded default of `none`
 
-> **Default is `none`, not `standard`.** Most CCGS users are solo devs and jam-game
+> **Default is `none`, not `standard`.** Most AGY UE Studio users are solo devs and jam-game
 > makers — defaulting to `standard` would auto-spawn the accessibility specialist
 > for projects where it's overhead. `/start` does not ask about it; you set it with
 > `/settings`.
@@ -1683,7 +1683,7 @@ required at `standard` and `minimal` levels.
 
 | Value | Meaning | What's deactivated |
 |-------|---------|-------------------|
-| `game` | Default. Full CCGS framework applies. | Nothing |
+| `game` | Default. Full AGY UE Studio framework applies. | Nothing |
 | `tool` | Developer tool, not a game | Skip art bible, narrative, level design, playtesting |
 | `engine` | Custom engine or library underneath games | Skip game-specific concerns entirely (narrative, art, playtest) |
 | `mod` | Mod for an existing game | Skip engine setup; assume parent engine; reduce architecture scope |
@@ -1756,7 +1756,7 @@ Which `/ue-*` knowledge skill each of these agents owns is **not** a
 > `build` gained readers as the parse-check and smoke gates landed; `run` gained
 > its reader last, when `/dev-story` Phase 6 step 4 started launching the game to
 > look at it. The per-skill table at the bottom is now current behaviour, not
-> intent. `validate-push.sh` was once named as a reader and never was.
+> intent. The native push guard (`evaluateGitPushAndActions` in `hooks/lib/guards.mjs`, replacing the removed legacy bash push hook) was once named as a reader and never was.
 
 **Controls:** Explicit shell commands to build, test, run, and smoke-test the project
 **Values:** strings — shell-executable commands
@@ -1767,7 +1767,7 @@ Which `/ue-*` knowledge skill each of these agents owns is **not** a
 
 **Priority chain:** `commands.*` in `project.yaml` → engine-typical default → no command available
 
-> **Why explicit:** Without this block, CCGS has to guess engine-typical conventions
+> **Why explicit:** Without this block, AGY UE Studio has to guess engine-typical conventions
 > for invoking the project. Better to be explicit per-project — covers cases where
 > projects customize their build (e.g., an Unreal project running Automation Spec
 > tests but a custom BuildGraph script for builds).
@@ -1861,7 +1861,7 @@ Users override per-project as needed via `/settings commands.<field>=<value>` or
 |-------|------------------------|
 | **smoke-check** | Runs `commands.test`, or the engine's default when it is unset; on Unreal it builds the editor target first. Critical path for QA hand-off. |
 | **launch-checklist** | Emits a checklist **item** asking whether the build produces a valid artifact. It does **not** run `commands.build`; the verification is a human step. |
-| **validate-push.sh** | Does **not** read `commands.*`. It warns on pushes to protected branches (`main`/`master`/`release/*`) and runs no build or smoke command — the block path in it is commented out, so it never fails a push. |
+| **Native push guard (`hooks/lib/guards.mjs`, `hooks/agy-hook-router.mjs pre-command`)** | Does **not** read `commands.*`. `evaluateGitPushAndActions` returns `decision: "ask"` on non-force pushes to protected branches (`main`/`master`/`release/*`), `--all`/`--mirror`, and tag/merge/release actions; `evaluateCommand` returns `decision: "force_ask"` on force-push to `main`/`master` and `decision: "ask"` on other force-push / `--force-with-lease`. It runs no build or smoke command. |
 | **dev-story** | Phase 6 step 2 is the compile check: the editor-target build (normally already run by the Phase 4.5 `/ue-build` gate). Phase 6 step 4 runs `commands.run` — the windowed game launch — to observe the feature and retain a screenshot (`studio/docs/run-and-observe.md`). |
 | **regression-suite** | Maps coverage by **globbing test filenames**. It does **not** invoke `commands.test`, so coverage here means "a test file exists", never "a test passed". |
 
@@ -1877,17 +1877,17 @@ Users override per-project as needed via `/settings commands.<field>=<value>` or
 `/create-architecture`, `/create-control-manifest`, `/dev-story`,
 `/vertical-slice` — each reads `naming.*` from `project.yaml` and feeds the
 conventions into a brief, manifest or spec. **NOT by `/code-review` and NOT by
-`validate-commit.sh`**.
+`evaluateGitCommit` in `hooks/lib/guards.mjs`**.
   *(Reader list derived by grep, so treat it as the verified floor rather than
   a ceiling — a skill reading the value through a helper would not show up.)*
 
 > **These conventions are guidance, not a gate.** They reach your project by
 > being passed into briefs, manifests and specs for whoever writes the code.
 > Nothing checks the result: `/code-review` does not validate files against them
-> and `validate-commit.sh` does not warn on violations — neither contains any
+> and `evaluateGitCommit` in `hooks/lib/guards.mjs` does not warn on violations — neither contains any
 > naming logic. If you need enforcement, it has to be added.
 >
-> **Asset filenames.** `validate-assets.sh` warns when a file under `assets/` (source
+> **Asset filenames.** `evaluatePostWrite` in `hooks/lib/guards.mjs` (via `hooks/agy-hook-router.mjs post-write`) warns when a file under `assets/` (source
 > art and data before import) has an uppercase letter, a space or a hyphen in its
 > name (it expects lowercase with underscores), and it takes no config input.
 > `/asset-spec` specifies asset names from `naming.*`. Unreal's `Content/` is not
@@ -1942,8 +1942,8 @@ skeleton-first output files for recovery
 **Values:** `off` | `on`  
 **Default:** `on`  
 **Set by:** `/settings`  
-**Read by:** Five hooks — `session-start.sh` (its recovery preview only),
-`pre-compact.sh`, `session-stop.sh`, `log-agent.sh` and `log-agent-stop.sh`. No skill reads it, and neither does `statusline.sh`.
+**Read by:** Five hooks — `hooks/agy-hook-router.mjs` (`session-start`) (its recovery preview only),
+`hooks/agy-hook-router.mjs` (`session-start` recovery preview and `stop` session archival). No skill reads it.
 
 > **`on` is the recommended setting.** Long-form skills write self-describing
 > skeleton files upfront, which covers much of mid-task recovery on its own; the
@@ -1953,7 +1953,7 @@ skeleton-first output files for recovery
 
 > **Priority chain:** `features.session_state` in `project.local.yaml` →
 > `project.yaml` → hardcoded default of **`on`**. Hooks read it via
-> `session_state_enabled()` in `yaml-helper.sh` and exit early when `off`.
+> `session_state_enabled()` in `hooks/lib/project-config.mjs` and exit early when `off`.
 > Skills do not read it: `/dev-story` and `/story-done` update the checkpoint in
 > `active.md` whatever its value.
 
@@ -1964,10 +1964,10 @@ skeleton-first output files for recovery
 > checkpoint preview, at most ~750 tokens per session start — is an explicit
 > opt-out (`/settings features.session_state=off`), never a silent default.
 
-> **`session-start.sh` is gated per-block, not at the top.** Its sprint,
+> **`hooks/agy-hook-router.mjs` (`session-start`) is gated per-block, not at the top.** Its sprint,
 > milestone and git context is not part of the session-state pipeline; only the
 > `active.md` recovery preview is gated. Its check also fails OPEN — that hook
-> sources `yaml-helper.sh` conditionally, and an undefined function is falsey,
+> sources `hooks/lib/project-config.mjs` conditionally, and an undefined function is falsey,
 > which would suppress the recovery checkpoint invisibly.
 
 ---
@@ -1977,7 +1977,7 @@ skeleton-first output files for recovery
 | Value | Intent |
 |-------|--------|
 | `off` | Recovery via skeleton-first output files. Long-form skills write a complete skeleton (all section headers, empty bodies) before starting. If context clears or compacts, the agent reads the skeleton + relevant docs and resumes. The five session-state hooks do nothing, so no logs; skills still update the checkpoint in `active.md`, but session start does not show it. Saves at most ~750 tokens per session start. |
-| `on` | Full session tracking. Session-stop archival, compaction log and agent audit log all active. Adds the checkpoint preview to each session start, capped at 25 lines or 3,000 characters (at most ~750 tokens). Compaction hooks log to disk and add nothing to Claude's context. |
+| `on` | Full session tracking. Session-stop archival, compaction log and agent audit log all active. Adds the checkpoint preview to each session start, capped at 25 lines or 3,000 characters (at most ~750 tokens). Compaction hooks log to disk and add nothing to session context. |
 
 ---
 
@@ -1985,20 +1985,19 @@ skeleton-first output files for recovery
 
 > **Implementation note:** The feature flag check lives inside each hook script,
 > not at the harness level. Every session-state-aware hook calls
-> `session_state_enabled()` from `yaml-helper.sh` at its top (an awk read of
+> `session_state_enabled()` from `hooks/lib/project-config.mjs` at its top (an awk read of
 > `project.local.yaml`, then `project.yaml`) and exits silently with no output if
-> the value is `off` — except `session-start.sh`, which skips only its recovery
+> the value is `off` — except `hooks/agy-hook-router.mjs` (`session-start`), which skips only its recovery
 > preview. This ensures
 > the harness always fires the hook — the hook decides whether to act.
 
 | Hook | session_state: off | session_state: on |
 |------|--------------------|-------------------|
-| **session-start.sh** | Runs normally (git/sprint context) — skips the `active.md` checkpoint preview | Runs fully, including the `active.md` checkpoint preview |
-| **detect-gaps.sh** | Runs unchanged — gap detection is independent of session state | Runs unchanged |
-| **pre-compact.sh** | No-op — exits silently (no compaction-log append) | Appends one line to `compaction-log.txt` and prints nothing (PreCompact output never reaches Claude; `session-start.sh` restores context) |
-| **session-stop.sh** | No-op — exits silently | Archives `active.md` to `session-log.md` when it has changed, appends commits and uncommitted file names, writes the spawn tally to `session-cost.md`; prints nothing |
-| **log-agent.sh** | No-op — exits silently | Appends to agent-audit.log |
-| **log-agent-stop.sh** | No-op — exits silently | Appends to agent-audit.log |
+| **`hooks/agy-hook-router.mjs` (`session-start`)** | Runs normally (git/sprint context) — skips the `active.md` checkpoint preview | Runs fully, including the `active.md` checkpoint preview |
+| **`hooks/lib/guards.mjs` (gap detection via `session-start`)** | Runs unchanged — gap detection is independent of session state | Runs unchanged |
+| **`hooks/agy-hook-router.mjs` (`session-start` recovery)** | No-op for recovery preview (no separate PreCompact hook; context restored on next `SessionStart`) | Restores bounded `active.md` checkpoint preview on `SessionStart` |
+| **`hooks/agy-hook-router.mjs` (`stop`)** | No-op — exits silently | Archives content-hash-deduped `active.md` to `production/session-logs/session-log.md` when it has changed, appends git status/diff summary, and writes audit record |
+| **`hooks/agy-hook-router.mjs` (`post-write` audit log)** | Runs `Data/*.json` / filename / skill-test checks and records hook audit entries to `PLUGIN_DATA/logs/hooks.jsonl` | Same (`post-write` audit logging is managed by the native hook router) |
 
 ---
 
@@ -2060,9 +2059,9 @@ and resumes at the first `incomplete` section. No `active.md` needed.
 
 ### Status line behavior
 
-> **Stage detection is always independent of session state.** `statusline.sh`
+> **Stage detection is always independent of session state.** session-start context preview
 > auto-detects stage from `project.yaml` `project.stage` or artifact heuristics regardless
-> of `session_state` value, and so is the breadcrumb: `statusline.sh` never reads
+> of `session_state` value, and so is the breadcrumb: session-start context preview never reads
 > `session_state`. (At `workflow: minimal` the status line shows the story count
 > instead of the stage.)
 
@@ -2119,7 +2118,7 @@ the `<!-- CHECKPOINT -->` block; the others append a SESSION EXTRACT.
 | Scenario | session_state: off | session_state: on |
 |----------|--------------------|-------------------|
 | Per session start | ~500 tokens (git/sprint context only) | ~500–1,250 tokens (+ checkpoint preview, at most ~750) |
-| Per compaction event | 0 (compaction hook output never reaches Claude) | 0 (logged to disk only) |
+| Per compaction event | 0 (compaction hook output is not injected into context) | 0 (logged to disk only) |
 | Per session end | 0 | File I/O only (no conversation tokens) |
 | Recovery after /clear | Read skeleton + 2–3 docs (~1,000–3,000 tokens) | Read `active.md` (~200–500 tokens) |
 
@@ -2143,7 +2142,7 @@ the `<!-- CHECKPOINT -->` block; the others append a SESSION EXTRACT.
 **Values:** float between 0.0 and 1.0
 **Default:** `0.7` (warn at 70%)
 **Set by:** `/settings`
-**Read by:** nothing yet (intended readers: `session-start.sh`, `statusline.sh`)
+**Read by:** nothing yet (intended readers: `hooks/agy-hook-router.mjs` (`session-start`), session-start context preview)
 
 **Priority chain:** `features.token_budget_warn_at` in `project.yaml` → hardcoded default of `0.7`
 
@@ -2158,7 +2157,7 @@ the `<!-- CHECKPOINT -->` block; the others append a SESSION EXTRACT.
 | Threshold | What fires |
 |-----------|-----------|
 | Below `warn_at` | No warning |
-| At or above `warn_at` | `statusline.sh` shows context usage in yellow; next session-start hook emits a one-line note: *"Last session reached [X]% context — consider /clear if continuing work."* |
+| At or above `warn_at` | session-start context preview shows context usage in yellow; next session-start hook emits a one-line note: *"Last session reached [X]% context — consider /clear if continuing work."* |
 | At 90%+ | Yellow becomes red regardless of `warn_at` value |
 
 ---
@@ -2169,7 +2168,7 @@ the `<!-- CHECKPOINT -->` block; the others append a SESSION EXTRACT.
 **Values:** `on` | `off`; `true` and `false` also work  
 **Default:** `on`  
 **Set by:** `/settings`  
-**Read by:** `validate-read.sh` (PreToolUse Read), through `scripts/studio/read-guard.sh check`
+**Read by:** `hooks/agy-hook-router.mjs` (`pre-read`), through `evaluateReadPath()` in `hooks/lib/guards.mjs`
 
 > **Priority chain:** `features.read_guard` in `project.local.yaml` →
 > `project.yaml` → default **`on`**.
@@ -2177,7 +2176,7 @@ the `<!-- CHECKPOINT -->` block; the others append a SESSION EXTRACT.
 A Read with no offset and no limit of a file under `design/`, `docs/architecture/`
 or `production/session-state/` that is over `features.read_guard_kb` is refused.
 The refusal lists the doc's headings with their line numbers, so the next call
-reads one section with offset and limit. A ranged read always passes, so no skill
+reads one section with `view_file` (`StartLine`/`EndLine`). A ranged read always passes, so no skill
 can get stuck behind the guard; images and PDFs are never checked. It blocks
 rather than warns because a warning would let the whole read happen, and the
 read is the cost.
@@ -2190,7 +2189,7 @@ read is the cost.
 **Values:** a whole number of KB (1 KB = 1,024 bytes)  
 **Default:** `40`  
 **Set by:** `/settings`  
-**Read by:** `validate-read.sh`, through `scripts/studio/read-guard.sh check`
+**Read by:** `hooks/agy-hook-router.mjs` (`pre-read`), through `evaluateReadPath()` in `hooks/lib/guards.mjs`
 
 > **Priority chain:** `features.read_guard_kb` in `project.local.yaml` →
 > `project.yaml` → default **`40`**. A value that is not a whole number is
@@ -2204,19 +2203,17 @@ By file size, not lines: token cost follows bytes, and one table row can be 2 KB
 
 ## updates.check
 
-**Controls:** Whether session start tells you that a newer Claude Code Game
-Studios release is out  
+**Controls:** Whether session start tells you that a newer AGY UE Studio release is out  
 **Values:** `true` | `false`  
 **Default:** `true`  
 **Set by:** `/settings` (`/settings --local updates.check=false` turns it off
 for you only)  
-**Read by:** `session-start.sh`, through `update-check.sh`
+**Read by:** `scripts/hot-update.mjs --check` and MCP tool `studio_check_update`
 
-> When a newer release is out, session start shows one line: *"Update: Claude
-> Code Game Studios 1.3.0 is out (this project has 1.2.0). What changed and how
+> When a newer release is out, session start shows one line: *"Update: AGY UE Studio 1.3.0 is out (this project has 1.2.0). What changed and how
 > to upgrade: <release page> — to stop this notice: /settings --local
 > updates.check=false"*. Nothing is downloaded or changed; upgrading stays your
-> call (`UPGRADING.md`).
+> call (see `CHANGELOG.md` and `node cli/agy-ue-studio.mjs update`).
 
 > **Priority chain:** `updates.check` in `project.local.yaml` → `project.yaml` →
 > default **`true`**. A value other than `true` or `false` is skipped and named
@@ -2228,8 +2225,8 @@ for you only)
 ### How it checks
 
 - At most once a day, a background job asks GitHub for the latest release
-  (`api.github.com/repos/Donchitos/Claude-Code-Game-Studios/releases/latest`)
-  and stores the answer in `~/.cache/claude-code-game-studios/latest-release`
+  (`api.github.com/repos/AdaSeraph/agy-ue-studio/releases/latest`)
+  and stores the answer in the hot-update check cache (via `scripts/hot-update.mjs --check`)
   (under `$XDG_CACHE_HOME` when that is set). The file is per user and outside
   every project, so `git status` stays clean and one check covers every project
   on the machine.
@@ -2249,34 +2246,34 @@ for you only)
 
 **Controls:** Which version of the project.yaml schema this file conforms to
 **Values:** integer
-**Default:** `1` (for v1.1 of CCGS)
+**Default:** `1` (for AGY UE Studio)
 **Set by:** `/start`, `/adopt`
 **Read by:** All skills and hooks that parse project.yaml (for migration safety)
 
-> Lets future CCGS versions detect and migrate old project.yaml files. The
+> Lets future AGY UE Studio versions detect and migrate old project.yaml files. The
 > migration logic compares `schema_version` in the file against the current
-> CCGS's expected version. If newer, warn. If older, run migrations.
+> AGY UE Studio's expected version. If newer, warn. If older, run migrations.
 
 ---
 
 ### Migration behavior
 
-| project.yaml schema_version | Current CCGS expects | Behavior |
+| project.yaml schema_version | Current AGY UE Studio expects | Behavior |
 |----------------------------|---------------------|----------|
 | Matches expected | — | Normal operation |
 | Lower than expected | — | `/adopt` warns and offers migration; skills run with deprecation warnings |
-| Higher than expected | — | All skills warn: "This project.yaml was created by a newer CCGS version. Some settings may be ignored." |
+| Higher than expected | — | All skills warn: "This project.yaml was created by a newer AGY UE Studio version. Some settings may be ignored." |
 | Missing | — | Treated as legacy (pre-v1.1); migration prompted on next `/start` or `/adopt` |
 
 ---
 
 ## framework
 
-**Controls:** Tracks which CCGS version created or last touched this project
+**Controls:** Tracks which AGY UE Studio version created or last touched this project
 **Values:** `framework.version` (semver string) + `framework.last_upgraded` (ISO date)
 **Default:** stamped in the template's `project.yaml` at each release
 **Set by:** the template; `/start` (through `set-stage.sh`), `/setup-engine` and `/gate-check` write the block into a `project.yaml` they create, and `migrate-v1-config.sh` (which `/adopt` runs) writes `framework.version` into the one it builds
-**Read by:** no skill branches on it — it is file metadata, not a behavioural setting. It appears in `/start`, `/gate-check`, `/settings` and `/setup-engine` as part of the `project.yaml` block they **write or display**, and in `yaml-helper.sh`.
+**Read by:** no skill branches on it — it is file metadata, not a behavioural setting. It appears in `/start`, `/gate-check`, `/settings` and `/setup-engine` as part of the `project.yaml` block they **write or display**, and in `hooks/lib/project-config.mjs`.
   *(The four skills above were verified to name it; whether each reads it or merely emits it was NOT separated, so this says 'appears in', not 'read by'.)*
 
 ---
@@ -2291,7 +2288,7 @@ framework:
 
 | Field | Purpose |
 |-------|---------|
-| `version` | The CCGS version that created the project (or was last updated to — see `UPGRADING.md`). |
+| `version` | The AGY UE Studio version that created the project (or was last updated to — see `CHANGELOG.md`). |
 | `last_upgraded` | ISO date of the most recent template update. |
 
 ---
@@ -2300,13 +2297,13 @@ framework:
 
 None. No skill or hook reads `framework.version` or `last_upgraded` — `/adopt`
 does not consult them and no hook checks their age. They record which template
-version the project came from; `UPGRADING.md` is the upgrade path.
+version the project came from; `node cli/agy-ue-studio.mjs update` is the upgrade path.
 
 ---
 
 ## Migration from v1.0 → v1.1
 
-When a v1.0 CCGS project upgrades to v1.1, migration tooling (run via `/adopt`)
+When a v1.0 project upgrades to v1.1, migration tooling (run via `/adopt`)
 converts legacy files to `project.yaml`. This section specifies the intended
 behavior.
 
@@ -2414,7 +2411,7 @@ modes:
 
 # TOP-LEVEL, not nested under `modes:` — resolve_config reads
 # `workflow_overrides.system_overrides.*` from the document root
-# (yaml-helper.sh), and every skill greps the same top-level path.
+# (`hooks/lib/project-config.mjs`), and every skill greps the same top-level path.
 # Nesting it under `modes:` parses as valid YAML and is silently never read.
 workflow_overrides:
   edge_cases: false          # force GDD Edge Cases section required

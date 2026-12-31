@@ -3,9 +3,9 @@ name: skill-test
 description: "Validate skill files for structural compliance and behavioral correctness. Four modes: static linter, spec, category rubric, audit."
 ---
 
-> **AGY Skill Meta** — Arguments: `static [skill-name | all] | spec [skill-or-agent-name] | category [skill-or-agent-name | all] | audit` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/skill-test/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/agent-check.sh*), Bash(bash .claude/scripts/compat-inventory.sh*)`
+> **AGY Skill Meta** — Arguments: `static [skill-name | all] | spec [skill-or-agent-name] | category [skill-or-agent-name | all] | audit` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -30,11 +30,11 @@ runs entirely within the existing skill/hook/template architecture.
 
 **What a pass proves.** Every mode reads files; none runs the skill. `static`:
 the file has the structure a skill needs, not that it behaves. `spec`: read
-closely, the instructions cover each case, not that Claude follows them when it
+closely, the instructions cover each case, not that the agent follows them when it
 runs. `category`: the skill meets its category's rubric as written. `audit`:
 which skills and agents have specs, and when each was last checked. What a skill
 does shows only when it runs: a real request in a throwaway copy of the project,
-on each model you use, with and without the skill (Anthropic's Agent Skills best
+on each model you use, with and without the skill (Agent Skills best
 practices, "Build evaluations first").
 
 ---
@@ -52,11 +52,7 @@ Determine mode from the first argument:
 
 If the argument is unrecognized, output usage and stop.
 
-**The old spec folder.** Glob `CCGS Skill Testing Framework/catalog.yaml`. When
-it exists, say so first: "`CCGS Skill Testing Framework/` was renamed
-`studio-tests/` in 1.2.0, and this skill reads only `studio-tests/`. Move any
-specs you wrote there; UPGRADING.md (v1.1.3 → v1.2.0, `studio-tests/`) says how."
-Then go on with `studio-tests/`.
+**Legacy spec folder.** If an old pre-`studio-tests/` spec folder exists, remind the user that this skill reads only `studio-tests/` and migrate custom specs there.
 
 **Resolve the name before `spec` or `category`.** Look it up in
 `studio-tests/catalog.yaml`: an entry under `skills:` is a skill
@@ -83,11 +79,10 @@ phase in `references/`. The frontmatter checks (1, 6 and 7) read `SKILL.md`.
 The file must contain all of these in the YAML frontmatter block:
 - `name:`
 - `description:`
-- `argument-hint:`
-- `user-invocable:`
-- `allowed-tools:`
 
-**FAIL** if any are absent. A file whose frontmatter does not parse fails Check 1
+*(Optional metadata such as `Arguments`, `Portability`, `Version`, and `Risk` live in the `> **AGY Skill Meta**` blockquote line rather than YAML frontmatter.)*
+
+**FAIL** if either required field is absent. A file whose frontmatter does not parse fails Check 1
 too — malformed YAML is a structural defect this check exists to catch, not an
 unassessable file; see the per-skill result rule below.
 
@@ -99,9 +94,10 @@ workflow: it has no phases and gives no verdict. For these skills **only**:
 
 - Check 2 and Check 3 are **N/A**. Print them as `N/A — knowledge skill`, never
   as PASS and never omitted — a skipped check must announce itself.
-- Check 4 **FAILs** if `allowed-tools` contains `Write` or `Edit`: a knowledge
-  skill must be read-only. `Bash` is allowed only for `portability: pipeline`
-  skills (they run builds, the editor or MCP); on a `universal` skill it FAILs.
+- Check 4 verifies read-only intent: a knowledge skill must not instruct direct
+  project file writes (`write_file` / `edit_file` mutations). Shell build/editor
+  commands belong only in `Portability: \`pipeline\`` skills (on a `universal`
+  skill they FAIL).
 - Check 5 requires the `## Activation` and `## Verification Checklist` sections
   from `studio/docs/skill-authoring-conventions.md` — not a next-step line and
   not any studio routing: ownership and dispatch live in `ue-skill-map.md`, and a
@@ -155,7 +151,7 @@ The skill must contain ask-before-write language. Look for:
 - `"ask"` + `"write"` in close proximity (within same section)
 
 **WARN** if absent (some read-only skills legitimately skip this).
-**FAIL** if `allowed-tools` includes `Write` or `Edit` but no ask-before-write language is found.
+**FAIL** if the skill instructs mutating file writes (`write_file` / `edit_file`) without ask-before-write language.
 
 ### Check 5 — Next-Step Handoff
 The skill must end with a recommended next action or follow-up path. Look for:
@@ -166,18 +162,17 @@ The skill must end with a recommended next action or follow-up path. Look for:
 **WARN** if absent.
 
 ### Check 6 — Fork Context Complexity
-If frontmatter contains `context: fork`, the skill should have ≥5 phase headings
-(`##` level or numbered Phase N headers). Fork context is for complex multi-phase
-skills; simple skills should not use it.
+If frontmatter contains `context: fork` (legacy non-AGY hint), the skill should have ≥5 phase headings
+(`##` level or numbered Phase N headers). Simple skills should not declare fork context.
 
 **WARN** if `context: fork` is set but fewer than 5 phases found.
 
 ### Check 7 — Argument Hint Plausibility
-`argument-hint` must be non-empty. If the skill body mentions multiple modes
+Check `Arguments:` in the `> **AGY Skill Meta**` line (if present). If the skill body mentions multiple modes
 (e.g., "Mode A | Mode B"), the hint should reflect them. Cross-reference the
 hint against the first phase's "Parse Arguments" section.
 
-**WARN** if hint is `""` or if documented modes don't match hint.
+**WARN** if `Arguments:` is `""` or if documented modes don't match hint.
 
 ### Agent and Delegation Observations (not scored)
 
@@ -192,12 +187,11 @@ them under `Observations:`, judging each:
   sources, and boundaries, and whether it hands the agent a job of only a few
   tool calls or a re-check of the skill's own work. Its `markers:` are word
   counts that show where to look, not a grade.
-- **`AGENT:`** the model, effort and turn limit as set, and the tools beside the
+- **`AGENT:`** `subagent`/`mainAgent` flags and the `tools` list beside the
   description: name any tool the job in the description does not need.
 - **`NOTE:`** frontmatter that does not parse; `asks-user` (an agent has no
-  question tool, so its questions belong at the end of its report); a setting
-  that is ignored or does more than it says (`agent-type-list`, `preload-off`,
-  `disallowed-specifier`, `memory-grants`).
+  question tool, so its questions belong at the end of its report); `legacy-key`
+  (non-AGY frontmatter keys); or `agent-type-list`.
 - **`OVERLAP:`** two descriptions that share distinctive words: say whether each
   still singles out its agent, or which request would reach the wrong one.
 
@@ -209,10 +203,7 @@ the section out: a missing section reads the same as a clean one.
 Run `bash scripts/studio/compat-inventory.sh --skill [name]` for a skill,
 `bash scripts/studio/compat-inventory.sh --agent [name]` for an agent, or
 `bash scripts/studio/compat-inventory.sh` once for `static all`. Each `FOUND:`
-line is a place the file depends on something only Claude Code provides, with
-its feature: questions, subagents, skill-loading, shell-lines, arguments,
-frontmatter, instructions, hooks, settings or tools. Claude Code runs all of
-them, so none is a defect and none changes a verdict. Report them under
+line is a portability or runtime-mechanism observation (questions, subagents, skill-loading, hooks, tools, instructions, or legacy references). AGY supports its native equivalents; so none is a defect and none changes a verdict. Report them under
 `Compatibility:`, one line per feature with its constructs and line numbers;
 for `static all`, give the `COUNT:` totals by feature instead. A `NOT FOUND:`
 line means the name matched no file: say so. If the script cannot run, write
@@ -231,7 +222,7 @@ Check 2 — Multiple Phases:       PASS (7 phases found)
 Check 3 — Verdict Keywords:      PASS (PASS, FAIL, CONCERNS)
 Check 4 — Collaborative Protocol: PASS ("May I write" found)
 Check 5 — Next-Step Handoff:     WARN (no follow-up section found)
-Check 6 — Fork Context Complexity: PASS (8 phases, context: fork set)
+Check 6 — Fork Context Complexity: PASS (context: fork unset)
 Check 7 — Argument Hint:         PASS
 
 Observations (not scored):
@@ -239,8 +230,8 @@ Observations (not scored):
     The brief names the output file and limits but no sources to read.
 
 Compatibility (not scored):
-  questions: AskUserQuestion (lines 13, 88) · shell-lines: shell-line (line 10)
-  frontmatter: allowed-tools, argument-hint, model, user-invocable (lines 4-7)
+  questions: ask_question (lines 13, 88) · tools: invoke_subagent (line 10)
+  frontmatter: name, description (lines 2-3)
 
 Verdict: WARNINGS (1 warning, 0 failures)
 Recommended: Add a "Follow-Up Actions" section at the end of the skill.
@@ -250,13 +241,13 @@ For a single agent there is no verdict, only observations:
 ```
 === Agent Static Check: qa-lead ===
 
-Model: inherit · Effort: unset · Turn limit: 20
-Tools: Read, Glob, Grep, Write, Edit, Bash. Fits the job (it writes test plans).
+subagent: true · mainAgent: false
+Tools: read_file, view_file, grep_search, write_file, edit_file, run_command. Fits the job (it writes test plans).
 Observations (not scored):
   asks-user (lines 31, 52): tells the agent to get approval before writing.
   overlap with qa-tester (creation, regression, test): each still singled out.
 Compatibility (not scored):
-  frontmatter: tools, tools-string, model, maxTurns (lines 4-6)
+  frontmatter: name, description, subagent, mainAgent, tools (lines 2-6)
 ```
 
 A WARN or FAIL line names its cause in parentheses, and any verdict other than
@@ -338,13 +329,13 @@ cite the file it came from. Where the skill's or agent's own file contradicts
 it, the own file wins: it is the more specific instruction.
 
 **For an agent**, the spec's sections are evaluated against the agent file —
-and against every skill its frontmatter lists under `skills:`, which Claude
-Code loads into the agent at launch:
+and against every skill its frontmatter lists under `skills:`, which AGY
+references for the agent:
 
 - **Static Assertions** — check each against the agent's frontmatter and body.
   An assertion that names a literal value (a `model:` alias, a frontmatter key,
   a tool name) is an exact comparison with the file: `model: inherit` does not
-  satisfy "Model tier is `sonnet`", and a near match is FAIL, never PARTIAL.
+  satisfy "Subagent flag is `true`", and a near match is FAIL, never PARTIAL.
 - **Test Cases** — evaluate each case's expected behavior against the agent's
   written instructions, the same way a skill's are evaluated below. A case
   that names a gate ID (`LP-FEASIBILITY`, `CD-PILLARS`, …) is that gate's
@@ -384,8 +375,8 @@ most agent specs are written this way, and a case verdict is not left undefined
 just because it has no separate checklist.
 
 For each assertion, evaluate whether the skill's written instructions, if
-followed correctly given the fixture state, would satisfy it. This is a
-Claude-evaluated reasoning check, not code execution.
+followed correctly given the fixture state, would satisfy it. This is an
+agent-evaluated reasoning check, not code execution.
 
 Mark each assertion:
 - **PASS** — skill instructions clearly satisfy this assertion

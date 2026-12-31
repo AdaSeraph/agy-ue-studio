@@ -87,4 +87,18 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "AnimLoco|CleanRoom")
 	static FString RetargetAnimSequencesCleanRoom(const FString& RequestJson);
+
+	/**
+	 * Non-modal Editor-only PhysicsAsset generator for a SkeletalMesh using FPhysicsAssetUtils::CreateFromSkeletalMesh.
+	 * Builds capsule rigid bodies and limited ragdoll constraints, tunes solver projection/mass conditioning/damping,
+	 * optionally assigns the PhysicsAsset onto the SkeletalMesh, and saves the package cleanly to disk.
+	 * Returns JSON: { ok, asset_path, package_path, skeletal_mesh, assigned_to_mesh, body_count, constraint_count, bodies, error? }.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "AnimLoco|CleanRoom")
+	static FString CreatePhysicsAsset(
+		const FString& SkeletalMeshPath,
+		const FString& TargetAssetPath,
+		bool bAssignToMesh = false,
+		float MinBoneSize = 15.0f,
+		bool bDisableCollisionsByDefault = false);
 };

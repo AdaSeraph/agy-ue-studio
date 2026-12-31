@@ -3,7 +3,7 @@ name: ue-gameplay-framework
 description: "UE gameplay framework classes. Triggers on GameMode, GameState, PlayerController, PlayerState, Pawn, Character, GameInstance, match flow, player spawning, game rules, Blueprint vs C++. 中文触发：游戏模式/玩家控制器/玩家状态/对局流程/出生/蓝图还是 C++。New pawns and modes are built on ue-lyra-experiences (Lyra)."
 ---
 
-> **AGY Skill Meta** — Arguments: `[gameplay framework class question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.3.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[gameplay framework class question]` | Portability: `universal` | Version: `1.3.0`
 
 # UE Gameplay Framework
 

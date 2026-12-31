@@ -3,7 +3,7 @@ name: studio-doctor
 description: "Repo-wide health check of the agent layer: skill format, portability, dead paths, engine pin, hooks, index, knowledge routing and command wiring (skill↔agent↔MCP) drift. Triggers on doctor, health check, diagnose, skill not loading, dead path, drift. 中文触发：体检/自检/诊断/全库检查/skill 加载不了/死链/漂移。Single skill → /skill-test."
 ---
 
-> **AGY Skill Meta** — Arguments: `[all | structure | conventions | deadpaths | format | engine | hooks | index | routing | wiring | autoinvoke | lyra]` | Portability: `studio` | Source model hint: `haiku` | Version: `1.0.0` | Risk: `safe` | Source tool scope: `Read, Glob, Grep, Bash, Edit, Agent`
+> **AGY Skill Meta** — Arguments: `[all | structure | conventions | deadpaths | format | engine | hooks | index | routing | wiring | autoinvoke | lyra]` | Portability: `studio` | Version: `1.0.0` | Risk: `safe`
 
 # Studio Doctor — agent 层体检
 
@@ -23,7 +23,7 @@ skill 加载不到只是"没被用上"，死链只是让 agent 白跑一次工�
 - **Mandatory** —— 用 `/skill-hunt` 吸收任何外部 skill 之后（外来约定就是从这里进来的）
 - **Mandatory** —— 换机器、换引擎路径、或引擎升版之后
 - Trigger —— 「某条 skill 好像没生效 / 没被路由到」
-- Trigger —— 批量改过 `skills/` 或 `hooks/legacy-bash/` 之后
+- Trigger —— 批量改过 `skills/`、`agents/` 或 `hooks/` 之后
 - Trigger —— 定期（每个 sprint 一次足够）
 
 > **实测耗时：全量约 60 秒**（147 个 skill，Windows + Git Bash，进程创建开销占大头）。
@@ -65,12 +65,12 @@ bash skills/studio-doctor/doctor.sh conventions
 | `format` | `ue-*` 是否有 `## Activation` 与 `## Verification Checklist`；`name:` 是否等于目录名 | `name` ≠ 目录名 → Skill 工具按目录解析，**名字对不上就调不到** |
 | `format` §3b **可移植性** | 每条是否声明 `portability:`；有无硬编码工程身份/机器路径；`universal` 层有无越级依赖工作室文档树 | 本库服务多个 UE5 工程。硬编码在**别的**工程不报错，只会静默跑错构建目标或 glob 到空路径——是最难发现的一类。契约见 `studio/docs/skill-portability.md` |
 | `engine` | `engine-path.local` 存在、指向真实目录、`Build.version` 等于项目 pin（`project.yaml` engine.version，否则 `VERSION.md`） | 引擎路径漂过（D: → E:）。路径错 = 所有"对源码核实"的动作静默失败 |
-| `hooks` | 所有 hook 存在、有 shebang、`settings.json` 引用的都在 | **settings.json 引用一个不存在的 hook = 静默不执行**，没有任何提示 |
+| `hooks` | `hooks/` 脚本、`hooks.json` 与 `mcp_config.json` 引用的脚本都存在 | **`hooks.json` 引用一个不存在的脚本 = 静默不执行**，没有任何提示 |
 | `index` | slash command 与 `ue-*` 知识 skill 是否登记在 `skills-reference.md`；`skills-index.json` 是否与磁盘同步 | 手维护的索引会漂；漂了就没人知道库里到底有什么 |
-| `autoinvoke` | 没有 skill 写 `disable-model-invocation`；每个 agent 的 `tools:` 含 `Skill`；每条 description ≤ 320 字符；项目 skill 清单总量在 `skillListingBudgetFraction` 估算预算内 | 全 skill 自动调用模式靠这四条成立；任何一条破了，skill 只是**不再被自动加载**，不报错 |
-| `lyra` | Lyra 模板：`render-template.sh --dry-run` 无 `missing-template` / `unlisted`（清单与文件一致）；`templates/` 下没有 Epic 版权头；每个模板源文件首行带 CCGS 出处行 | 路线 B 不下载任何东西、全靠这套模板。清单漂了 = `/lyra-bootstrap` 漏写或写不出；混进 Epic 源码 = 违反 UE EULA 的公开分发。契约见 `studio/docs/lyra-source-resolution.md` |
+| `autoinvoke` | 没有 skill 写 `disable-model-invocation`；每个 agent 的 `tools:` 为有效 AGY 工具列表；每条 description ≤ 320 字符；统计全库 skill description 总字符数 | 全 skill 自动调用模式靠这四条成立；任何一条破了，skill 只是**不再被自动加载**，不报错 |
+| `lyra` | Lyra 模板：`render-template.sh --dry-run` 无 `missing-template` / `unlisted`（清单与文件一致）；`templates/` 下没有 Epic 版权头；每个模板源文件首行带 AGY UE Studio 出处行 | 路线 B 不下载任何东西、全靠这套模板。清单漂了 = `/lyra-bootstrap` 漏写或写不出；混进 Epic 源码 = 违反 UE EULA 的公开分发。契约见 `studio/docs/lyra-source-resolution.md` |
 | `routing` | 每个 `ue-*` 知识 skill 在 `ue-skill-map.md` 有唯一 owner 行、owner agent 的知识表列出了它、已核实的 skill 能从 `code-pipeline.md` 装载表选到、`engine: UNVERIFIED` 的不在表里 | 知识 skill 本身不带路由（可移植性契约），路由散在三处；新 skill 没登记 = `/dev-story` 永远选不到它，且不报错 |
-| `wiring` | 每条 workflow 命令在 `workflow-skill-map.md` 有 owner 行且 owner 是真 agent；`studio` 层命令在自己的文件里点名 owner（派发、gate、briefing 或 `## Agent handoff`）；写了 "via `invoke_subagent`" 的命令 `allowed-tools` 含 `Agent`；每个 agent 至少被一条命令 own 或路由到；`setup-mcp.sh` 能开的每个 MCP 通道都有行，每个通道至少一条 skill + 一个 agent；`gen-wiring.sh --check` 无漂移（派生列 + 每个 agent 的 `## Studio Commands` 节） | skill、agent、MCP 三层**互相孤立时不报错**：命令跑完没人接、agent 没有任何命令会叫到它、MCP 通道开了没 agent 会用。集合全部从磁盘派生（skill 目录、agent 文件、`setup-mcp.sh` 自己的分派表），新加的东西躲不过 |
+| `wiring` | 每条 workflow 命令在 `workflow-skill-map.md` 有 owner 行且 owner 是真 agent；`studio` 层命令在自己的文件里点名 owner（派发、gate、briefing 或 `## Agent handoff`）；写了 "via `invoke_subagent`" 的命令可被 AGY 协调器派发；每个 agent 至少被一条命令 own 或路由到；`setup-mcp.sh` 能开的每个 MCP 通道都有行，每个通道至少一条 skill + 一个 agent；`gen-wiring.sh --check` 无漂移（派生列 + 每个 agent 的 `## Studio Commands` 节） | skill、agent、MCP 三层**互相孤立时不报错**：命令跑完没人接、agent 没有任何命令会叫到它、MCP 通道开了没 agent 会用。集合全部从磁盘派生（skill 目录、agent 文件、`setup-mcp.sh` 自己的分派表），新加的东西躲不过 |
 
 ### 死链基线 / Dead-path baseline
 
@@ -104,7 +104,7 @@ bash skills/studio-doctor/gen-wiring.sh --check  # 只比对，漂了退出 1（
 
 人只改 `studio/docs/workflow-skill-map.md` 里每条命令的 **Owner** 列，以及 § MCP channels
 的 **Match** / **Agents** 列。其余——命令行的 Tier / Agents / MCP 列、MCP 行的 Skills 列、
-48 个 agent 的 `## Studio Commands` 节——都由脚本从文件派生并重写。**新增 workflow skill**：
+52 个 agent 的 `## Studio Commands` 节——都由脚本从文件派生并重写。**新增 workflow skill**：
 在对应分组加一行（填 owner），`studio` 层的话在 skill 里点名 owner（或加 `## Agent handoff` 节），
 再跑一次 `gen-wiring.sh`。
 
@@ -149,7 +149,7 @@ engineVerified / kind / hasActivation / hasChecklist`，外加一个 `counts` �
       **且无 (a) 类被写进基线**
 - [ ] `format` 节的 `name:`/目录名全部匹配
 - [ ] `engine` 节 `Build.version` 与项目 pin 一致（不一致时所有引擎 API 断言都要重核）
-- [ ] `hooks` 节确认 `settings.json` 引用的每个 hook 都存在（缺失 = 静默不执行）
+- [ ] `hooks` 节确认 `hooks.json` 引用的每个 hook 脚本都存在（缺失 = 静默不执行）
 - [ ] 增删 skill 后跑过 `gen-index.sh`，`index` 节报 in sync
 - [ ] 增删 skill / agent / MCP 通道后跑过 `gen-wiring.sh`，`wiring` 节全 PASS（无孤立的 skill、agent、MCP）
 - [ ] 新加的检查项**在真实仓库上跑过**，确认它抓到的是真问题而非噪声

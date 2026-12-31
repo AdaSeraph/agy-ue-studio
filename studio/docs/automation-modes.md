@@ -24,7 +24,7 @@ is the implementation pattern.
 ## How to Use This Document
 
 In any skill, add a single resolution step at startup and reference the
-mode-aware AskUserQuestion pattern below at each gated site.
+mode-aware ask_question pattern below at each gated site.
 
 **Startup prelude** (add near Phase 0 / Phase 1):
 
@@ -40,7 +40,7 @@ Pattern reference: `studio/docs/automation-modes.md`.
 This resolution is automatic via `get_effective_yaml_key modes.automation` —
 the helper deep-merges project.local.yaml on top of project.yaml.
 
-**At each AskUserQuestion site**, follow the pattern table in §Universal
+**At each ask_question site**, follow the pattern table in §Universal
 Rules below. The skill author labels each decision as **major** or **minor**
 (per the classification matrix in §Major vs Minor) so the pattern can apply
 the right rule.
@@ -52,8 +52,8 @@ the right rule.
 | Mode | Speed | Control | What changes |
 |------|-------|---------|--------------|
 | `collaborative` | Slowest | Full — every decision is the user's | Default. Q→O→D→Draft→Approval strictly followed. |
-| `guided` | Balanced | High — major decisions are the user's, minor ones proceed automatically | AI states recommendation and proceeds for minor decisions. AskUserQuestion reserved for major decisions. |
-| `autonomous` | Fastest | Low — AI decides, logs, and proceeds | No AskUserQuestion (except `automation_always_ask` categories). All decisions logged. |
+| `guided` | Balanced | High — major decisions are the user's, minor ones proceed automatically | AI states recommendation and proceeds for minor decisions. ask_question reserved for major decisions. |
+| `autonomous` | Fastest | Low — AI decides, logs, and proceeds | No ask_question (except `automation_always_ask` categories). All decisions logged. |
 
 **Default**: `collaborative`. New projects start here.
 
@@ -88,7 +88,7 @@ the right rule.
 - No draft review
 - No "May I write?" prompts — writes directly
 - Picks the recommended option for every decision without presenting alternatives
-- All decisions logged via `log_decision` (helper in yaml-helper.sh) to
+- All decisions logged via `log_decision` (helper in `hooks/lib/project-config.mjs` / `cli/agy-ue-studio.mjs`) to
   `production/session-logs/decision-log.md`
 - User reviews decision log post-session to audit choices made
 
@@ -114,7 +114,7 @@ returns every question as skipped, a reply that picks nothing.
 Skills label each gated decision as **major** or **minor** before applying
 the mode rules.
 
-### Major — always use AskUserQuestion in guided mode
+### Major — always use ask_question in guided mode
 
 | Decision type | Example |
 |---------------|---------|
@@ -254,7 +254,7 @@ The most common categorization mistake is treating a data-file append as a
 
 ---
 
-## The Pattern Skills Apply at Each AskUserQuestion Site
+## The Pattern Skills Apply at Each ask_question Site
 
 ```
 At each decision point in this skill:
@@ -265,10 +265,10 @@ At each decision point in this skill:
    architecture_decisions, version_bumps, external_calls.
 3. Apply the mode rule:
 
-   collaborative:           AskUserQuestion always.
-   guided + major:          AskUserQuestion with capped options + recommendation.
+   collaborative:           ask_question always.
+   guided + major:          ask_question with capped options + recommendation.
    guided + minor:          State recommendation inline, proceed.
-   autonomous + always_ask: AskUserQuestion (regardless of mode).
+   autonomous + always_ask: ask_question (regardless of mode).
    autonomous + other:      Pick recommended, log via log_decision, proceed.
 4. If the question comes back skipped, dismissed or empty, it is not an
    answer: see §Every mode: a question with no answer.

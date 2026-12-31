@@ -11,7 +11,7 @@ engine name. For each section of `technical-preferences.md`, the skill presents 
 draft and asks "May I write to `technical-preferences.md`?" before updating.
 
 The skill also populates the specialist routing table (file extension → agent
-mappings), pointing knowledge-skill routing at `.claude/docs/ue-skill-map.md`.
+mappings), pointing knowledge-skill routing at `studio/docs/ue-skill-map.md`.
 It has no director gates — configuration is a technical utility task. The
 verdict is always COMPLETE when the file is fully written.
 
@@ -21,7 +21,7 @@ verdict is always COMPLETE when the file is fully written.
 
 Verified automatically by `/skill-test static` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains verdict keyword: COMPLETE
 - [ ] Contains "May I write" collaborative protocol language before updating technical-preferences.md
@@ -39,7 +39,7 @@ None. `/setup-engine` is a technical configuration skill. No director gates appl
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---
@@ -74,7 +74,7 @@ Fixture defaults.
 - [ ] Naming conventions are Unreal-appropriate (PascalCase variables, `b` booleans)
 - [ ] Routing table includes `.cpp`, `.usf`, `.umap` and `WBP_*` entries
 - [ ] `specialists.shader` is `technical-artist` (not the generic primary)
-- [ ] Routing section references `.claude/docs/ue-skill-map.md`
+- [ ] Routing section references `studio/docs/ue-skill-map.md`
 - [ ] "May I write" is asked before writing
 - [ ] Verdict is COMPLETE
 
@@ -205,7 +205,7 @@ Fixture defaults.
 
 ## Coverage Notes
 
-- Unreal + C++ only follows the same flow as Case 1; only the CLAUDE.md
+- Unreal + C++ only follows the same flow as Case 1; only the AGENTS.md
   Language line differs. This variant is not separately tested.
 - The engine-version-specific guidance (the knowledge-gap warning in VERSION.md)
   is surfaced by the skill but not assertion-tested here.

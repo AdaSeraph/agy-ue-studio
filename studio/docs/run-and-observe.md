@@ -15,7 +15,7 @@ before it closes**, and the observation is a **retained screenshot** in
 `production/qa/evidence/`. Compiling proves the code loads. Tests prove the
 logic. Neither proves the text fits in the box.
 
-The agent can see images: Claude Code's `Read` tool renders a PNG. The whole
+The agent can see images: AGY's `view_file` tool renders a PNG. The whole
 problem is getting a picture out of the engine unattended, and Unreal has a
 native way.
 
@@ -30,7 +30,7 @@ native way.
    from a launch argument (a map URL, an `-ExecCmds` console command).
 3. **Wait, capture, quit.** Let the engine render real frames — 60 is a safe
    floor — capture one, and exit. The mechanism is below.
-4. **Look.** `Read` the PNG. Compare what is on screen to the acceptance
+4. **Look.** Open the PNG with `view_file` / `read_file`. Compare what is on screen to the acceptance
    criteria. Clipped text, an overflowing panel, a missing element, the wrong
    colour — these are defects, and this is the only step that finds them.
 5. **Retain.** Capture straight into the story's evidence folder, so nothing
@@ -66,7 +66,7 @@ the editor or a command you have confirmed (see
 
 `-game` runs standalone without the editor UI. The map is a **positional URL
 immediately after the `.uproject`** — not a console command. **The
-`MSYS_NO_PATHCONV=1` prefix is required on Windows:** Claude Code runs commands
+`MSYS_NO_PATHCONV=1` prefix is required on Windows:** AGY runs commands on Windows
 in Git Bash, which rewrites any argument beginning with `/` as a Windows path, so
 `/Game/Maps/Shop` reaches the engine as `C:/Program Files/Git/Game/Maps/Shop`
 and the game stops on a "map not found" dialog nobody can see. Alternatively

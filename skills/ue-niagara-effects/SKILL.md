@@ -3,7 +3,7 @@ name: ue-niagara-effects
 description: "Niagara VFX from C++ and in the editor. Triggers on Niagara system/emitter/component, spawning effects, Niagara parameters, module inputs, data interfaces, OnSystemFinished, VFX performance, Chaos destruction. 中文触发：粒子/特效/Niagara/特效参数/特效性能/破碎/特效好不好看。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[Niagara question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[Niagara question]` | Portability: `universal` | Version: `1.2.0`
 
 # UE Niagara Effects
 

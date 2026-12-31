@@ -3,7 +3,7 @@ name: ue-spawning-gamemode
 description: "GameMode-driven spawning and data-driven content (ActionRoguelike model). Triggers on spawn director, waves, weighted random from a DataTable, RandomStream, EQS spawn points, Asset Manager, PrimaryDataAsset, async load. 中文触发：刷怪/波次/生成逻辑/加权随机/异步加载配置。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[spawning question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[spawning question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE Spawning & Data-Driven GameMode
 

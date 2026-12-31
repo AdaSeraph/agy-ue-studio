@@ -3,7 +3,7 @@ name: ue-slate-standalone-program
 description: "Standalone desktop/console tools on UE (Program target). Triggers on TargetType.Program, IMPLEMENT_APPLICATION, GEngineLoop.PreInit, Slate main loop, SCompoundWidget windows, FTabManager. 中文触发：独立程序/独立工具/Slate 独立应用/命令行工具。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[standalone program question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[standalone program question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE Slate 独立程序 / Standalone Slate Programs
 

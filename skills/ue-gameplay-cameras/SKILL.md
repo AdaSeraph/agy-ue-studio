@@ -3,7 +3,7 @@ name: ue-gameplay-cameras
 description: "Gameplay cameras in UE. Triggers on APlayerCameraManager, USpringArmComponent, view target blend, CalcCamera, UCameraModifier, camera shake, cine camera, Gameplay Camera System, camera rig, ShowDebug Camera. 中文触发：相机/摄像机/弹簧臂/镜头切换/镜头抖动/第一人称相机/第三人称相机。Lyra camera modes → ue-lyra-experiences."
 ---
 
-> **AGY Skill Meta** — Arguments: `[camera question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Risk: `caution` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[camera question]` | Portability: `universal` | Version: `1.0.0` | Risk: `caution`
 
 # UE Gameplay Cameras
 

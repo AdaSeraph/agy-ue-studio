@@ -3,7 +3,7 @@ name: ue-networking-replication
 description: "Multiplayer networking concepts in UE. Triggers on replication, choosing an RPC type, net role, server/client authority, prediction, dedicated server, synchronizing game state. 中文触发：联机/网络同步/服务器权威/客户端预测/专用服务器。C++ patterns → ue-network-replication."
 ---
 
-> **AGY Skill Meta** — Arguments: `[networking or authority question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[networking or authority question]` | Portability: `universal` | Version: `1.2.0`
 
 # UE Networking & Replication
 

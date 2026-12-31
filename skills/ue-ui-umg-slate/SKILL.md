@@ -3,7 +3,7 @@ name: ue-ui-umg-slate
 description: "UMG, Slate and Common UI foundations. Triggers on UMG, UserWidget, widget, Widget Blueprint layout, anchors, Slate, BindWidget, Common UI, UMG binding, input modes, text not updating. 中文触发：UMG/控件/控件布局/锚点/Slate/控件绑定/文字不刷新。Game UI is built on ue-lyra-ui (Lyra); this covers the widgets underneath."
 ---
 
-> **AGY Skill Meta** — Arguments: `[UMG or Slate question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[UMG or Slate question]` | Portability: `universal` | Version: `1.2.0`
 
 # UE UI: UMG, Slate, and Common UI
 

@@ -3,7 +3,7 @@ name: ue-lyra-experiences
 description: "Lyra architecture (★ layer 1, every project) for new pawns, game modes and the modular init chain: Experiences, PawnData, InitState. Triggers on LyraExperienceDefinition, ExperienceManagerComponent, PawnExtensionComponent, HeroComponent, GameFeatureAction, pawn doesn't spawn. 中文触发：Lyra 体验/模块化初始化/新建角色/玩法模式/Pawn 不生成。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[experience, game feature or init-state question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[experience, game feature or init-state question]` | Portability: `universal`
 
 # Lyra Experience & GameFeatures Architecture
 

@@ -1,9 +1,9 @@
 ---
 name: setup-engine
-description: "Configure the Unreal Engine version, language balance and specialists. Pins it in CLAUDE.md; WebSearch fills reference docs when the version is beyond LLM training data."
+description: "Configure the Unreal Engine version, language balance and specialists. Pins it in AGENTS.md; search_web fills reference docs when the version is beyond LLM training data."
 ---
 
-> **AGY Skill Meta** — Arguments: `[unreal] [version] | refresh | upgrade [old-version] [new-version] | no args for guided setup` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, WebSearch, WebFetch, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/setup-engine/../../hooks/yaml-helper.sh" resolve_config *), Bash(uname -s), Bash(bash .claude/scripts/project-coherence.sh*)`
+> **AGY Skill Meta** — Arguments: `[unreal] [version] | refresh | upgrade [old-version] [new-version] | no args for guided setup` | Portability: `studio`
 
 # Setup Engine — Unreal Engine version pin & maintenance
 
@@ -24,7 +24,7 @@ Source beats web. When the two disagree, `/learn-engine-api` wins and this skill
 
 ---
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys workflow`).
 
 **Tier awareness.** The `workflow` tier resolved above governs which design
 artifact this skill expects and the finish path it recommends in §12:
@@ -52,7 +52,8 @@ the C++/Blueprint balance, the specialists and the commands. Modes:
 it. Output *"This studio is configured for Unreal Engine 5 only — its agents,
 skills, reference docs and hooks target Unreal. Run `/setup-engine unreal` to
 continue."* and stop. Never write a non-Unreal `engine.name`: the enum in
-`yaml-helper.sh` rejects it, so every later config read would hard-error.
+`studio/config-schema.json` (checked by `cli/agy-ue-studio.mjs config validate`)
+rejects it, so every later config read would report a validation error.
 
 ---
 
@@ -66,7 +67,7 @@ continue."* and stop. Never write a non-Unreal `engine.name`: the enum in
 
 ## 4. Update rules/AGENTS.md Technology Stack
 
-**Read `references/4-claude-md-stack.md` now and follow it** — this phase's steps are in that file, not here. Read it again if the conversation was compacted or resumed during this phase.
+**Read `references/4-agents-md-stack.md` now and follow it** — this phase's steps are in that file, not here. Read it again if the conversation was compacted or resumed during this phase.
 
 ## 5. Populate Technical Preferences
 
@@ -115,7 +116,7 @@ If invoked as `/setup-engine refresh`:
 
 1. Read the existing `docs/engine-reference/unreal/VERSION.md` to get
    the current version
-2. Use WebSearch to check for:
+2. Use `search_web` to check for:
    - New engine releases since last verification
    - Updated migration guides
    - Newly deprecated APIs
@@ -135,14 +136,14 @@ If invoked as `/setup-engine refresh`:
 
 ## Guardrails
 
-- NEVER guess an engine version — always verify via WebSearch or user confirmation
+- NEVER guess an engine version — always verify via `search_web` or user confirmation
 - `project.yaml` is the primary config store (v1.1). Always dual-write engine
   config to BOTH `project.yaml` (primary) and `technical-preferences.md` (legacy
   mirror). If the two ever diverge, `project.yaml` is authoritative.
 - NEVER overwrite existing reference docs without asking — append or update
 - If reference docs already exist for a different engine, ask before replacing
 - Always show the user what you're about to change before making rules/AGENTS.md edits
-- If WebSearch returns ambiguous results, show the user and let them decide
+- If `search_web` returns ambiguous results, show the user and let them decide
 - NEVER write an `engine.name` other than `Unreal` — this studio's agents, skills,
   hooks and reference docs are Unreal-only, and the config enum rejects any other
   value.

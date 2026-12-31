@@ -3,7 +3,7 @@ name: ue-build
 description: "Compile with UnrealBuildTool and run Automation tests, with an error-triage loop — the build/test gate for code stories. Triggers on build, compile, UBT, compile error, link error, run tests. 中文触发：编译/构建/跑测试/编译报错/链接错误。Engine-API errors → /learn-engine-api fix."
 ---
 
-> **AGY Skill Meta** — Arguments: `[compile|test|full] [test-filter or -SingleFile=path]` | Portability: `pipeline` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Bash, AskUserQuestion`
+> **AGY Skill Meta** — Arguments: `[compile | test | full] [test-filter or -SingleFile=path]` | Portability: `pipeline`
 
 # UE Build — Compile & Test Verification Gate
 
@@ -102,7 +102,7 @@ faster than a full build, catches compile errors but NOT link errors):
 
 Finish every fix loop with one full build — `-SingleFile` skips linking.
 
-Set the Bash timeout generously: first builds can take many minutes; incremental
+Set the `run_command` timeout generously: first builds can take many minutes; incremental
 builds of a few files usually complete in 1–3 minutes.
 
 ## 4. Error triage loop (max 3 iterations)

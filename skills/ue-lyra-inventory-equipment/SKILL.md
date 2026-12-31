@@ -3,7 +3,7 @@ name: ue-lyra-inventory-equipment
 description: "Lyra architecture (★ layer 1, every project) for inventory, equipment, items and weapons. Triggers on item definitions/fragments, InventoryManagerComponent, EquipmentDefinition/Instance, QuickBar, ammo, stat tags, weapon spread, FastArray inventory. 中文触发：背包/装备/物品/武器/弹药/快捷栏。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[item, equipment or weapon question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[item, equipment or weapon question]` | Portability: `universal`
 
 # Lyra Inventory / Equipment / Weapons
 

@@ -3,9 +3,9 @@ name: quick-design
 description: "Lightweight spec for small changes — tuning adjustments, minor mechanics. Embeds directly into stories; skips full GDD."
 ---
 
-> **AGY Skill Meta** — Arguments: `[brief description of the change]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/quick-design/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[brief description of the change]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow`).
 
 
 
@@ -72,8 +72,7 @@ Otherwise: proceed with the selected type.
 ## 2. Context Scan
 
 Before drafting anything, read the relevant context. Read the GDD and the systems
-index by section: find the headings you need with the Grep tool (pattern `^#`,
-content mode) and Read those ranges with offset and limit.
+index by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 
 - Search `design/gdd/` for the GDD most relevant to this change. Read the
   sections that this change would affect. If no GDD covers this system — usually

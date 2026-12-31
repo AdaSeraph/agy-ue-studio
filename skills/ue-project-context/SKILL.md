@@ -3,7 +3,7 @@ name: ue-project-context
 description: "Create or update the project's UE context document so other skills stop re-asking setup facts. Triggers on project context, set up context, UE context, configure project. 中文触发：项目上下文/工程配置说明/上下文文档。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[create | update]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[create | update]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Project Context
 

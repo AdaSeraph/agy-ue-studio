@@ -1,194 +1,100 @@
-# Hook Input/Output Schemas
+# Hook Input/Output Schemas (AGY Native)
 
-This documents the JSON payloads each Claude Code hook receives on stdin for every
-event type, and how a hook's output reaches the user and Claude. Every payload
-also carries the common fields `session_id`, `transcript_path`, `cwd` and
-`hook_event_name`; the examples below show the event-specific ones. The full
-reference is the Claude Code hooks documentation (https://code.claude.com/docs/en/hooks).
+This documents the camelCase protojson payloads exchanged between Google Antigravity (AGY) and `hooks/agy-hook-router.mjs` (registered in `hooks.json`).
 
-## PreToolUse
+**Contract rules:**
+- `hooks/agy-hook-router.mjs <mode>` reads a single JSON object from `stdin`.
+- It **always exits `0`** and writes a single camelCase JSON object on `stdout` so hook errors never deadlock the agent loop.
+- To block a `PreToolUse` call, emit `{"decision":"deny","reason":"..."}` with exit code `0`.
+- To prompt the user before proceeding, emit `{"decision":"ask","reason":"..."}` (or `"force_ask"` for critical operations such as force-pushing `main`/`master`).
 
-Fired before a tool is executed. Exit 2 **blocks** the call. Exit 0 lets it
-continue through the normal permission flow — it does not approve it, and the
-user can still be asked. To warn without blocking, exit 0 and print hook JSON —
-see [Output](#output-warnings-someone-sees) below.
+## Supported Modes (`hooks.json`)
 
-### PreToolUse: Bash
+| Mode | AGY Event | Matcher | Stdin Fields Used | Output Shape |
+| ---- | --------- | ------- | ----------------- | ------------ |
+| `session-start` | `SessionStart` | — | `workspacePaths`, `cwd`, `conversationId` | `{ injectSteps: [{ systemMessage: { systemMessage } }] }` |
+| `pre-invocation` | `PreInvocation` | — | `invocationNum`, `workspacePaths`, `cwd` | `{ injectSteps: [...] }` (only on `invocationNum === 0` when `active.md` exists) or `{}` |
+| `pre-command` | `PreToolUse` | `run_command` | `toolCall.args`, `workspacePaths`, `cwd`, `conversationId` | `{ decision: "allow" \| "ask" \| "force_ask" \| "deny", reason? }` |
+| `pre-write` | `PreToolUse` | `write_file\|edit_file` | `toolCall.name`, `toolCall.args`, `workspacePaths`, `cwd`, `agentType`, `conversationId` | `{ decision: "allow" \| "ask" \| "deny", reason? }` |
+| `pre-read` | `PreToolUse` | `read_file` | `toolCall.args`, `workspacePaths`, `cwd`, `conversationId` | `{ decision: "allow" \| "ask" \| "deny", reason? }` |
+| `post-write` | `PostToolUse` | `write_file\|edit_file` | `toolCall.args`, `workspacePaths`, `cwd`, `error`, `conversationId` | `{ injectSteps: [{ systemMessage: { systemMessage } }] }` or `{}` |
+| `stop` | `Stop` | — | `workspacePaths`, `cwd`, `conversationId` | `{ decision: "allow" }` |
+
+## `PreToolUse` Examples
+
+### `pre-command` (`run_command`)
 
 ```json
 {
-  "tool_name": "Bash",
-  "tool_input": {
-    "command": "git commit -m 'feat: add player health system'",
-    "description": "Commit changes with message",
-    "timeout": 120000
+  "conversationId": "conv-123",
+  "workspacePaths": ["/path/to/project"],
+  "toolCall": {
+    "name": "run_command",
+    "args": {
+      "CommandLine": "git commit -m 'feat: add health component'"
+    }
   }
 }
 ```
 
-The PowerShell tool sends the same shape with `"tool_name": "PowerShell"`, so a
-matcher of `Bash|PowerShell` covers both.
-
-### PreToolUse: Write
+### `pre-write` (`write_file` / `edit_file`)
 
 ```json
 {
-  "tool_name": "Write",
-  "tool_input": {
-    "file_path": "Source/Game/Private/Gameplay/HealthComponent.cpp",
-    "content": "#include \"HealthComponent.h\"\n..."
+  "conversationId": "conv-123",
+  "workspacePaths": ["/path/to/project"],
+  "agentType": "gameplay-programmer",
+  "toolCall": {
+    "name": "write_file",
+    "args": {
+      "TargetFile": "Source/Game/Private/HealthComponent.cpp",
+      "CodeContent": "#include \"HealthComponent.h\"\n..."
+    }
   }
 }
 ```
 
-### PreToolUse: Edit
+`hooks/lib/guards.mjs` extracts paths across common camelCase and snake_case field aliases (`TargetFile`, `file_path`, `AbsolutePath`, `path`), and handles `Edit` diffs via `TargetContent`/`ReplacementContent` (or `old_string`/`new_string`).
+
+### `pre-read` (`read_file`)
 
 ```json
 {
-  "tool_name": "Edit",
-  "tool_input": {
-    "file_path": "Source/Game/Private/Gameplay/HealthComponent.cpp",
-    "old_string": "Health = 100;",
-    "new_string": "Health = Tuning->MaxHealth;"
+  "conversationId": "conv-123",
+  "workspacePaths": ["/path/to/project"],
+  "toolCall": {
+    "name": "read_file",
+    "args": {
+      "AbsolutePath": "design/gdd/combat-system.md",
+      "StartLine": 1,
+      "EndLine": 120
+    }
   }
 }
 ```
 
-### PreToolUse: Read
+If neither line range (`StartLine`/`EndLine`) nor `offset`/`limit` is provided on a document larger than `features.read_guard_kb` (default 40 KB) under `design/`, `docs/architecture/`, or `production/session-state/`, `pre-read` denies the unbounded read with a markdown heading line-number index.
+
+## `PostToolUse` Example (`post-write`)
 
 ```json
 {
-  "tool_name": "Read",
-  "tool_input": {
-    "file_path": "Source/Game/Private/Gameplay/HealthComponent.cpp"
-  }
+  "injectSteps": [
+    {
+      "systemMessage": {
+        "systemMessage": "[AGY UE Studio] Asset names must be lowercase: assets/textures/Hero.png"
+      }
+    }
+  ]
 }
 ```
 
-In real payloads a file tool's `file_path` is absolute, with the platform's own
-separators — backslashes on Windows. Strip the project root first, then match
-from the start of what is left (`assets/data/`). A segment such as
-`/assets/data/` matched anywhere also fires on a parent folder of the same name
-and on files outside the project, such as the user's own `~/skills/`.
-`validate-assets.sh` shows the stripping.
+## Audit Logging
 
-## PostToolUse
-
-Fired after a tool completes. **Cannot block** — the tool already ran. Exit 2
-shows stderr to Claude, so it can fix what it just wrote. stderr on exit 0 goes to
-the debug log only, so an advisory warning must be hook JSON on stdout.
-
-### PostToolUse: Write
-
-```json
-{
-  "tool_name": "Write",
-  "tool_input": {
-    "file_path": "assets/data/enemy_stats.json",
-    "content": "{\"goblin\": {\"health\": 50}}"
-  },
-  "tool_response": {
-    "filePath": "assets/data/enemy_stats.json",
-    "type": "create"
-  }
-}
-```
-
-### PostToolUse: Edit
-
-```json
-{
-  "tool_name": "Edit",
-  "tool_input": {
-    "file_path": "assets/data/enemy_stats.json",
-    "old_string": "\"health\": 50",
-    "new_string": "\"health\": 75"
-  },
-  "tool_response": { "filePath": "assets/data/enemy_stats.json" }
-}
-```
-
-## SubagentStart
-
-Fired when a subagent is spawned via the `invoke_subagent` tool (named `Task` before
-Claude Code 2.1.63; `Task` still works as an alias in permission rules and
-`tools:` frontmatter, but the hook payload's `tool_name` is now `Agent`). The
-agent's name is in `agent_type` — there is no `agent_name` field.
-
-```json
-{
-  "agent_id": "agent-abc123",
-  "agent_type": "game-designer"
-}
-```
-
-## SessionStart
-
-Fired when a session starts, resumes, is cleared with `/clear`, or is compacted.
-Stdin carries `source`: `startup`, `resume`, `clear`, `compact` or `fork`. Plain stdout is
-added to Claude's context — this is the event that restores context after a
-compaction.
-
-## PreCompact
-
-Fired before context compaction. Stdin carries `trigger` (`manual` or `auto`).
-**Its output does not reach Claude**: stdout goes to the debug log and
-`systemMessage` is discarded. Exit 2 blocks the compaction.
-
-## Stop
-
-Fired **every time Claude finishes a response**, not once when the session ends.
-Stdin carries the common fields plus `stop_hook_active` and
-`last_assistant_message`. Exit 2 keeps Claude working instead of stopping.
-
-## Output: warnings someone sees
-
-A hook that warns but must not block exits 0 — and **on exit 0, stderr reaches
-no one**. Print a JSON object on stdout instead:
-
-```json
-{
-  "systemMessage": "Shown to the user",
-  "hookSpecificOutput": {
-    "hookEventName": "PostToolUse",
-    "additionalContext": "Given to Claude next to the tool result"
-  }
-}
-```
-
-- stdout must hold **only** that object.
-- `hookEventName` is required inside `hookSpecificOutput`.
-- **Leave out `permissionDecision`** unless you mean it: on PreToolUse, `"allow"`
-  skips the user's permission prompt.
-
-CCGS hooks use `hook_warn` from `hooks/legacy-bash/yaml-helper.sh`, which builds this
-object and escapes the message without needing `jq`:
-
-```bash
-. hooks/legacy-bash/yaml-helper.sh
-hook_warn PostToolUse "Asset names must be lowercase: $FILE_PATH"
-exit 0
-```
-
-## Exit Code Reference
-
-| Exit Code | Meaning |
-|-----------|---------|
-| 0 | Success. A JSON object on stdout is read as hook output; other stdout goes to the debug log, except on UserPromptSubmit, UserPromptExpansion, SessionStart and PostModelSwitch, where it is added to Claude's context. stderr goes to the debug log only. |
-| 2 | Blocks on PreToolUse (Claude sees stderr as the reason), UserPromptSubmit (the prompt is erased), UserPromptExpansion, Stop, SubagentStop (the subagent keeps working) and PreCompact. On PostToolUse it shows stderr to Claude — the tool already ran. On SessionStart, SubagentStart, PostCompact and PostModelSwitch it shows stderr to the user only. On Notification it is ignored. The full per-event table is in the Claude Code hooks documentation. |
-| Other | Non-blocking error; the action proceeds. |
-
-**Output is capped at 10,000 characters (observed; the Claude Code hooks documentation does not state it).**
-Plain stdout, and each of `additionalContext`, `systemMessage` and
-`initialUserMessage`, is measured on its own. Past the cap Claude Code saves
-the text to a file and passes a path
-plus a 2,000-character preview, and nothing tells Claude to read the file. Keep
-what Claude must see inside the cap — `session-start.sh` caps its checkpoint
-preview for this reason.
+When `PLUGIN_DATA` is set in the environment, `hooks/agy-hook-router.mjs` appends best-effort JSONL audit records to `$PLUGIN_DATA/logs/hooks.jsonl`. Logging failures are silently swallowed so hooks never disrupt tool execution.
 
 ## Notes
 
-- Hooks receive JSON on **stdin** (pipe). Use `INPUT=$(cat)` to capture.
-- Parse with `jq` if available, fall back to `grep` for cross-platform compatibility.
-- On Windows, `grep -P` (Perl regex) is often unavailable. Use `grep -E` (POSIX extended) instead.
-- Path separators may be `\` on Windows. Normalize with `sed 's|\\|/|g'` when comparing paths.
+- All path normalization converts Windows `\` separators to `/` before matching workspace-relative prefixes.
+- Core hook execution requires only **Node.js >= 20** (no `bash`, `jq`, or `python`).
+- Config constants and rigor presets are loaded from `studio/config-schema.json` via `hooks/lib/project-config.mjs`.

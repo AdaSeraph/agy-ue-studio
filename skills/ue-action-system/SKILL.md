@@ -3,7 +3,7 @@ name: ue-action-system
 description: "Lightweight non-GAS action/buff system in UE C++ (ActionRoguelike model). Triggers on ActionComponent, Action, buff, debuff, DoT, ActionEffect, GrantsTags/BlockedTags. 中文触发：轻量技能系统/增益/减益/持续伤害。Reference only (⊘): project abilities are Lyra + GAS (ue-gameplay-abilities)."
 ---
 
-> **AGY Skill Meta** — Arguments: `[action or buff system question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[action or buff system question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE Action System (lightweight GAS alternative)
 

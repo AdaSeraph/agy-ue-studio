@@ -3,7 +3,7 @@ name: ue-sequencer-cinematics
 description: "Sequencer and cinematics. Triggers on Sequencer, LevelSequence, cutscene, trailer, cinematic camera, camera move, Camera Cuts, broken binding, renders black, movie scene, sequencer events, Movie Render Queue/Graph. 中文触发：过场动画/预告片/镜头序列/运镜/绕着转一圈/渲出来是黑的/绑定丢了/Sequencer/影片渲染队列/出片。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[Sequencer or cinematic question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.3.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[Sequencer or cinematic question]` | Portability: `universal` | Version: `1.3.0`
 
 # Skill: ue-sequencer-cinematics
 

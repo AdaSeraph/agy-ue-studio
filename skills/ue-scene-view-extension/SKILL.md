@@ -3,7 +3,7 @@ name: ue-scene-view-extension
 description: "Inject your own render pass into the scene render from a plugin (SceneViewExtension). Triggers on FSceneViewExtensionBase, SubscribeToPostProcessingPass, custom post-process pass, reading the G-buffer, screen-space effects, SceneColor. 中文触发：场景视图扩展/自定义渲染通道/屏幕空间效果/后处理通道/读取 G-Buffer。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[render pass or post-process question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[render pass or post-process question]` | Portability: `universal`
 
 # UE5 Scene View Extension: custom render passes in the live pipeline
 

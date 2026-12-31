@@ -3,7 +3,7 @@ name: ue-ai-navigation
 description: "AI fundamentals in UE. Triggers on AIController, behavior tree, blackboard, AI perception, NavMesh, EQS, pathfinding, State Tree, Smart Objects. 中文触发：AI/行为树/黑板/感知/寻路/导航网格/EQS。Combat AI → ue-ai-combat-behavior."
 ---
 
-> **AGY Skill Meta** — Arguments: `[AI, navigation or behaviour question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[AI, navigation or behaviour question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE AI and Navigation
 

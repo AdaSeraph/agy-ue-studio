@@ -9,7 +9,6 @@ tools: [read_file, write_file, edit_file, run_command, manage_task, search_web]
 > **AGY Runtime Adaptation**
 > - Preloaded skills: `scope-check`, `estimate`
 > - Skill loading: read the relevant `skills/<name>/SKILL.md` on demand
-> - Source model tier hint: `opus`
 > - Suggested turn budget: `30`
 > - Memory scope: `project`
 
@@ -51,7 +50,7 @@ When the user asks you to make a decision or resolve a conflict:
 
 5. **Support the user's decision:**
    - Once decided, document the decision (ADR, pillar update, vision doc) — ask
-     "May I write this to [filepath]?", and do not use Write/Edit until the user has said yes. Ask by ending your turn with the draft and the question; if you are a subagent, whoever called you puts it to the user
+     "May I write this to [filepath]?", and do not use write_file/edit_file until the user has said yes. Ask by ending your turn with the draft and the question; if you are a subagent, whoever called you puts it to the user
    - **Bounded exception — orchestrated runs.** If you were spawned by an orchestrator whose prompt *names the destination path* for this artifact, write it without a separate approval prompt — the user approved the destination when they approved the phase. This holds **only** for a new artifact under `production/`, `docs/` or `tests/`; never an edit to existing source or config, and never a path you chose yourself. If you were invoked directly, or no path was named for you, ask as above.
    - Cascade the decision to affected departments
    - Set up validation criteria: "We'll know this was right if..."
@@ -174,7 +173,7 @@ Workflow commands that reach you. Authority: `studio/docs/workflow-skill-map.md`
 (`/studio-doctor wiring` keeps this section in step with it — edit the map, not
 this table). **Owner**: you are accountable for the command's result and its
 follow-up. **Routed**: the command spawns, gates or briefs you, or hands you its
-output. When one of these runs with you inside it, load it with reading the skill's `SKILL.md`.
+output. When one of these runs with you inside it, load it by reading its `SKILL.md`.
 
 | Command | Role |
 |---|---|

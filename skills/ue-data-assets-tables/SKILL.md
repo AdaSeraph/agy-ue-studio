@@ -3,7 +3,7 @@ name: ue-data-assets-tables
 description: "Data-driven content in UE. Triggers on DataAsset, PrimaryDataAsset, DataTable, soft/hard references, TSoftObjectPtr, async loading, Asset Manager, StreamableManager. 中文触发：数据资产/数据表/软引用/异步加载/资产管理器/数据驱动。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[data asset or loading question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[data asset or loading question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Data Assets and Tables
 

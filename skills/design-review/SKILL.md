@@ -3,9 +3,9 @@ name: design-review
 description: "Reviews one design document for completeness, internal consistency, implementability, and design standards. Before handing to programmers."
 ---
 
-> **AGY Skill Meta** — Arguments: `[path-to-design-doc] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/design-review/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/review-receipts.sh check *), Bash(bash .claude/scripts/review-receipts.sh hash *), Bash(bash .claude/scripts/gdd-structure-check.sh *), Bash(grep -E '^  - name:' design/registry/entities.yaml), Bash(grep -n -i -E *)`
+> **AGY Skill Meta** — Arguments: `[path-to-design-doc] [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,workflow,system_overrides`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,workflow,system_overrides` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,workflow,system_overrides`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. `--depth` is
 the pre-1.1 name for the same flag: treat `--depth <mode>` exactly as
@@ -51,7 +51,7 @@ Resolved mode controls how thorough this review is:
 price and reproduces the same verdict.** Run:
 
 ```
-Bash: bash scripts/studio/review-receipts.sh check "design/gdd/reviews/[doc-name]-review-log.md" "[target-doc-path]" "design/registry/entities.yaml" "skills/design-review/SKILL.md"
+Run: bash scripts/studio/review-receipts.sh check "design/gdd/reviews/[doc-name]-review-log.md" "[target-doc-path]" "design/registry/entities.yaml" "skills/design-review/SKILL.md"
 ```
 
 The registry is in the check because this review consults it for
@@ -99,15 +99,15 @@ existed and covers nothing.
   that prior pass was itself complete, and attention narrows to the flagged
   change even under an instruction to scan everything anyway.
 
-Read the target design document in full. This step needs the whole GDD: read it in ranges by its headings (found with the Grep tool: pattern `^#`, content mode), since a whole-file Read over 40 KB is refused. Read rules/AGENTS.md to understand project context and standards.
+Read the target design document in full. This step needs the whole GDD: read it in ranges by its headings (found with `rg` / `grep_search` (pattern `^#`)), since a whole-file `view_file` over 40 KB is refused. Read rules/AGENTS.md to understand project context and standards.
 
 **For cross-document facts, prefer the registry over sibling GDDs.** If
 `design/registry/entities.yaml` exists **and lists entries for this system**,
 grep it — these are the established facts this GDD must not contradict, and they
 replace reading sibling GDDs to rediscover them:
 ```
-Grep pattern="source: design/gdd/[system].md" path="design/registry/entities.yaml" output_mode="content" -A 6
-Grep pattern="design/gdd/[system].md" path="design/registry/entities.yaml" output_mode="content" -B 8
+rg -A 6 'source: design/gdd/[system].md' design/registry/entities.yaml
+rg -B 8 'design/gdd/[system].md' design/registry/entities.yaml
 ```
 The first finds entries this system **owns** — the `-A 6` context includes their
 `referenced_by:` block. The second finds entries that **reference** this system —
@@ -121,7 +121,7 @@ system** — the file ships as an empty stub, so this is the default until
 target doc names in its Dependencies section. Bound the read to those, not to
 everything "implied". Do not glob-read all of `design/gdd/`.
 
-**Dependency graph validation:** For every system listed in the Dependencies section, use Glob to check whether its GDD file exists in `design/gdd/`. Flag any that don't exist yet — these are broken references that downstream authors will hit.
+**Dependency graph validation:** For every system listed in the Dependencies section, use `find_by_name` to check whether its GDD file exists in `design/gdd/`. Flag any that don't exist yet — these are broken references that downstream authors will hit.
 
 **Lore/narrative alignment:** If `design/gdd/game-concept.md` (or, at `rigor: minimal`, the one-page brief `design/game-brief.md`) or any file in `design/narrative/` exists, read it. Note any mechanical choices in this GDD that contradict established world rules, tone, or design pillars. Pass this context to `game-designer` in Phase 3b.
 
@@ -134,7 +134,7 @@ everything "implied". Do not glob-read all of `design/gdd/`.
 **Step 2a — gather section presence deterministically (no document read):**
 
 ```
-Bash: bash scripts/studio/gdd-structure-check.sh [target-doc-path]
+Run: bash scripts/studio/gdd-structure-check.sh [target-doc-path]
 ```
 
 It prints a `PRESENT:` list and, when applicable, an `ABSENT:` list and a
@@ -244,12 +244,12 @@ These are the most common baselines — but not required for pure UI specs, audi
 
 ### Step 2 — Spawn all relevant specialists in parallel
 
-**CRITICAL: `Agent` in this skill spawns a SUBAGENT — a separate independent Claude session
+**CRITICAL: `invoke_subagent` in this skill spawns a SUBAGENT — a separate independent agent session
 with its own context window. It is NOT task tracking. Do NOT simulate specialist
 perspectives internally. Do NOT reason through domain views yourself. You MUST issue
-actual `Agent` calls. A simulated review is not a specialist review.**
+actual `invoke_subagent` calls. A simulated review is not a specialist review.**
 
-Issue all `Agent` calls simultaneously. Do NOT spawn one at a time.
+Issue all `invoke_subagent` calls simultaneously. Do NOT spawn one at a time.
 
 **Prompt each specialist adversarially:**
 > "Here is the GDD for [system] and the main review's structural findings so far.
@@ -257,8 +257,8 @@ Issue all `Agent` calls simultaneously. Do NOT spawn one at a time.
 > Challenge the design choices from your domain expertise. What is wrong,
 > underspecified, likely to cause problems, or missing entirely?
 > Be specific and critical. Disagreement with the main review is welcome.
-> Read the GDD by section: find the headings with the Grep tool (pattern `^#`,
-> content mode) and Read those ranges with offset and limit."
+> Read the GDD by section: find the headings with `rg` / `grep_search` (pattern `^#`)
+> and read those ranges with `view_file` (`StartLine`/`EndLine`)."
 
 **Additional instructions per agent type:**
 
@@ -465,7 +465,7 @@ Prior verdict resolved: [Yes / No / First review]
 Findings:
 - [BLOCKING] [section]: [one-line finding]
 - [RECOMMENDED] [section]: [one-line finding]
-[output of: Bash: bash scripts/studio/review-receipts.sh hash "[target-doc-path]" "design/registry/entities.yaml" "skills/design-review/SKILL.md" [every other file this review read for cross-document facts: the related GDDs in design/gdd/, design/gdd/game-concept.md or design/game-brief.md, the design/narrative/ files] — a file that does not exist prints `not stamped, no such file` and is left out]
+[output of: Run: bash scripts/studio/review-receipts.sh hash "[target-doc-path]" "design/registry/entities.yaml" "skills/design-review/SKILL.md" [every other file this review read for cross-document facts: the related GDDs in design/gdd/, design/gdd/game-concept.md or design/game-brief.md, the design/narrative/ files] — a file that does not exist prints `not stamped, no such file` and is left out]
 ```
 
 Findings rules: one line per finding, named by the section it lives in;
@@ -489,7 +489,7 @@ verbatim).
 Once the systems-index and review-log widgets are answered, check project state and show one final `ask_question`:
 
 Before building options, read:
-- `design/gdd/systems-index.md` — find any system with Status: In Review or Needs Revision (other than the one just reviewed). Read it by section: find the headings with the Grep tool (pattern `^#`, content mode) and Read those ranges with offset and limit.
+- `design/gdd/systems-index.md` — find any system with Status: In Review or Needs Revision (other than the one just reviewed). Read it by section: find the headings with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 - Count `.md` files in `design/gdd/` (excluding game-concept.md, systems-index.md) to determine if `/review-all-gdds` is worth offering (≥2 GDDs)
 - Find the next system with Status: Not Started in design order
 

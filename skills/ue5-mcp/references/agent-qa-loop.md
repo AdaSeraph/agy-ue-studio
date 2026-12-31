@@ -21,7 +21,7 @@ Story evidence still follows `studio/docs/run-and-observe.md` (a retained screen
 2. **Capture** — `EditorAppToolset.CaptureViewport` with a `captureTransform` (shoots from a pose
    without moving the user's camera), `annotations` on (coordinate grid + actor labels), UI off.
 3. **Decode** — the result is a multi-megabyte base64 PNG. Never paste it into context: let the
-   client save the large tool result to a file (Claude Code does), extract the `data` field to a
+   client save the large tool result to a file (the agent client may do so), extract the `data` field to a
    `.png`, and keep the camera pose and labelled actor positions as JSON beside it.
 4. **Read** — open the PNG; reason about space from the JSON, not from pixels alone.
 5. **Correct** and repeat. Read errors through the log toolset; check overlaps with a bounds

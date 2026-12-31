@@ -4,7 +4,7 @@
 - **Domain**: How the project is put together as modules and plugins — `Build.cs`/`Target.cs`, module and plugin layout and loading phases, export macros and include paths, link/include/UHT errors, CoreRedirects, prebuilt third-party native libraries as plugins (external modules, delay-loaded DLLs, runtime dependency staging)
 - **Does NOT own**: adopting a plugin or third-party library (technical-director), engine API verification (unreal-specialist), CI and packaging pipelines (devops-engineer), gameplay code beyond a module move
 - **Owns knowledge skills**: `/ue-module-build-system` (preloaded), `/ue-thirdparty-library`
-- **Model tier**: Sonnet
+- **Complexity tier**: Standard
 - **Reports to**: technical-director; lead-programmer for code standards and plan integration
 - **Gate IDs**: None
 
@@ -12,12 +12,12 @@
 
 ## Static Assertions (Structural)
 
-- [ ] Agent file exists at `.claude/agents/ue-pipeline-plugin-specialist.md`
+- [ ] Agent file exists at `agents/ue-pipeline-plugin-specialist.md`
 - [ ] `description:` is domain-specific (modules, Build.cs, UHT, CoreRedirects, third-party libraries) and names technical-director
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash, Skill — no `Agent`
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` — no `invoke_subagent`
 - [ ] `skills:` preloads `ue-module-build-system`
-- [ ] Model tier is `sonnet` — frontmatter `model:` reads exactly `sonnet` (tiers: `.claude/docs/model-tiers.md`)
-- [ ] Its `## Unreal Knowledge Skills` table lists exactly the two owned skills as **Owner**, matching `.claude/docs/ue-skill-map.md`
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
+- [ ] Its `## Unreal Knowledge Skills` table lists exactly the two owned skills as **Owner**, matching `studio/docs/ue-skill-map.md`
 - [ ] Reached by `/team-release` (third-party libraries in the packaged build) and `/dev-story`
 - [ ] Named in `technical-director`'s *Pipeline Sub-Specialists* table
 

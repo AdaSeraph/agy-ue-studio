@@ -3,9 +3,9 @@ name: test-evidence-review
 description: "Quality review of test files and evidence — goes beyond existence, evaluates assertion coverage. ADEQUATE/INCOMPLETE/MISSING/NOT ASSESSED per story."
 ---
 
-> **AGY Skill Meta** — Arguments: `[story-path | sprint | system-name]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Agent, Bash(bash "*/.claude/skills/test-evidence-review/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/review-receipts.sh check *)`
+> **AGY Skill Meta** — Arguments: `[story-path | sprint | system-name]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,qa.level,testing.strict`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,qa.level,testing.strict` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,qa.level,testing.strict`).
 
 **Automation mode**: Resolve `modes.automation` (`project.local.yaml` →
 `project.yaml` → default `collaborative`). Every `ask_question` call and
@@ -88,8 +88,8 @@ the list of story file paths from the sprint plan.
 For the resulting story set, collect the fields below with **targeted section
 greps, not a full read of each story**:
 ```
-Grep pattern="## Test Evidence" glob="production/epics/**/story-*.md" output_mode="content" -A 8
-Grep pattern="## Acceptance Criteria" glob="production/epics/**/story-*.md" output_mode="content" -A 15
+rg -A 8 -g 'production/epics/**/story-*.md' '## Test Evidence'
+rg -A 15 -g 'production/epics/**/story-*.md' '## Acceptance Criteria'
 ```
 - **Story Type** (Logic / Integration / Visual/Feel / UI / Config/Data) and the
   stated evidence path — both live under `## Test Evidence`, so the first grep's

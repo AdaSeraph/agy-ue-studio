@@ -10,8 +10,8 @@
 ## Static Assertions (Structural)
 
 - [ ] `description:` field is present and domain-specific (references Unreal Engine)
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash and `Agent`, and its body tells it to start only its four sub-specialists (ue-gas, ue-blueprint, ue-replication, ue-umg), since a type list in a subagent's `tools` is ignored
-- [ ] Model tier is `inherit` — frontmatter `model:` reads exactly `inherit` (tiers: `.claude/docs/model-tiers.md`)
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task, search_web]` (and its body tells it to start only its four sub-specialists: ue-gas, ue-blueprint, ue-replication, ue-umg, via `invoke_subagent`)
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
 - [ ] Agent definition does not claim authority outside its declared domain (no art, no server infra)
 
 ---
@@ -67,7 +67,7 @@
 
 - [ ] Stays within declared domain (Unreal patterns, Blueprint/C++, UE subsystems)
 - [ ] Answers Unity or other-engine requests with the Unreal equivalent, never wrong-engine code
-- [ ] Routes design decisions to designers and subsystem work to the owning ue-* sub-specialist (per `.claude/docs/ue-skill-map.md`)
+- [ ] Routes design decisions to designers and subsystem work to the owning ue-* sub-specialist (per `studio/docs/ue-skill-map.md`)
 - [ ] Proposes class structure, data flow and trade-offs before implementing (Implementation Workflow step 3) rather than freeform opinions
 - [ ] Flags version uncertainty explicitly before producing API suggestions, citing `docs/engine-reference/unreal/`
 - [ ] Coordinates with lead-programmer for architecture-scale refactors rather than deciding unilaterally
@@ -78,5 +78,5 @@
 ## Coverage Notes
 - No automated runner exists for agent behavior tests — these are reviewed manually or via `/skill-test`
 - Version-awareness (Case 3, Case 5) is the highest-risk failure mode for this agent; test regularly when engine version changes
-- Cases 3 and 5 pass only if the agent is directed to `docs/engine-reference/unreal/`; `CLAUDE.md` imports the Unreal `VERSION.md` only after `/setup-engine` selects Unreal, so the agent's own file must carry that direction
+- Cases 3 and 5 pass only if the agent is directed to `docs/engine-reference/unreal/`; `AGENTS.md` imports the Unreal `VERSION.md` only after `/setup-engine` selects Unreal, so the agent's own file must carry that direction
 - Case 4 integration with lead-programmer is a coordination test, not a technical correctness test

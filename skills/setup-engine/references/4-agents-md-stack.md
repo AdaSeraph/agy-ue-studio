@@ -1,12 +1,12 @@
-# /setup-engine — Section 4: Update CLAUDE.md Technology Stack
+# /setup-engine — Section 4: Update AGENTS.md Technology Stack
 
 > Part of `/setup-engine`. `SKILL.md` names when to read this file; the settings it
 > resolved and the rules under its later headings still apply here.
 
-## 4. Update CLAUDE.md Technology Stack
+## 4. Update AGENTS.md Technology Stack
 
-Read `CLAUDE.md` and show the user the proposed Technology Stack changes.
-Ask: "May I write these engine settings to `CLAUDE.md`?"
+Read `AGENTS.md` and show the user the proposed Technology Stack changes.
+Ask: "May I write these engine settings to `AGENTS.md`?"
 
 Wait for confirmation before making any edits.
 
@@ -26,7 +26,7 @@ For a **Blueprint-primary** project write
 
 ### Engine reference import
 
-In the same CLAUDE.md write, confirm the **Engine Version Reference** import. Find
+In the same AGENTS.md write, confirm the **Engine Version Reference** import. Find
 the line marked `ENGINE-REFERENCE-IMPORT` and make sure it reads
 `@docs/engine-reference/unreal/VERSION.md`. It is idempotent — re-running
 `/setup-engine` rewrites the same line. (`docs/engine-reference/unreal/` ships

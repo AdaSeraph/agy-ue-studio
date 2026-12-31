@@ -3,7 +3,7 @@ name: ue-anti-cheat-surface
 description: "UE attack surface and server-authority design constraints. Triggers on anti-cheat, tamper, exploit, trust boundary, server authority, pak encryption, SDK dumper, UE4SS, save tampering, Shipping hardening. 中文触发：反作弊/外挂/篡改/存档被改/资产被扒/服务器权威/信任边界。Audit report → /security-audit."
 ---
 
-> **AGY Skill Meta** — Arguments: `[attack surface or trust-boundary question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Risk: `safe` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[attack surface or trust-boundary question]` | Portability: `universal` | Version: `1.0.0` | Risk: `safe`
 
 # UE Anti-Cheat Surface — UE 攻击面与信任边界
 

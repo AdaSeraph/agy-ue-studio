@@ -3,7 +3,7 @@ name: ue-testing-debugging
 description: "Testing and debugging in UE. Triggers on automation tests, functional tests, UE_LOG, log categories, check/ensure, DrawDebug, console commands, stat commands, Unreal Insights, profiling, crash report, access violation, ZenServer, editor Python. 中文触发：自动化测试/日志/断言/调试绘制/性能分析/崩溃日志/编辑器崩了/着色器反复编译/缓存占盘。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[test or debugging question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.3.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[test or debugging question]` | Portability: `universal` | Version: `1.3.0`
 
 # UE Testing & Debugging
 

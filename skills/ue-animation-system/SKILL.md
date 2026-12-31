@@ -3,7 +3,7 @@ name: ue-animation-system
 description: "UE animation runtime. Triggers on AnimInstance, AnimGraph, montage, blend space, anim state machine, anim notify, IK, IK Retargeter, retargeting, Control Rig, linked anim layers, skeletal mesh. 中文触发：动画蓝图/蒙太奇/混合空间/动画状态机/动画通知/IK/动画重定向/Control Rig/换骨架。Transition math → ue-animation-transition-math."
 ---
 
-> **AGY Skill Meta** — Arguments: `[anim graph, montage or AnimInstance question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.3.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[anim graph, montage or AnimInstance question]` | Portability: `universal` | Version: `1.3.0`
 
 # UE Animation System
 

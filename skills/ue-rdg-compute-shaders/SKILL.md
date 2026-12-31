@@ -3,7 +3,7 @@ name: ue-rdg-compute-shaders
 description: "Run your own compute/global shaders through RDG. Triggers on compute shader, FGlobalShader, BEGIN_SHADER_PARAMETER_STRUCT, RDG buffer UAV/SRV, FComputeShaderUtils::AddPass, .usf dispatch, GPU readback. 中文触发：计算着色器/RDG/参数绑定宏/GPU 回读。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[compute shader or readback question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[compute shader or readback question]` | Portability: `universal`
 
 # UE5 RDG compute shaders: running your own HLSL on the GPU
 

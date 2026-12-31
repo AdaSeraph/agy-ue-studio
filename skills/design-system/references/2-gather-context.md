@@ -15,8 +15,7 @@
 
 Read all relevant context **before** asking the user anything. This is the skill's
 primary advantage over ad-hoc design — it arrives informed. Read each GDD and ADR
-by section: find the headings you need with the Grep tool (pattern `^#`, content
-mode) and Read those ranges with offset and limit.
+by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 
 ### 2a: Required Reads
 
@@ -95,7 +94,7 @@ From the systems index, identify:
 For each dependency GDD that exists, read **only the four sections that carry the
 cross-system contract** — not the whole GDD:
 ```
-Grep pattern="^## ([0-9]+\. )?(Dependencies|Formulas|Edge Cases|Tuning Knobs)" glob="design/gdd/[dep].md" output_mode="content" -A 20
+rg -A 20 -g 'design/gdd/[dep].md' '^## ([0-9]+\. )?(Dependencies|Formulas|Edge Cases|Tuning Knobs)'
 ```
 - Key interfaces and data flow (from Dependencies)
 - Formulas that reference this system's outputs
@@ -194,7 +193,7 @@ which you picked.
 - Find the domain-matching ADRs without reading every ADR to learn the field you
   filter on — grep the Domain field first, then read only the matches:
   ```
-  Grep pattern="\*\*Domain\*\*" glob="docs/architecture/adr-*.md" output_mode="content"
+  rg -g 'docs/architecture/adr-*.md' '\*\*Domain\*\*'
   ```
   Read only the ADRs whose Domain matches this system's category (its `## Decision`
   and `## Engine Compatibility` sections); skip the rest.

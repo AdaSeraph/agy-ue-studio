@@ -3,7 +3,7 @@ name: ue-controlflows
 description: "Sequence multi-step async work without nested callbacks — the ControlFlows plugin. Triggers on FControlFlow, QueueStep, QueueWait, QueueConcurrentFlows, ContinueFlow, loading/login/init pipelines. 中文触发：异步流程编排/步骤链/回调地狱/加载流程/初始化管线。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[async flow question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[async flow question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE ControlFlows — 异步步骤编排
 

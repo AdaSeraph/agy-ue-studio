@@ -12,8 +12,8 @@
 # (storing the value a user means is legitimate; storing it silently is the
 # defect, so the `reserved` row is the skill's to say out loud).
 #
-# Usage: bash .claude/scripts/config-set.sh [--local] KEY VALUE [--dry-run] [--root DIR]
-#        bash .claude/scripts/config-set.sh [--local] KEY=VALUE ...
+# Usage: bash scripts/studio/config-set.sh [--local] KEY VALUE [--dry-run] [--root DIR]
+#        bash scripts/studio/config-set.sh [--local] KEY=VALUE ...
 #   KEY         a dotted YAML path, for example modes.review_mode
 #   VALUE       the new value; quote one with spaces ("Systems Design"). KEY=VALUE
 #               splits at the first `=`
@@ -28,9 +28,8 @@
 # quotes it where the file already quotes that key.
 #
 # Where the facts come from, so nothing here is a second copy of them:
-#   enums and the local whitelist  the _yaml_helper_enums and
-#                                  _yaml_helper_locally_overridable constants in
-#                                  .claude/hooks/yaml-helper.sh, read as text
+#   enums and the local whitelist  studio/config-schema.json (enums and
+#                                  locallyOverridable), read via node
 #   reserved keys                  effects-map.md: the `## ` heading above each
 #                                  `> ### RESERVED` banner, split on " and "
 #   known keys                     those two lists, the effects-map headings
@@ -66,7 +65,7 @@
 # Output: TSV, in this order.
 #   file       <project.yaml|project.local.yaml>  <present|absent>
 #   enum       <ok|invalid|none>  <allowed values, or - when the key has no enum>
-#   whitelist  <overridable|locked>  <yaml-helper.sh's list>
+#   whitelist  <overridable|locked>  <studio/config-schema.json locallyOverridable>
 #   reserved   <yes|no>  <the effects-map heading, or ->
 #   known      <yes|no>  <why>; on no, ending "; nearest: KEY" when a known
 #              key is at most two single-character edits away (a typo)
@@ -80,7 +79,7 @@
 # `edit via set-stage.sh` in place of `readback`.
 #
 # Exit codes: 0 done (or a dry run that would be); 1 cannot read the root, the
-# yaml-helper.sh constants or a file, or cannot write; 2 usage error; 3 the value
+# studio/config-schema.json constants or a file, or cannot write; 2 usage error; 3 the value
 # is not in the key's enum; 4 --local on a key that is not on the whitelist;
 # 5 a layout it will not edit; 6 no project.yaml; 7 the value read
 # back is not the one asked for. 3 to 7 write nothing. project.stage exits with
@@ -138,22 +137,29 @@ if [ -n "$ROOT_ARG" ]; then
 else
   cd "$HERE/../.." 2>/dev/null || { echo "config-set: cannot reach the repo root" >&2; exit 1; }
 fi
-YH="$HERE/../hooks/yaml-helper.sh"
-EM="$HERE/../docs/effects-map.md"
-[ -f "$YH" ] || { echo "config-set: $YH is missing; the enums and the whitelist live there" >&2; exit 1; }
+SCHEMA="$HERE/../../studio/config-schema.json"
+EM="$HERE/../../studio/docs/effects-map.md"
+[ -f "$SCHEMA" ] || { echo "config-set: $SCHEMA is missing; the enums and the whitelist live there" >&2; exit 1; }
 [ -f "$EM" ] || { echo "config-set: $EM is missing; the reserved settings live there" >&2; exit 1; }
 [ -f "$HERE/yaml-get.awk" ] || { echo "config-set: $HERE/yaml-get.awk is missing" >&2; exit 1; }
+command -v node >/dev/null 2>&1 || { echo "config-set: node is required to read $SCHEMA" >&2; exit 1; }
 
-# yh_const NAME — the lines of the shell string NAME="\ ... " in yaml-helper.sh.
-yh_const() {
-  awk -v n="$1" '
-    $0 == n "=\"\\" { on = 1; next }
-    on { l = $0; end = (l ~ /"$/); if (end) sub(/"$/, "", l); print l; if (end) exit }
-  ' "$YH"
-}
-ENUMS=$(yh_const _yaml_helper_enums)
-WHITELIST=$(yh_const _yaml_helper_locally_overridable)
-[ -n "$ENUMS" ] && [ -n "$WHITELIST" ] || { echo "config-set: found no enum or whitelist constants in $YH" >&2; exit 1; }
+# Read canonical enums and locallyOverridable from studio/config-schema.json.
+ENUMS=$(node -e '
+  const fs = require("fs");
+  const s = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  for (const src of [s.enums || {}, s.scalarBackCompatEnums || {}]) {
+    for (const [k, vals] of Object.entries(src)) {
+      if (Array.isArray(vals)) console.log(k + "::" + vals.join("|"));
+    }
+  }
+' "$SCHEMA")
+WHITELIST=$(node -e '
+  const fs = require("fs");
+  const s = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  for (const k of (s.locallyOverridable || [])) console.log(k);
+' "$SCHEMA")
+[ -n "$ENUMS" ] && [ -n "$WHITELIST" ] || { echo "config-set: found no enums or locallyOverridable in $SCHEMA" >&2; exit 1; }
 
 # yget FILE KEY — the value at a dotted path, by the one shared reader.
 yget() { YG_PATH="$2" awk -f "$HERE/yaml-get.awk" "$1"; }
@@ -162,11 +168,8 @@ yget() { YG_PATH="$2" awk -f "$HERE/yaml-get.awk" "$1"; }
 TARGET="project.yaml"; [ "$LOCAL" = 1 ] && TARGET="project.local.yaml"
 if [ -f "$TARGET" ]; then printf 'file\t%s\tpresent\n' "$TARGET"; else printf 'file\t%s\tabsent\n' "$TARGET"; fi
 
-# enum: the allowed set is whatever follows `KEY::`. testing.strict is not in
-# the table (its shape is a map of five types); one value written to it is the
-# back-compat boolean, which validate_enum_value in yaml-helper.sh checks too.
+# enum: allowed values come from enums + scalarBackCompatEnums in studio/config-schema.json.
 ALLOWED=$(printf '%s\n' "$ENUMS" | awk -v k="$KEY" 'index($0, k "::") == 1 { print substr($0, length(k) + 3); exit }')
-[ "$KEY" = testing.strict ] && ALLOWED="true|false"
 EXIT=0
 if [ -z "$ALLOWED" ]; then
   printf 'enum\tnone\t-\n'
@@ -181,7 +184,7 @@ fi
 
 # whitelist
 if printf '%s\n' "$WHITELIST" | grep -qxF "$KEY"; then WL=overridable; else WL=locked; fi
-printf 'whitelist\t%s\t%s\n' "$WL" "yaml-helper.sh _yaml_helper_locally_overridable"
+printf 'whitelist\t%s\t%s\n' "$WL" "studio/config-schema.json locallyOverridable"
 [ "$LOCAL" = 1 ] && [ "$WL" = locked ] && [ "$EXIT" = 0 ] && EXIT=4
 
 # headings: every `## ` line of effects-map.md, " and " split, and which of them
@@ -333,7 +336,7 @@ replace_file() {
   fi
   rm -f "$2"
 }
-NEW=$(mktemp "./.ccgs-set-XXXXXX" 2>/dev/null) || { echo "config-set: cannot create a temporary file in $(pwd)" >&2; exit 1; }
+NEW=$(mktemp "./.agy-set-XXXXXX" 2>/dev/null) || { echo "config-set: cannot create a temporary file in $(pwd)" >&2; exit 1; }
 STATUS="$NEW.status"
 ACTION=""; LINE="-"; DUPS=""
 if [ ! -f "$TARGET" ]; then

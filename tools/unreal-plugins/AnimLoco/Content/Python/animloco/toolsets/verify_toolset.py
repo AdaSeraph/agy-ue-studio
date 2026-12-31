@@ -175,7 +175,7 @@ class AnimLocoVerifyTools(unreal.ToolsetDefinition):
     @staticmethod
     def diff_against_distill_golden(
         asset_path: str,
-        distill_project_dir: str = "D:/AnmationBP/_distill/GASPALS"
+        distill_project_dir: str = ""
     ) -> str:
         """L6: Structural diff of a live AnimBlueprint, Blueprint, or ChooserTable against a golden snapshot using dump_diff.
 
@@ -186,18 +186,26 @@ class AnimLocoVerifyTools(unreal.ToolsetDefinition):
 
         Args:
             asset_path: Content path to the AnimBlueprint, Blueprint, or ChooserTable.
-            distill_project_dir: Direct path to a golden .txt/.json file OR path to a _distill/<Project> directory.
+            distill_project_dir: Direct path to a golden .txt/.json file OR path to a snapshot directory (defaults to ANIMLOCO_GOLDEN_DIR env var if omitted).
 
         Returns:
             JSON string reporting diff_mode, structural diff_lines, missing/extra graphs, and honest verdict ("DONE" / "PARTIAL" / "DIFF_FOUND").
         """
+        base_dir = (distill_project_dir or os.environ.get("ANIMLOCO_GOLDEN_DIR", "")).strip()
+        if not base_dir:
+            return envelope(
+                "AnimLocoVerifyTools.diff_against_distill_golden",
+                {"error": "distill_project_dir is required (pass a golden file or directory, or set ANIMLOCO_GOLDEN_DIR)"},
+                ok=False,
+                asset=asset_path,
+            )
+
         asset = unreal.load_asset(asset_path)
         if not asset:
             return envelope("AnimLocoVerifyTools.diff_against_distill_golden", {"error": f"Could not load asset: {asset_path}"}, ok=False)
 
         pkg = asset_path.split(".")[0].strip("/")
         short_name = pkg.rsplit("/", 1)[-1]
-        base_dir = distill_project_dir if distill_project_dir else "D:/AnmationBP/_distill/GASPALS"
 
         # Resolve golden file path
         golden_file = ""
@@ -518,12 +526,24 @@ class AnimLocoVerifyTools(unreal.ToolsetDefinition):
     @toolset_registry.tool_call
     @staticmethod
     def compile_all_project_blueprints(roots: list[str] | None = None) -> str:
-        """T7 Hard Gate: Force-load and compile every Blueprint / AnimBlueprint / WidgetBlueprint across all mounted content roots."""
+        """T7 Hard Gate: Force-load and compile every Blueprint / AnimBlueprint / WidgetBlueprint across all mounted project roots."""
         from animloco.toolsets._helpers import get_ready_asset_registry
 
         ar = get_ready_asset_registry()
         bp_classes = ("Blueprint", "AnimBlueprint", "WidgetBlueprint", "EditorUtilityWidgetBlueprint")
-        scan_roots = roots if roots else ["/Game", "/GASPALS"]
+        if roots:
+            scan_roots = list(roots)
+        else:
+            excluded = {"Engine", "Script", "Temp", "Memory", "Developer", "Interchange"}
+            discovered: set[str] = {"/Game"}
+            try:
+                for sub in ar.get_sub_paths("/", False) or []:
+                    mount = str(sub).strip("/")
+                    if mount and mount not in excluded:
+                        discovered.add(f"/{mount}")
+            except Exception:
+                pass
+            scan_roots = sorted(discovered)
         error_blueprints = []
         compiled_count = 0
         seen = set()
@@ -607,3 +627,40 @@ class AnimLocoVerifyTools(unreal.ToolsetDefinition):
             text = f.read()
         result = gate_audit.audit_cold_boot_log(text)
         return envelope("AnimLocoVerifyTools.audit_cold_boot_log", result, ok=(result["status"] == "PASS"), asset=log_path)
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def simulate_mouse_delta(delta_x: float, delta_y: float, player_index: int = 0) -> str:
+        """T7: Inject MouseX / MouseY axis deltas into the active PIE PlayerController via AnimBuildInputTestLibrary."""
+        pie_worlds = list(unreal.EditorLevelLibrary.get_pie_worlds(False) or [])
+        if not pie_worlds:
+            return envelope("AnimLocoVerifyTools.simulate_mouse_delta", {"error": "No active PIE world"}, ok=False)
+        pc = unreal.GameplayStatics.get_player_controller(pie_worlds[0], int(player_index))
+        if not pc:
+            return envelope("AnimLocoVerifyTools.simulate_mouse_delta", {"error": f"PlayerController[{player_index}] not found"}, ok=False)
+        ok = bool(unreal.AnimBuildInputTestLibrary.simulate_mouse_delta(pc, float(delta_x), float(delta_y)))
+        return envelope("AnimLocoVerifyTools.simulate_mouse_delta", {"delta_x": float(delta_x), "delta_y": float(delta_y), "handled": ok}, ok=ok)
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def inject_key(key_name: str, pressed: bool = True, player_index: int = 0) -> str:
+        """T7: Inject a key press/release into the active PIE PlayerController via AnimBuildGraphLibrary::InjectKey."""
+        pie_worlds = list(unreal.EditorLevelLibrary.get_pie_worlds(False) or [])
+        if not pie_worlds:
+            return envelope("AnimLocoVerifyTools.inject_key", {"error": "No active PIE world"}, ok=False)
+        pc = unreal.GameplayStatics.get_player_controller(pie_worlds[0], int(player_index))
+        if not pc:
+            return envelope("AnimLocoVerifyTools.inject_key", {"error": f"PlayerController[{player_index}] not found"}, ok=False)
+        ok = bool(unreal.AnimBuildGraphLibrary.inject_key(pc, key_name, bool(pressed)))
+        return envelope("AnimLocoVerifyTools.inject_key", {"key": key_name, "pressed": bool(pressed), "handled": ok}, ok=ok)
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def set_play_net_mode(net_mode: int = 0, num_clients: int = 1) -> str:
+        """T7: Configure PIE play net mode (0=Standalone, 1=ListenServer, 2=Client) and client count for replication tests."""
+        prev = [int(x) for x in unreal.AnimBuildGraphLibrary.set_play_net_mode(int(net_mode), int(num_clients))]
+        return envelope(
+            "AnimLocoVerifyTools.set_play_net_mode",
+            {"net_mode": int(net_mode), "num_clients": int(num_clients), "previous": prev},
+            ok=True,
+        )

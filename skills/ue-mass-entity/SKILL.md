@@ -3,7 +3,7 @@ name: ue-mass-entity
 description: "Mass Entity (ECS) for large-scale simulation. Triggers on MassEntity, MassProcessor, MassFragment, MassTag, MassObserver, MassSpawner, MassCrowd, FMassEntityQuery, ForEachEntityChunk, ISM crowds. 中文触发：Mass/ECS/大规模实体/人群模拟。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[Mass Entity question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[Mass Entity question]` | Portability: `universal` | Version: `1.1.0`
 
 # UE Mass Entity Framework
 

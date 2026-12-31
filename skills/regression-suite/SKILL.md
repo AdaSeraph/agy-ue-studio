@@ -3,9 +3,9 @@ name: regression-suite
 description: "Map test coverage to GDD critical paths, find fixed bugs lacking regression tests, flag drift from new features."
 ---
 
-> **AGY Skill Meta** — Arguments: `[update | audit | report]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, AskUserQuestion, Agent, Bash(bash "*/.claude/skills/regression-suite/../../hooks/yaml-helper.sh" resolve_config *)`
+> **AGY Skill Meta** — Arguments: `[update | audit | report]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,qa.level,system_overrides`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,qa.level,system_overrides` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,qa.level,system_overrides`).
 
 Resolved above — use as-is. No block → defaults in
 `studio/docs/config-resolution.md`.
@@ -113,9 +113,8 @@ scope the scan by each system's workflow tier (resolved above):
 
 (Tier affects `audit` mode only; `update` and `report` modes are tier-independent.)
 
-Read each GDD by section: find the headings you need with the Grep tool (pattern
-`^#`, content mode) and Read those ranges with offset and limit. At `full` that
-is every section, read in ranges, since a whole-file Read over 40 KB is refused.
+Read each GDD by section: find the headings you need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`). At `full` that
+is every section, read in ranges, since a whole-file `view_file` over 40 KB is refused.
 
 For each in-scope MVP-tier system's GDD, extract:
 - Acceptance Criteria (these define the critical paths)
@@ -184,7 +183,7 @@ Check for drift indicators:
 - Stories completed this sprint with no corresponding test files in `tests/`
 - New systems added to `systems-index.md` since the last regression-suite update
 - GDD sections added or revised since the regression suite was last updated
-  (use Grep on GDD file modification hints if available, or ask the user)
+  (use `rg` / `grep_search` on GDD file modification hints if available, or ask the user)
 - `tests/regression-suite.md` last-updated date vs. current date — if gap >
   2 sprints, flag as likely stale
 
@@ -288,7 +287,7 @@ In `update` or `audit` mode, ask: "May I write/update `tests/regression-suite.md
 regression suite manifest?"
 
 For `update` mode: append new entries; never remove existing entries
-(use `Edit` with targeted insertions).
+(use `edit_file` / `replace_file_content` with targeted insertions).
 For `audit` mode: rewrite the full manifest with updated coverage data.
 For `report` mode: do not write anything.
 

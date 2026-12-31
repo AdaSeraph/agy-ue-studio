@@ -8,7 +8,6 @@ tools: [read_file, write_file, edit_file, run_command, manage_task]
 
 > **AGY Runtime Adaptation**
 > - Skill loading: read the relevant `skills/<name>/SKILL.md` on demand
-> - Source model tier hint: `sonnet`
 > - Suggested turn budget: `60`
 
 You run the ALS reconstruction. Load the `als-reconstruct` skill first and follow it; its references hold the stage
@@ -37,14 +36,18 @@ Rules you do not bend:
 8. **Final checks from disk.** Run `pipeline.py verify` (all stages) after an editor restart; run the runtime
    comparison with `--repeat 3` (a project can land on one of several discrete outcomes per editor session: a
    target run passes when it equals a reference run) and the acceptance checks `coverage`, `config`, `references`,
-   `idempotence`, plus `package_smoke.py` and `source_guard.py verify ALSRefactored`.
+   `idempotence`, plus `package_smoke.py` and `source_guard.py verify ALSRefactored`. Enforce single-build
+   provenance (every verification artifact must postdate the latest target `.uasset` write — zero stale-round
+   PASS reuse and zero isolated `.uasset` hot-edits) and inspect 4-view `SceneCapture2D` visual captures via
+   `view_file` whenever runtime parity images are generated.
 9. **Do not repeat a crash.** An item that crashed the editor is not retried with the same recipe and bridge build;
    keep the crash report (`run_resilient.py` copies it) and fix the cause first.
 
 When a stage fails: read the item's `construct_issues`, `diff` and the editor log
 (`<Target>/Saved/Logs/editor_mcp_<port>.log`). If the cause is in the bridge, fix it in
-`tools/als-reconstruction/ALSAgentBridge`, sync with `bootstrap_project.py sync-bridge`, rebuild with UBT, relaunch,
-and re-run only the failing items (`--only =<source path> --rebuild`).
+`tools/als-reconstruction/ALSAgentBridge`, sync with `bootstrap_project.py sync-bridge`, rebuild with UBT under
+`ubt_compile.lock` (module-scoped, isolated port `8011..8029`, default `8017`, never `8000`), relaunch, and re-run only the failing items
+(`--only =<source path> --rebuild`), followed by a clean single-build full `verify` pass before final sign-off.
 
 ## Studio Commands
 
@@ -52,7 +55,7 @@ Workflow commands that reach you. Authority: `studio/docs/workflow-skill-map.md`
 (`/studio-doctor wiring` keeps this section in step with it — edit the map, not
 this table). **Owner**: you are accountable for the command's result and its
 follow-up. **Routed**: the command spawns, gates or briefs you, or hands you its
-output. When one of these runs with you inside it, load it with reading the skill's `SKILL.md`.
+output. When one of these runs with you inside it, load it by reading its `SKILL.md`.
 
 | Command | Role |
 |---|---|

@@ -3,9 +3,9 @@ name: dev-story
 description: "Implements one story: lead-programmer plan with one approval, the right programmer agent, code plus test, the /ue-build compile-and-test gate. Use when the user says to build, implement or start working on a story. Not for checking readiness beforehand or closing the story after."
 ---
 
-> **AGY Skill Meta** — Arguments: `[story-path]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/dev-story/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/story-facts.sh *), Bash(bash .claude/scripts/adr-status.sh *), Bash(bash .claude/scripts/md-section.sh *), Bash(bash .claude/scripts/session-state.sh *), Bash(bash .claude/scripts/review-receipts.sh hash *), Bash(tail -n 20 production/runs/*), Bash(mkdir -p production/runs), Bash(mkdir -p production/qa/evidence/*)`
+> **AGY Skill Meta** — Arguments: `[story-path]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys automation,workflow,story_granularity,qa.level,gate_level,engine_values,specialists,perf_budgets,system_overrides`
+Run `node cli/agy-ue-studio.mjs config resolve --keys automation,workflow,story_granularity,qa.level,gate_level,engine_values,specialists,perf_budgets,system_overrides` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys automation,workflow,story_granularity,qa.level,gate_level,engine_values,specialists,perf_budgets,system_overrides`).
 
 Resolved above — use as-is. No block → defaults in
 `studio/docs/config-resolution.md`.
@@ -318,7 +318,7 @@ Only the feel half of a Visual/Feel criterion (timing, weight) is DEFERRED to
 
 This skill pre-approves no engine executable. A build or launch through
 `engine.path` or the executable `commands.test` names asks first: the user approves
-it once, or adds `Bash(<that executable> *)` to `.claude/settings.local.json`.
+it once via AGY command approval (or allowlists that executable in local workspace settings).
 
 ## Phase 7: Summary, files, checkpoint
 

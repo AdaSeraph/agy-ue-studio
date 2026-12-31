@@ -3,7 +3,7 @@ name: ue-cpp-foundations
 description: "UE C++ fundamentals. Triggers on UPROPERTY, UFUNCTION, UCLASS, USTRUCT, UENUM, TArray, TMap, delegates, FString/FName/FText, TObjectPtr, TWeakObjectPtr, garbage collection, UObject lifetime, UE_LOG, subsystems. 中文触发：UE C++/反射宏/容器/委托/垃圾回收/智能指针。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[class, macro or C++ question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.2.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[class, macro or C++ question]` | Portability: `universal` | Version: `1.2.0`
 
 # UE C++ Foundations
 

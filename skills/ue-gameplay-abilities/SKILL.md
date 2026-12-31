@@ -3,7 +3,7 @@ name: ue-gameplay-abilities
 description: "Lyra + GAS (☆ layer 2): GAS the Lyra way. Triggers on GameplayAbility, ASC, GameplayEffect, AttributeSet, gameplay tags, native tags, GameplayMessageSubsystem, ability input, damage execution, gameplay cues, ability not activating. 中文触发：GAS/技能/属性集/效果/伤害计算/Gameplay Tag/标签/游戏消息。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[ability, effect or attribute question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[ability, effect or attribute question]` | Portability: `universal`
 
 # GAS Architecture (Lyra Reference Implementation)
 

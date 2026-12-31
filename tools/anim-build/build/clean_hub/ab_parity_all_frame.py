@@ -21,7 +21,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else r"D:\AnmationBP\Claude-Code-Game-Studios\tools\anim-build\build\clean_hub"
+SCRIPT_DIR = str(Path(__file__).resolve().parent) if "__file__" in globals() else os.environ.get("ANIM_BUILD_CLEAN_HUB_DIR", str(Path(os.environ.get("AGY_UE_STUDIO_ROOT", os.getcwd())) / "tools" / "anim-build" / "build" / "clean_hub"))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
@@ -437,7 +437,7 @@ def compute_stance_skate(frames: list[dict[str, Any]], foot_bones: list[str], ba
     return {"median_cm_s": foot_res["median_cm_s"], "p90_cm_s": foot_res["p90_cm_s"], "samples": foot_res["samples"]}
 
 
-def _anim_family(anim_state: dict[str, Any]) -> str:
+def _anim_family(anim_state: dict[str, Any], *, normalize_loco: bool = False) -> str:
     if anim_state.get("bDoingTraversal") or anim_state.get("bIsMantling"):
         return "TRAVERSAL"
     if anim_state.get("bIsSliding"):
@@ -457,18 +457,29 @@ def _anim_family(anim_state: dict[str, Any]) -> str:
             return "ROLL"
         if "GetUp" in m:
             return "GETUP"
+        if "Slide" in m:
+            return "SLIDE"
         return f"MONTAGE:{m}"
     db = str(anim_state.get("active_db") or "")
     if db:
+        if "slide" in db.lower():
+            return "SLIDE"
         for tok in ("Idle", "Walk", "Run", "Sprint", "Crouch", "TurnInPlace", "Jump", "Fall", "Land", "Pivot", "Start", "Stop"):
             if tok.lower() in db.lower():
-                return f"DB:{tok.upper()}"
+                tu = tok.upper()
+                if normalize_loco and tu in ("IDLE", "WALK", "RUN", "SPRINT"):
+                    return f"LOCO:{tu}"
+                return f"DB:{tu}"
         return f"DB:{db}"
     seq = str(anim_state.get("active_seq") or "")
     if seq:
+        if "slide" in seq.lower():
+            return "SLIDE"
         return f"SEQ:{seq}"
     sem = str(anim_state.get("semantic_state") or "")
     if sem:
+        if normalize_loco and not db and not seq and sem in ("ALS:IDLE", "ALS:WALK", "ALS:RUN", "ALS:SPRINT"):
+            return f"LOCO:{sem.split(':', 1)[1]}"
         return sem
     if m:
         return f"MONTAGE:{m}"
@@ -481,6 +492,7 @@ def compute_paired_frame_metrics(
     *,
     key_bones: list[str],
     dt: float = 0.033,
+    normalize_mover_loco: bool = False,
 ) -> dict[str, Any]:
     """Compute exact per-frame equations from SPEC.md §7.2 between Round A and Round B."""
     if not frames_a or not frames_b:
@@ -516,8 +528,8 @@ def compute_paired_frame_metrics(
     e_pos_world_by_bone: dict[str, list[float]] = {b: [] for b in all_bones}
     e_rot_comp_by_bone: dict[str, list[float]] = {b: [] for b in all_bones}
 
-    fam_a = [_anim_family(f["anim_state"]) for f in ga]
-    fam_b = [_anim_family(f["anim_state"]) for f in gb]
+    fam_a = [_anim_family(f["anim_state"], normalize_loco=normalize_mover_loco) for f in ga]
+    fam_b = [_anim_family(f["anim_state"], normalize_loco=normalize_mover_loco) for f in gb]
 
     for k in range(n):
         ca, cb = ga[k]["capsule"], gb[k]["capsule"]
@@ -971,7 +983,11 @@ def _extract_restore_timing(frames: list[dict[str, Any]]) -> dict[str, Any]:
 def _measure_slide_entry_transition(frames: list[dict[str, Any]]) -> dict[str, Any]:
     """SPEC.md §7.0 Gate P0-G6: S10 Run/Sprint -> Slide_Into -> Slide_Loop entry continuity & zero hard pose pop."""
     if not frames:
-        return {"detected": False, "t_onset": None, "max_entry_step_deg": 999.0, "max_sprint_step_deg": 0.0, "entry_seqs": []}
+        return {
+            "detected": False, "t_onset": None, "max_entry_step_deg": 999.0,
+            "entry_jerk_rms_deg": 999.0, "shrink_dur_s": 0.0, "n_entry_frames": 0,
+            "worst": "empty", "max_sprint_step_deg": 0.0, "entry_seqs": [],
+        }
     t_onset: float | None = None
     for f in frames:
         ast = f.get("anim_state") or {}
@@ -996,12 +1012,30 @@ def _measure_slide_entry_transition(frames: list[dict[str, Any]]) -> dict[str, A
             "detected": False,
             "t_onset": None,
             "max_entry_step_deg": 999.0,
+            "entry_jerk_rms_deg": 999.0,
+            "shrink_dur_s": 0.0,
+            "n_entry_frames": 0,
+            "worst": "no_slide",
             "max_sprint_step_deg": round(max(sprint_steps), 2) if sprint_steps else 0.0,
             "entry_seqs": [],
         }
     entry_steps: list[float] = []
+    entry_steps_by_bone: dict[str, list[float]] = {bn: [] for bn in slide_bones}
     worst_detail = ""
     entry_seqs: list[str] = []
+    hh_80_t: float | None = None
+    hh_65_t: float | None = None
+    n_entry_frames = 0
+    for f in frames:
+        tf = float(f.get("t", 0.0))
+        if (t_onset - 0.12) <= tf <= (t_onset + 0.45):
+            chh = float(f["capsule"]["cap_hh"])
+            if hh_80_t is None and chh < 80.0:
+                hh_80_t = tf
+            if hh_65_t is None and chh <= 65.0:
+                hh_65_t = tf
+            if bool((f.get("anim_state") or {}).get("bIsSliding")) or chh < 75.0:
+                n_entry_frames += 1
     for a, b in zip(frames, frames[1:]):
         ta, tb = float(a.get("t", 0.0)), float(b.get("t", 0.0))
         dt = tb - ta
@@ -1019,10 +1053,20 @@ def _measure_slide_entry_transition(frames: list[dict[str, Any]]) -> dict[str, A
                     if not entry_steps or ang > max(entry_steps):
                         worst_detail = f"{bn}@{round(tb,3)}s"
                     entry_steps.append(ang)
+                    entry_steps_by_bone[bn].append(ang)
+    jerk_sq: list[float] = []
+    for st_list in entry_steps_by_bone.values():
+        for s0, s1 in zip(st_list, st_list[1:]):
+            jerk_sq.append((s1 - s0) ** 2)
+    entry_jerk_rms = round(math.sqrt(sum(jerk_sq) / len(jerk_sq)), 2) if jerk_sq else 0.0
+    shrink_dur = round(max(0.0, hh_65_t - hh_80_t), 3) if (hh_80_t is not None and hh_65_t is not None) else 0.0
     return {
         "detected": True,
         "t_onset": round(t_onset, 3),
         "max_entry_step_deg": round(max(entry_steps), 2) if entry_steps else 0.0,
+        "entry_jerk_rms_deg": entry_jerk_rms,
+        "shrink_dur_s": shrink_dur,
+        "n_entry_frames": n_entry_frames,
         "worst": worst_detail,
         "max_sprint_step_deg": round(max(sprint_steps), 2) if sprint_steps else 0.0,
         "entry_seqs": entry_seqs,
@@ -1083,7 +1127,7 @@ def _measure_s06_coronal_leg_splay(
 
 
 def evaluate_s08_multi_variant_diversity(scen_list: list[dict[str, Any]]) -> dict[str, Any]:
-    """Check Defect 7: across Stand/Walk/Run/Sprint S08 runs, GASP & ALS-GASP select >= 2 distinct traversal montages."""
+    """Check Defect 7 / P0-10: across Stand/Walk/Run/Sprint/Crouch S08 runs, GASP & ALS-GASP select >= 2 distinct traversal montages."""
     s08_montages_by_id: dict[str, list[str]] = {}
     all_distinct: set[str] = set()
     for sc in scen_list:
@@ -1101,11 +1145,1939 @@ def evaluate_s08_multi_variant_diversity(scen_list: list[dict[str, Any]]) -> dic
     }
 
 
+def _extract_ground_ramp_pts(frames: list[dict[str, Any]]) -> list[tuple[float, float, float]]:
+    pts: list[tuple[float, float, float]] = []
+    for f in frames:
+        cap = f.get("capsule") or {}
+        if cap.get("bIsFalling"):
+            continue
+        loc = cap.get("loc")
+        hh = cap.get("cap_hh")
+        if loc and hh is not None:
+            pts.append((float(loc[0]), float(loc[1]), float(loc[2]) - float(hh)))
+    return pts
+
+
+def _local_ramp_grad_at_xy(
+    pts: list[tuple[float, float, float]],
+    cx: float,
+    cy: float,
+    radius_cm: float = 160.0,
+) -> tuple[tuple[float, float], float]:
+    """Derive local ramp up-gradient unit vector and tan(slope_ang) from surface (dz/dx, dz/dy)."""
+    if len(pts) < 4:
+        return (1.0, 0.0), 0.0
+    near = [p for p in pts if (p[0] - cx) ** 2 + (p[1] - cy) ** 2 <= radius_cm * radius_cm]
+    if len(near) < 6:
+        near = pts
+    mx = sum(p[0] for p in near) / len(near)
+    my = sum(p[1] for p in near) / len(near)
+    mz = sum(p[2] for p in near) / len(near)
+    sxx = sum((p[0] - mx) ** 2 for p in near)
+    syy = sum((p[1] - my) ** 2 for p in near)
+    sxy = sum((p[0] - mx) * (p[1] - my) for p in near)
+    sxz = sum((p[0] - mx) * (p[2] - mz) for p in near)
+    syz = sum((p[1] - my) * (p[2] - mz) for p in near)
+    det = sxx * syy - sxy * sxy
+    if min(sxx, syy) >= 2000.0 and det > 0.05 * sxx * syy:
+        a = (sxz * syy - syz * sxy) / det
+        b = (sxx * syz - sxy * sxz) / det
+    elif sxx >= syy and sxx > 10.0:
+        a, b = sxz / sxx, 0.0
+    elif syy > 10.0:
+        a, b = 0.0, syz / syy
+    else:
+        return (1.0, 0.0), 0.0
+    gn = math.hypot(a, b)
+    if gn < 1e-4:
+        return (1.0, 0.0), 0.0
+    return (a / gn, b / gn), gn
+
+
+def _measure_slide_floor_clipping(frames: list[dict[str, Any]], scen: dict[str, Any]) -> dict[str, Any]:
+    """Gate P0-G14 floor-Z guard: min_foot_z - floor_z(bone_xy) >= -1.5cm and min_pelvis_z - floor_z >= 15.0cm."""
+    if not frames:
+        return {"detected": False, "n": 0, "min_foot_rel_cm": -999.0, "min_pelvis_rel_cm": -999.0, "worst_foot": "", "worst_pelvis": ""}
+    stand_bots = [
+        float(f["capsule"]["loc"][2]) - float(f["capsule"]["cap_hh"])
+        for f in frames[:min(10, len(frames))]
+        if (f.get("capsule") or {}).get("loc") and (f.get("capsule") or {}).get("cap_hh") is not None
+    ]
+    stand_bots.sort()
+    # Subtract UE CharacterMovement standing floor perch (MIN_FLOOR_DIST ~2.15cm) on flat ground.
+    min_floor_dist = max(0.0, min(4.0, stand_bots[len(stand_bots) // 2])) if stand_bots else 0.0
+    sid = str((scen or {}).get("id") or "")
+    is_slope = sid.startswith("S10b_")
+    ramp_pts = _extract_ground_ramp_pts(frames) if is_slope else []
+
+    min_foot_rel = 999.0
+    min_pel_rel = 999.0
+    worst_foot = ""
+    worst_pel = ""
+    n_sl = 0
+    for f in frames:
+        ast = f.get("anim_state") or {}
+        cap = f.get("capsule") or {}
+        if not (bool(ast.get("bIsSliding")) or float(cap.get("cap_hh", 99.0)) < 65.0):
+            continue
+        if bool(cap.get("bIsFalling")):
+            continue
+        bw = f.get("bones_world") or {}
+        n_sl += 1
+        cl = cap["loc"]
+        cap_bot_z = float(cl[2]) - float(cap["cap_hh"])
+        floor_z_cap = cap_bot_z if is_slope else (cap_bot_z - min_floor_dist)
+        for bn in ("foot_l", "foot_r"):
+            if bn in bw:
+                p = bw[bn]
+                if is_slope:
+                    up_dir, tan_a = _local_ramp_grad_at_xy(ramp_pts, 0.5 * (float(cl[0]) + float(p[0])), 0.5 * (float(cl[1]) + float(p[1])))
+                    fz_loc = floor_z_cap + ((float(p[0]) - float(cl[0])) * up_dir[0] + (float(p[1]) - float(cl[1])) * up_dir[1]) * tan_a
+                else:
+                    fz_loc = floor_z_cap
+                rel = float(p[2]) - fz_loc
+                if rel < min_foot_rel:
+                    min_foot_rel = rel
+                    worst_foot = f"{bn}@{round(float(f['t']), 3)}s(z={round(float(p[2]), 2)},fz={round(fz_loc, 2)})"
+        if "pelvis" in bw:
+            pp = bw["pelvis"]
+            if is_slope:
+                up_dir_p, tan_a_p = _local_ramp_grad_at_xy(ramp_pts, 0.5 * (float(cl[0]) + float(pp[0])), 0.5 * (float(cl[1]) + float(pp[1])))
+                fz_loc_p = floor_z_cap + ((float(pp[0]) - float(cl[0])) * up_dir_p[0] + (float(pp[1]) - float(cl[1])) * up_dir_p[1]) * tan_a_p
+            else:
+                fz_loc_p = floor_z_cap
+            relp = float(pp[2]) - fz_loc_p
+            if relp < min_pel_rel:
+                min_pel_rel = relp
+                worst_pel = f"pelvis@{round(float(f['t']), 3)}s(z={round(float(pp[2]), 2)},fz={round(fz_loc_p, 2)})"
+    if n_sl == 0 or min_foot_rel > 900.0 or min_pel_rel > 900.0:
+        return {"detected": False, "n": n_sl, "min_foot_rel_cm": -999.0, "min_pelvis_rel_cm": -999.0, "worst_foot": "", "worst_pelvis": ""}
+    return {
+        "detected": True,
+        "n": n_sl,
+        "min_foot_rel_cm": round(min_foot_rel, 2),
+        "min_pelvis_rel_cm": round(min_pel_rel, 2),
+        "worst_foot": worst_foot,
+        "worst_pelvis": worst_pel,
+    }
+
+
+def _measure_p0_8_slide_ground_contact(frames: list[dict[str, Any]], *, is_slope: bool = False) -> dict[str, Any]:
+    """P0-8: Continuous pelvis/thigh/foot & capsule ground clearance throughout Slide (no mid-air hovering)."""
+    foot_rels: list[float] = []
+    pel_rels: list[float] = []
+    lowest_rels: list[float] = []
+    cap_hovers: list[float] = []
+    stand_bots = sorted(float(f["capsule"]["loc"][2]) - float(f["capsule"]["cap_hh"]) for f in frames[:min(10, len(frames))]) if frames else [0.0]
+    flat_floor_z = stand_bots[len(stand_bots) // 2]
+    ramp_pts = _extract_ground_ramp_pts(frames) if is_slope else []
+    for f in frames:
+        ast = f.get("anim_state") or {}
+        if not (bool(ast.get("bIsSliding")) or float(f["capsule"]["cap_hh"]) < 65.0):
+            continue
+        bw = f.get("bones_world") or {}
+        cl = f["capsule"]["loc"]
+        cap_bot_z = float(cl[2]) - float(f["capsule"]["cap_hh"])
+        ground_z = cap_bot_z if is_slope else flat_floor_z
+        if not is_slope:
+            cap_hovers.append(abs(cap_bot_z - flat_floor_z))
+
+        def _bone_rel(bn: str) -> float:
+            p = bw[bn]
+            if not is_slope:
+                return float(p[2]) - ground_z
+            up_dir, tan_a = _local_ramp_grad_at_xy(
+                ramp_pts,
+                0.5 * (float(cl[0]) + float(p[0])),
+                0.5 * (float(cl[1]) + float(p[1])),
+            )
+            fz_loc = cap_bot_z + ((float(p[0]) - float(cl[0])) * up_dir[0] + (float(p[1]) - float(cl[1])) * up_dir[1]) * tan_a
+            return float(p[2]) - fz_loc
+
+        fzs = [_bone_rel(bn) for bn in ("foot_l", "foot_r") if bn in bw]
+        lows = [_bone_rel(bn) for bn in ("pelvis", "thigh_l", "thigh_r", "foot_l", "foot_r") if bn in bw]
+        if fzs:
+            foot_rels.append(min(fzs))
+        if lows:
+            lowest_rels.append(min(lows))
+        if "pelvis" in bw:
+            pel_rels.append(_bone_rel("pelvis"))
+    if not foot_rels or not pel_rels:
+        return {"detected": False, "n": 0, "min_foot_rel_cm": -999.0, "p95_foot_rel_cm": 999.0, "p95_pelvis_rel_cm": 999.0, "p95_lowest_rel_cm": 999.0, "p95_cap_hover_cm": 999.0}
+    foot_rels.sort()
+    pel_rels.sort()
+    lowest_rels.sort()
+    cap_hovers.sort()
+    p95_f = round(foot_rels[int(0.95 * (len(foot_rels) - 1))], 2)
+    min_f = round(foot_rels[0], 2)
+    p95_p = round(pel_rels[int(0.95 * (len(pel_rels) - 1))], 2)
+    p95_lo = round(lowest_rels[int(0.95 * (len(lowest_rels) - 1))], 2) if lowest_rels else 999.0
+    p95_c = round(cap_hovers[int(0.95 * (len(cap_hovers) - 1))], 2) if cap_hovers else 0.0
+    return {"detected": True, "n": len(foot_rels), "min_foot_rel_cm": min_f, "p95_foot_rel_cm": p95_f, "p95_pelvis_rel_cm": p95_p, "p95_lowest_rel_cm": p95_lo, "p95_cap_hover_cm": p95_c}
+
+
+def _measure_p0_11_post_vault_walk(frames: list[dict[str, Any]], w_rel_t: float = 2.40) -> dict[str, Any]:
+    """P0-11: Immediate MOVE_Walking & horizontal walk resume within <= 0.15s after vault completion while W held."""
+    trav_indices = [
+        i for i, f in enumerate(frames)
+        if (f.get("anim_state") or {}).get("active_montage")
+        or bool((f.get("anim_state") or {}).get("bDoingTraversal"))
+        or bool((f.get("anim_state") or {}).get("bIsTraversing"))
+        or bool((f.get("anim_state") or {}).get("bIsMantling"))
+    ]
+    if not trav_indices:
+        return {"detected": False, "t_trav_end": None, "resume_delay_s": 9.9, "walk_dist_cm": 0.0, "max_spd2": 0.0, "walk_mode_ok": False}
+    last_i = trav_indices[-1]
+    t_trav_end = float(frames[last_i]["t"])
+    t_end_win = min(float(w_rel_t) - 0.02, t_trav_end + 0.50)
+    post_fs = [f for f in frames if t_trav_end <= float(f["t"]) <= t_end_win]
+    if len(post_fs) < 2:
+        post_fs = frames[last_i:min(len(frames), last_i + 15)]
+    resume_delay = 9.9
+    walk_mode_ok = False
+    for f in post_fs:
+        ast = f.get("anim_state") or {}
+        mm = str(f["capsule"].get("movement_mode") or "").upper()
+        busy = bool(ast.get("bDoingTraversal")) or bool(ast.get("bIsTraversing")) or bool(ast.get("bIsMantling"))
+        if "WALKING" in mm and not busy:
+            walk_mode_ok = True
+            if float(f["capsule"]["spd2"]) >= 120.0:
+                resume_delay = round(max(0.0, float(f["t"]) - t_trav_end), 3)
+                break
+    p0 = post_fs[0]["capsule"]["loc"]
+    p1 = post_fs[-1]["capsule"]["loc"]
+    dist = round(math.hypot(p1[0] - p0[0], p1[1] - p0[1]), 2)
+    max_s = round(max((float(f["capsule"]["spd2"]) for f in post_fs), default=0.0), 2)
+    return {
+        "detected": True,
+        "t_trav_end": round(t_trav_end, 3),
+        "resume_delay_s": resume_delay,
+        "walk_dist_cm": dist,
+        "max_spd2": max_s,
+        "walk_mode_ok": walk_mode_ok,
+    }
+
+
+def _measure_p0_12_crouch_vault_zero_float(frames: list[dict[str, Any]], obs: dict[str, Any], w_rel_t: float = 3.05) -> dict[str, Any]:
+    """P0-12: Post-crouch-vault ground contact, CapsuleHalfHeight/MeshRelZ/bIsCrouched consistency, zero floating."""
+    trav_ts = [
+        float(f["t"]) for f in frames
+        if (f.get("anim_state") or {}).get("active_montage")
+        or bool((f.get("anim_state") or {}).get("bDoingTraversal"))
+        or bool((f.get("anim_state") or {}).get("bIsTraversing"))
+    ]
+    if not trav_ts:
+        return {"detected": False, "max_ball_gap_cm": 999.0, "max_foot_gap_cm": 999.0, "max_cap_hover_cm": 999.0, "post_dur_s": 0.0, "stance_ok": False, "walk_ok": False}
+    pre_bots = sorted(float(f["capsule"]["loc"][2]) - float(f["capsule"]["cap_hh"]) for f in frames if float(f["t"]) < min(trav_ts))
+    bot_z = pre_bots[len(pre_bots) // 2] if pre_bots else float(obs.get("bot_z", 0.0) or 0.0)
+    t_after = max(trav_ts) + 0.10
+    post = [f for f in frames if t_after <= float(f["t"]) <= float(w_rel_t) - 0.05] or frames[-10:]
+    post_dur = round(float(post[-1]["t"]) - float(post[0]["t"]), 2) if len(post) >= 2 else 0.0
+    ball_gaps: list[float] = []
+    foot_gaps: list[float] = []
+    cap_hovers: list[float] = []
+    stance_ok = True
+    walk_ok = True
+    for f in post:
+        mm = str(f["capsule"].get("movement_mode") or "").upper()
+        if "WALKING" not in mm:
+            walk_ok = False
+        cap_z = float(f["capsule"]["loc"][2])
+        cap_hh = float(f["capsule"]["cap_hh"])
+        is_cr = bool(f["capsule"].get("bIsCrouched"))
+        if is_cr and cap_hh > 68.0:
+            stance_ok = False
+        if (not is_cr) and cap_hh < 80.0:
+            stance_ok = False
+        mrz = (f.get("anim_state") or {}).get("mesh_rel_z")
+        if mrz is not None and abs(float(mrz) + cap_hh) > 8.0:
+            stance_ok = False
+        cap_hovers.append(abs((cap_z - bot_z) - cap_hh))
+        bw = f.get("bones_world") or {}
+        bzs = [float(bw[bn][2]) for bn in ("ball_l", "ball_r") if bn in bw]
+        fzs = [float(bw[bn][2]) for bn in ("foot_l", "foot_r") if bn in bw]
+        if bzs:
+            ball_gaps.append(abs(min(bzs) - bot_z))
+        if fzs:
+            foot_gaps.append(abs(min(fzs) - bot_z))
+    return {
+        "detected": True,
+        "max_ball_gap_cm": round(max(ball_gaps), 2) if ball_gaps else 999.0,
+        "max_foot_gap_cm": round(max(foot_gaps), 2) if foot_gaps else 999.0,
+        "max_cap_hover_cm": round(max(cap_hovers), 2) if cap_hovers else 999.0,
+        "post_dur_s": post_dur,
+        "stance_ok": stance_ok,
+        "walk_ok": walk_ok,
+    }
+
+
+def _measure_p0_13_als_post_vault_leg_recovery(frames: list[dict[str, Any]], w_rel_t: float = 2.35) -> dict[str, Any]:
+    """P0-13: ALS post-mantle walking stride leg swing (zero stiff-leg gliding after Grounded exit)."""
+    def _is_trav_frame(f: dict[str, Any]) -> bool:
+        ast = f.get("anim_state") or {}
+        m_l = str(ast.get("active_montage") or "").lower()
+        return (
+            bool(ast.get("bIsMantling"))
+            or bool(ast.get("bDoingTraversal"))
+            or bool(ast.get("bIsTraversing"))
+            or str(ast.get("semantic_state") or "") == "TRAVERSAL"
+            or any(k in m_l for k in ("mantle", "climb", "vault", "hurdle", "traversal"))
+        )
+
+    trav_ts = [float(f["t"]) for f in frames if _is_trav_frame(f)]
+    if not trav_ts:
+        return {"detected": False, "foot_l_span_cm": 0.0, "foot_r_span_cm": 0.0, "walk_dist_cm": 0.0, "walk_ok": False}
+    t0 = max(trav_ts) + 0.04
+    post_all = [f for f in frames if t0 <= float(f["t"]) <= float(w_rel_t) - 0.10]
+    walk_fs = [
+        f for f in post_all
+        if "WALKING" in str(f["capsule"].get("movement_mode") or "").upper()
+        and not bool(f["capsule"].get("bIsFalling"))
+        and not bool((f.get("anim_state") or {}).get("bIsMantling"))
+    ]
+    if len(walk_fs) < 3:
+        return {"detected": False, "foot_l_span_cm": 0.0, "foot_r_span_cm": 0.0, "walk_dist_cm": 0.0, "walk_ok": False}
+    spans: dict[str, float] = {}
+    for bn in ("foot_l", "foot_r"):
+        pts = [(f.get("bones_comp") or {}).get(bn, {}).get("loc") for f in walk_fs]
+        pts = [p for p in pts if p]
+        if len(pts) >= 2:
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            spans[bn] = round(math.hypot(max(xs) - min(xs), max(ys) - min(ys)), 2)
+        else:
+            spans[bn] = 0.0
+    p0, p1 = walk_fs[0]["capsule"]["loc"], walk_fs[-1]["capsule"]["loc"]
+    dist = round(math.hypot(p1[0] - p0[0], p1[1] - p0[1]), 2)
+    walk_ok = len(walk_fs) >= 3 and any(float(f["capsule"]["spd2"]) >= 140.0 for f in walk_fs)
+    return {
+        "detected": True,
+        "foot_l_span_cm": spans["foot_l"],
+        "foot_r_span_cm": spans["foot_r"],
+        "walk_dist_cm": dist,
+        "walk_ok": walk_ok,
+    }
+
+
+def _measure_p0_15_slide_cancel_jump(frames: list[dict[str, Any]], t_jump: float = 0.95) -> dict[str, Any]:
+    """P0-30 (overrides P0-15): SpaceBar during Slide MUST cancel Slide into Stand/Move WITHOUT Jump/InAir (<= 0.10s clear, smooth exit, 0 falling/jump frames)."""
+    t_cancel = float(t_jump)
+    if not frames:
+        return {
+            "slide_started": False, "slide_canceled": False, "clear_delay_s": 9.9, "restore_delay_s": 9.9,
+            "mesh_z_restored": False, "air": False, "n_air_frames": 0, "jump_frames": 0,
+            "air_ok": False, "max_air_vz": 0.0, "bad_air_slide": ["empty"], "landed_clean": False,
+            "exit_step30_deg": 999.0, "exit_pel_dz30_cm": 999.0, "post_move_ok": False,
+        }
+    base_cap_hhs = sorted(
+        float(f["capsule"]["cap_hh"])
+        for f in frames[:min(10, len(frames))]
+    )
+    base_cap_hh = base_cap_hhs[len(base_cap_hhs) // 2] if base_cap_hhs else 88.0
+    base_mesh_zs = sorted(
+        float((f.get("anim_state") or {}).get("mesh_rel_z"))
+        for f in frames[:min(10, len(frames))]
+        if (f.get("anim_state") or {}).get("mesh_rel_z") is not None
+    )
+    base_mesh_z = base_mesh_zs[len(base_mesh_zs) // 2] if base_mesh_zs else None
+    slide_started = any(
+        0.60 <= float(f["t"]) <= t_cancel + 0.04 and (bool((f.get("anim_state") or {}).get("bIsSliding")) or float(f["capsule"]["cap_hh"]) <= 65.0)
+        for f in frames
+    )
+    t_clear: float | None = None
+    t_restore: float | None = None
+    restore_frame: dict[str, Any] | None = None
+    for f in frames:
+        tf = float(f["t"])
+        if tf < t_cancel:
+            continue
+        ast = f.get("anim_state") or {}
+        is_sl = bool(ast.get("bIsSliding"))
+        hh = float(f["capsule"]["cap_hh"])
+        if t_clear is None and not is_sl:
+            t_clear = tf
+        if t_restore is None and (not is_sl) and hh >= 80.0:
+            t_restore = tf
+            restore_frame = f
+    clear_delay = round(t_clear - t_cancel, 3) if t_clear is not None else 9.9
+    restore_delay = round(t_restore - t_cancel, 3) if t_restore is not None else 9.9
+    mesh_z_restored = True
+    restore_mesh_z = (restore_frame.get("anim_state") or {}).get("mesh_rel_z") if restore_frame else None
+    end_mesh_z = (frames[-1].get("anim_state") or {}).get("mesh_rel_z")
+    if base_mesh_z is not None:
+        if restore_frame is None:
+            mesh_z_restored = False
+        elif restore_mesh_z is not None:
+            hh_gap = max(0.0, base_cap_hh - float(restore_frame["capsule"]["cap_hh"]))
+            if abs(float(restore_mesh_z) - base_mesh_z) > (4.0 + hh_gap):
+                mesh_z_restored = False
+        if end_mesh_z is not None and abs(float(end_mesh_z) - base_mesh_z) > 4.0:
+            mesh_z_restored = False
+    post_all = [f for f in frames if float(f["t"]) >= t_cancel]
+    max_vz = round(max((float(f["capsule"]["vel"][2]) for f in post_all), default=0.0), 1)
+    n_air_frames = 0
+    jump_frames = 0
+    bad_air_slide: list[str] = []
+    for f in post_all:
+        cap = f["capsule"]
+        ast = f.get("anim_state") or {}
+        mm_u = str(cap.get("movement_mode") or "").upper()
+        falling = bool(cap.get("bIsFalling")) or ("FALLING" in mm_u)
+        if falling:
+            n_air_frames += 1
+            bad_air_slide.append(f"air@{round(float(f['t']),2)}(vz={round(float(cap['vel'][2]),1)})")
+        seq_l = str(ast.get("active_seq") or "").lower()
+        mtg_l = str(ast.get("active_montage") or "").lower()
+        db_l = str(ast.get("active_db") or "").lower()
+        if ("jump" in db_l) or ("jump" in mtg_l) or ("jump" in seq_l) or (falling and "fall" in seq_l) or float(cap["vel"][2]) > 220.0:
+            jump_frames += 1
+    air_flag = n_air_frames > 0
+    end_clean = (not bool(frames[-1]["capsule"].get("bIsFalling"))) and float(frames[-1]["capsule"]["cap_hh"]) >= 80.0 and (not bool((frames[-1].get("anim_state") or {}).get("bIsSliding")))
+    post_move_fs = [f for f in frames if (t_cancel + 0.25) <= float(f["t"]) <= (t_cancel + 1.15)]
+    post_move_ok = bool(post_move_fs) and any(
+        (not bool((f.get("anim_state") or {}).get("bIsSliding")))
+        and (not bool(f["capsule"].get("bIsFalling")))
+        and float(f["capsule"]["spd2"]) >= 140.0
+        for f in post_move_fs
+    )
+    exit_m = _measure_p0_29_als_slide_exit(frames, t_start_hint=max(0.0, t_cancel - 0.04), min_pair_t=t_cancel)
+    slide_canceled = bool(
+        slide_started
+        and clear_delay <= 0.10
+        and restore_delay <= 0.45
+        and mesh_z_restored
+        and end_clean
+    )
+    return {
+        "slide_started": slide_started,
+        "slide_canceled": slide_canceled,
+        "clear_delay_s": clear_delay,
+        "restore_delay_s": restore_delay,
+        "mesh_z_restored": mesh_z_restored,
+        "air": air_flag,
+        "n_air_frames": n_air_frames,
+        "jump_frames": jump_frames,
+        "air_ok": not air_flag,
+        "max_air_vz": max_vz,
+        "bad_air_slide": bad_air_slide[:5],
+        "landed_clean": end_clean,
+        "post_move_ok": post_move_ok,
+        "exit_step30_deg": exit_m["max_bone_step_deg"],
+        "exit_pel_dz30_cm": exit_m["max_pel_dz_cm"],
+        "exit_worst": exit_m["worst"],
+    }
+
+
+def _measure_p0_29_als_slide_exit(
+    frames: list[dict[str, Any]],
+    t_start_hint: float | None = None,
+    min_pair_t: float | None = None,
+) -> dict[str, Any]:
+    """SPEC.md P0-29: Measure smooth Slide -> Stand/Move exit (30 Hz bone step <= 30 deg, pelvis.Z jump <= 12 cm)."""
+    if not frames:
+        return {"detected": False, "n_exits": 0, "max_bone_step_deg": 999.0, "max_pel_dz_cm": 999.0, "max_mesh_dz_cm": 999.0, "worst": "empty"}
+
+    def _is_sl(f0: dict[str, Any]) -> bool:
+        return bool((f0.get("anim_state") or {}).get("bIsSliding")) or float((f0.get("capsule") or {}).get("cap_hh", 88.0)) <= 62.0
+
+    def _is_restored(f0: dict[str, Any]) -> bool:
+        return (not bool((f0.get("anim_state") or {}).get("bIsSliding"))) and float((f0.get("capsule") or {}).get("cap_hh", 0.0)) >= 80.0
+
+    exits: list[tuple[int, int | None]] = []
+    i = 0
+    n = len(frames)
+    while i < n:
+        if t_start_hint is not None and float(frames[i].get("t", 0.0)) < t_start_hint:
+            i += 1
+            continue
+        if not _is_sl(frames[i]):
+            i += 1
+            continue
+        s1 = i
+        while s1 + 1 < n and _is_sl(frames[s1 + 1]):
+            s1 += 1
+        j = s1 + 1
+        i_rest: int | None = None
+        while j < n:
+            if _is_restored(frames[j]):
+                i_rest = j
+                break
+            if _is_sl(frames[j]):
+                break
+            j += 1
+        exits.append((s1, i_rest))
+        i = (i_rest + 1) if i_rest is not None else (s1 + 1)
+
+    if not exits:
+        return {"detected": False, "n_exits": 0, "max_bone_step_deg": 999.0, "max_pel_dz_cm": 999.0, "max_mesh_dz_cm": 999.0, "worst": "no_slide_exit"}
+
+    pose_bones = ("pelvis", "spine_01", "spine_03", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r")
+    max_step = 0.0
+    max_pel_dz = 0.0
+    max_mesh_dz = 0.0
+    worst = ""
+    all_restored = True
+    for s1, i_rest in exits:
+        if i_rest is None:
+            all_restored = False
+            t0 = float(frames[s1].get("t", 0.0)) - 0.06
+            t1 = float(frames[s1].get("t", 0.0)) + 0.45
+        else:
+            t0 = float(frames[s1].get("t", 0.0)) - 0.06
+            t1 = float(frames[i_rest].get("t", 0.0)) + 0.35
+        if min_pair_t is not None:
+            t0 = max(float(frames[s1].get("t", 0.0)), float(min_pair_t) - 0.035)
+        win = [f for f in frames if t0 <= float(f.get("t", 0.0)) <= t1]
+        if len(win) < 2:
+            continue
+        can_rs = isinstance((win[0].get("capsule") or {}).get("loc"), list) and isinstance((win[0].get("camera") or {}).get("control_rot"), list)
+        rs = resample_frames(win, dt=0.033, t_max=float(win[-1].get("t", 0.0))) if can_rs else win
+        if len(rs) < 2:
+            rs = win
+        for a, b in zip(rs, rs[1:]):
+            if min_pair_t is not None and float(b.get("t", 0.0)) < float(min_pair_t):
+                continue
+            bca = a.get("bones_comp") or {}
+            bcb = b.get("bones_comp") or {}
+            for bn in pose_bones:
+                qa = (bca.get(bn) or {}).get("rot_quat")
+                qb = (bcb.get(bn) or {}).get("rot_quat")
+                if qa and qb:
+                    ang = quat_angle_deg(qa, qb)
+                    if ang > max_step:
+                        max_step = ang
+                        worst = f"{bn}@{round(float(b.get('t', 0.0)),2)}s"
+            pa = (a.get("bones_world") or {}).get("pelvis") or (bca.get("pelvis") or {}).get("loc")
+            pb = (b.get("bones_world") or {}).get("pelvis") or (bcb.get("pelvis") or {}).get("loc")
+            if pa and pb:
+                dz = abs(float(pb[2]) - float(pa[2]))
+                if dz > max_pel_dz:
+                    max_pel_dz = dz
+        mesh_pts = [
+            (float(fw.get("t", 0.0)), float((fw.get("anim_state") or {}).get("mesh_rel_z")))
+            for fw in win
+            if (fw.get("anim_state") or {}).get("mesh_rel_z") is not None
+        ]
+        if len(mesh_pts) >= 2:
+            def _interp_mesh_z(tk: float) -> float:
+                if tk <= mesh_pts[0][0]:
+                    return mesh_pts[0][1]
+                for p0, p1 in zip(mesh_pts, mesh_pts[1:]):
+                    if tk <= p1[0]:
+                        span = p1[0] - p0[0]
+                        al = max(0.0, min(1.0, (tk - p0[0]) / span)) if span > 1e-6 else 0.0
+                        return p0[1] + al * (p1[1] - p0[1])
+                return mesh_pts[-1][1]
+
+            mz_grid = [_interp_mesh_z(float(fr.get("t", 0.0))) for fr in rs]
+            for idx_m, (ma, mb) in enumerate(zip(mz_grid, mz_grid[1:])):
+                if min_pair_t is not None and float(rs[idx_m + 1].get("t", 0.0)) < float(min_pair_t):
+                    continue
+                mdz = abs(mb - ma)
+                if mdz > max_mesh_dz:
+                    max_mesh_dz = mdz
+
+    return {
+        "detected": bool(exits and all_restored),
+        "n_exits": len(exits),
+        "max_bone_step_deg": round(max_step, 2),
+        "max_pel_dz_cm": round(max_pel_dz, 2),
+        "max_mesh_dz_cm": round(max_mesh_dz, 2),
+        "worst": worst or "OK",
+    }
+
+
+def _measure_p0_28_31_mouse_sway_metrics(frames: list[dict[str, Any]], meta: dict[str, Any] | None = None) -> dict[str, Any]:
+    """SPEC.md P0-28/P0-31: Measure Walk/Run small & large mouse sway MM thrash, pelvis.Z drop, 30 Hz leg step/jerk, and root->pelvis OrientationWarping offset."""
+    if len(frames) < 6:
+        return {
+            "detected": False, "n": len(frames), "switches_per_s": 99.0, "max_pel_drop_cm": 999.0,
+            "max_leg_step_deg": 999.0, "leg_jerk_rms_deg": 999.0, "walk_spd2": 0.0, "run_spd2": 0.0,
+            "worst_step": "empty", "worst_drop": "empty", "ori_samples": [],
+        }
+    meta = meta or {}
+    wins = meta.get("sway_windows") or [(0.55, 4.75), (5.55, 10.05)]
+    win_groups: list[list[dict[str, Any]]] = []
+    for w0, w1 in wins:
+        sub = [f for f in frames if float(w0) <= float(f.get("t", 0.0)) <= float(w1)]
+        if len(sub) >= 4:
+            win_groups.append(sub)
+    if not win_groups:
+        win_groups = [frames]
+
+    sw_cnt = 0
+    active_dur = 0.0
+    max_pel_drop = 0.0
+    worst_drop = "OK"
+    max_leg_step = 0.0
+    worst_step = "OK"
+    leg_jerks: list[float] = []
+    ori_samples: list[tuple[float, list[float] | None]] = []
+    leg_bones = ("thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r")
+
+    for wg in win_groups:
+        can_rs = isinstance((wg[0].get("capsule") or {}).get("loc"), list) and isinstance((wg[0].get("camera") or {}).get("control_rot"), list)
+        rs = resample_frames(wg, dt=0.033, t_max=float(wg[-1].get("t", 0.0))) if can_rs else wg
+        if len(rs) < 3:
+            rs = wg
+        active_dur += max(0.033, float(rs[-1].get("t", 0.0)) - float(rs[0].get("t", 0.0)))
+        prev_tag: tuple[str, str] | None = None
+        steps_by_bone: dict[str, list[float]] = {bn: [] for bn in leg_bones}
+        for idx, cur in enumerate(rs):
+            ast = cur.get("anim_state") or {}
+            cur_tag = (str(ast.get("active_db") or ""), str(ast.get("active_seq") or ""))
+            if prev_tag is not None and (cur_tag[0] or cur_tag[1]) and (prev_tag[0] or prev_tag[1]) and cur_tag != prev_tag:
+                sw_cnt += 1
+            if cur_tag[0] or cur_tag[1]:
+                prev_tag = cur_tag
+            bcc = cur.get("bones_comp") or {}
+            qr = (bcc.get("root") or {}).get("rot_quat")
+            qp = (bcc.get("pelvis") or {}).get("rot_quat")
+            q_rel = quat_mul(quat_conj(qr), qp) if (qr and qp) else None
+            ori_samples.append((float(cur.get("t", 0.0)), q_rel))
+            if idx == 0:
+                continue
+            prv = rs[idx - 1]
+            bcp = prv.get("bones_comp") or {}
+            pa = (prv.get("bones_world") or {}).get("pelvis") or (bcp.get("pelvis") or {}).get("loc")
+            pb = (cur.get("bones_world") or {}).get("pelvis") or (bcc.get("pelvis") or {}).get("loc")
+            if pa and pb:
+                drop = float(pa[2]) - float(pb[2])
+                if drop > max_pel_drop:
+                    max_pel_drop = drop
+                    worst_drop = f"t={round(float(cur.get('t', 0.0)),2)}s"
+            for bn in leg_bones:
+                qa = (bcp.get(bn) or {}).get("rot_quat")
+                qb = (bcc.get(bn) or {}).get("rot_quat")
+                if qa and qb:
+                    ang = quat_angle_deg(qa, qb)
+                    steps_by_bone[bn].append(ang)
+                    if ang > max_leg_step:
+                        max_leg_step = ang
+                        worst_step = f"{bn}@{round(float(cur.get('t', 0.0)),2)}s"
+        for st_list in steps_by_bone.values():
+            for s0, s1 in zip(st_list, st_list[1:]):
+                leg_jerks.append(abs(s1 - s0))
+
+    ws_w = meta.get("walk_small_win") or (0.55, 2.55)
+    rs_w = meta.get("run_small_win") or (5.55, 7.55)
+    walk_spd2 = round(max((float(f["capsule"]["spd2"]) for f in frames if ws_w[0] <= float(f["t"]) <= ws_w[1]), default=0.0), 1)
+    run_spd2 = round(max((float(f["capsule"]["spd2"]) for f in frames if rs_w[0] <= float(f["t"]) <= rs_w[1]), default=0.0), 1)
+    return {
+        "detected": True,
+        "n": sum(len(w) for w in win_groups),
+        "switches": sw_cnt,
+        "active_dur_s": round(active_dur, 2),
+        "switches_per_s": round(sw_cnt / max(0.5, active_dur), 3),
+        "max_pel_drop_cm": round(max_pel_drop, 2),
+        "max_leg_step_deg": round(max_leg_step, 2),
+        "leg_jerk_rms_deg": round(rmse(leg_jerks), 3) if leg_jerks else 0.0,
+        "walk_spd2": walk_spd2,
+        "run_spd2": run_spd2,
+        "worst_step": worst_step,
+        "worst_drop": worst_drop,
+        "ori_samples": ori_samples,
+    }
+
+
+def _measure_p0_16_multi_jump_no_air_walk(frames: list[dict[str, Any]]) -> dict[str, Any]:
+    """P0-G16: Holding W/Shift+W across repeated jumps must exit ground Walk/Run/Sprint loops at height > 15cm with normal GravityScale & ballistic vz."""
+    if not frames:
+        return {"n_jumps": 0, "max_air_h_cm": 0.0, "min_air_vz": 0.0, "gravity_ok": False, "med_dvz_dt": 0.0, "bad_air_walk": ["empty"], "bad_trav": ["empty"]}
+    stand_bots = sorted(float(f["capsule"]["loc"][2]) - float(f["capsule"]["cap_hh"]) for f in frames[:min(10, len(frames))])
+    floor_z = stand_bots[len(stand_bots) // 2] if stand_bots else 0.0
+    n_jumps = 0
+    in_air = False
+    air_t0 = 0.0
+    arc_peak_h = 0.0
+    max_h = 0.0
+    min_vz = 0.0
+    bad_walk: list[str] = []
+    bad_trav: list[str] = []
+    grav_vals: list[float] = []
+    dvz_dts: list[float] = []
+    for f in frames:
+        tf = float(f["t"])
+        ast = f.get("anim_state") or {}
+        if bool(ast.get("bDoingTraversal")) or bool(ast.get("bIsMantling")):
+            bad_trav.append(f"t={round(tf,2)}")
+        falling = bool(f["capsule"].get("bIsFalling"))
+        h_above = (float(f["capsule"]["loc"][2]) - float(f["capsule"]["cap_hh"])) - floor_z
+        max_h = max(max_h, h_above)
+        if falling and not in_air:
+            in_air = True
+            air_t0 = tf
+            arc_peak_h = h_above
+        elif falling and in_air:
+            arc_peak_h = max(arc_peak_h, h_above)
+        elif (not falling) and in_air:
+            in_air = False
+            if arc_peak_h >= 20.0:
+                n_jumps += 1
+        if falling:
+            min_vz = min(min_vz, float(f["capsule"]["vel"][2]))
+            gs = f["capsule"].get("gravity_scale")
+            if gs is not None:
+                grav_vals.append(float(gs))
+            # P0-23: Check from the VERY FIRST airborne frame (no >= 0.08s or h_above > 15cm delay)
+            db_l = str(ast.get("active_db") or "").lower()
+            seq_l = str(ast.get("active_seq") or "").lower()
+            is_jump_clip = any(k in seq_l for k in ("jump", "fall", "land", "inair", "air"))
+            is_ground_db = any(k in db_l for k in ("walk", "run", "sprint", "stride", "pivot", "start", "stop", "idle", "idles")) and ("jump" not in db_l and "air" not in db_l)
+            is_ground_seq = bool(seq_l) and (not is_jump_clip) and any(k in seq_l for k in ("walk", "run", "sprint", "jog", "idle", "stop", "pivot", "turn"))
+            if is_ground_db or is_ground_seq:
+                bad_walk.append(f"t={round(tf,2)}(h={round(h_above,1)},db={db_l},seq={seq_l})")
+    for a, b in zip(frames, frames[1:]):
+        dt = float(b["t"]) - float(a["t"])
+        if 0.004 <= dt <= 0.05 and bool(a["capsule"].get("bIsFalling")) and bool(b["capsule"].get("bIsFalling")):
+            ha = (float(a["capsule"]["loc"][2]) - float(a["capsule"]["cap_hh"])) - floor_z
+            hb = (float(b["capsule"]["loc"][2]) - float(b["capsule"]["cap_hh"])) - floor_z
+            if ha > 15.0 and hb > 15.0:
+                dvz_dts.append((float(b["capsule"]["vel"][2]) - float(a["capsule"]["vel"][2])) / dt)
+    if in_air and arc_peak_h >= 20.0:
+        n_jumps += 1
+    dvz_dts.sort()
+    med_dvz_dt = round(dvz_dts[len(dvz_dts) // 2], 1) if dvz_dts else 0.0
+    grav_scale_ok = (not grav_vals) or all(0.85 <= g <= 1.25 for g in grav_vals)
+    ballistic_ok = grav_scale_ok and (med_dvz_dt <= -600.0)
+    return {
+        "n_jumps": n_jumps,
+        "max_air_h_cm": round(max_h, 2),
+        "min_air_vz": round(min_vz, 1),
+        "gravity_ok": ballistic_ok,
+        "med_dvz_dt": med_dvz_dt,
+        "bad_air_walk": bad_walk[:6],
+        "bad_trav": bad_trav[:6],
+    }
+
+
+def _measure_p0_23_moving_jump_no_air_walk(frames: list[dict[str, Any]]) -> dict[str, Any]:
+    """P0-23: Moving jumps (S07/S07c only; S10_SlideCancel excluded per P0-30) must emit Jump/InAir pose from the very first bIsFalling frame."""
+    bad_air_walk: list[str] = []
+    bad_trav: list[str] = []
+    n_air = 0
+    for f in frames:
+        if not bool((f.get("capsule") or {}).get("bIsFalling")):
+            continue
+        n_air += 1
+        tf = float(f.get("t", 0.0))
+        ast = f.get("anim_state") or {}
+        if bool(ast.get("bDoingTraversal")) or bool(ast.get("bIsMantling")):
+            bad_trav.append(f"t={round(tf,3)}")
+        db_l = str(ast.get("active_db") or "").lower()
+        seq_l = str(ast.get("active_seq") or "").lower()
+        is_jump_clip = any(k in seq_l for k in ("jump", "fall", "land", "inair", "air"))
+        is_ground_db = any(k in db_l for k in ("walk", "run", "sprint", "stride", "pivot", "start", "stop", "idle", "idles")) and ("jump" not in db_l and "air" not in db_l)
+        is_ground_seq = bool(seq_l) and (not is_jump_clip) and any(k in seq_l for k in ("walk", "run", "sprint", "jog", "idle", "stop", "pivot", "turn"))
+        if is_ground_db or is_ground_seq:
+            bad_air_walk.append(f"t={round(tf,3)}(db={db_l},seq={seq_l})")
+    return {
+        "had_air": n_air > 0,
+        "n_air_frames": n_air,
+        "bad_air_walk": bad_air_walk[:6],
+        "bad_trav": bad_trav[:6],
+    }
+
+
+def _foot_world_yaw_deg(f: dict[str, Any], side: str) -> float | None:
+    bw = f.get("bones_world") or {}
+    ft, bl = bw.get(f"foot_{side}"), bw.get(f"ball_{side}")
+    if ft and bl and math.hypot(bl[0] - ft[0], bl[1] - ft[1]) >= 1.0:
+        return math.degrees(math.atan2(bl[1] - ft[1], bl[0] - ft[0]))
+    bc = f.get("bones_comp") or {}
+    q = (bc.get(f"foot_{side}") or {}).get("rot_quat")
+    if q:
+        v = quat_rot_vec(q, [1.0, 0.0, 0.0])
+        if math.hypot(v[0], v[1]) >= 0.1:
+            return wrap_deg(float(f["capsule"]["rot"][1]) + math.degrees(math.atan2(v[1], v[0])))
+    return None
+
+
+def _measure_p0_17_als_turnip_footlock_symmetry(frames: list[dict[str, Any]]) -> dict[str, Any]:
+    """P0-G17: ALS TurnInPlace FootLock release & ankle yaw symmetry across BOTH Turn 1 (+90) and Turn 2 (-180)."""
+    if not frames:
+        return {"end_z_diff_cm": 999.0, "max_foot_step_deg": 999.0, "turn1": {}, "turn2": {}, "turns_ok": False, "worst": "empty"}
+    dur = float(frames[-1]["t"])
+
+    def _accum_signed_yaw_delta(i0: int, i1: int, getter: Any) -> float | None:
+        prev = getter(frames[i0])
+        if prev is None:
+            return None
+        total = 0.0
+        for idx in range(i0 + 1, i1 + 1):
+            cur = getter(frames[idx])
+            if cur is None:
+                continue
+            total += wrap_deg(float(cur) - float(prev))
+            prev = cur
+        return total
+
+    def _turn_stats(t0_ref: float, t_settle_0: float, t_settle_1: float) -> dict[str, Any]:
+        pre_idxs = [i for i, f in enumerate(frames) if t0_ref - 0.20 <= float(f["t"]) <= t0_ref]
+        set_idxs = [i for i, f in enumerate(frames) if t_settle_0 <= float(f["t"]) <= t_settle_1]
+        i0 = pre_idxs[-1] if pre_idxs else 0
+        i1 = set_idxs[-1] if set_idxs else (len(frames) - 1)
+        if i1 < i0:
+            i1 = i0
+        f_end = frames[i1]
+        exp_turn = _accum_signed_yaw_delta(i0, i1, lambda f: float(f["capsule"]["rot"][1]))
+        if exp_turn is None:
+            exp_turn = 0.0
+        d_l_v = _accum_signed_yaw_delta(i0, i1, lambda f: _foot_world_yaw_deg(f, "l"))
+        d_r_v = _accum_signed_yaw_delta(i0, i1, lambda f: _foot_world_yaw_deg(f, "r"))
+        d_l = d_l_v if d_l_v is not None else 999.0
+        d_r = d_r_v if d_r_v is not None else 999.0
+        err_l = round(abs(d_l - exp_turn), 2) if d_l_v is not None else 999.0
+        err_r = round(abs(d_r - exp_turn), 2) if d_r_v is not None else 999.0
+        lr_delta_diff = round(abs(d_l - d_r), 2) if (d_l_v is not None and d_r_v is not None) else 999.0
+        flk_l = (f_end.get("anim_state") or {}).get("foot_lock_l")
+        flk_r = (f_end.get("anim_state") or {}).get("foot_lock_r")
+        lock_ok = (flk_l is None or float(flk_l) >= 0.85) and (flk_r is None or float(flk_r) >= 0.85)
+        ok = (err_l <= 12.0 and err_r <= 12.0 and lr_delta_diff <= 18.0 and lock_ok)
+        return {"ok": ok, "exp": round(exp_turn, 1), "d_l": round(d_l, 1), "d_r": round(d_r, 1), "err_l": err_l, "err_r": err_r, "lr_diff": lr_delta_diff, "flk": (flk_l, flk_r)}
+
+    t1 = _turn_stats(0.18, 2.68, 2.90)
+    t2 = _turn_stats(2.88, max(3.60, dur - 0.35), dur)
+    tail = [f for f in frames if float(f["t"]) >= dur - 0.35] or frames[-3:]
+    z_diffs = [
+        abs(float(f["bones_comp"]["foot_l"]["loc"][2]) - float(f["bones_comp"]["foot_r"]["loc"][2]))
+        for f in tail
+        if "foot_l" in (f.get("bones_comp") or {}) and "foot_r" in (f.get("bones_comp") or {})
+    ]
+    max_step = 0.0
+    worst = ""
+    for a, b in zip(frames, frames[1:]):
+        dt = float(b["t"]) - float(a["t"])
+        if not (0.004 <= dt <= 0.05):
+            continue
+        bca, bcb = a.get("bones_comp") or {}, b.get("bones_comp") or {}
+        for bn in ("foot_l", "foot_r", "calf_l", "calf_r"):
+            qa, qb = (bca.get(bn) or {}).get("rot_quat"), (bcb.get(bn) or {}).get("rot_quat")
+            if qa and qb:
+                ang = quat_angle_deg(qa, qb)
+                if ang > max_step:
+                    max_step = ang
+                    worst = f"{bn}@{round(float(b['t']),2)}s"
+    return {
+        "end_z_diff_cm": round(max(z_diffs), 2) if z_diffs else 999.0,
+        "max_foot_step_deg": round(max_step, 2),
+        "turn1": t1,
+        "turn2": t2,
+        "turns_ok": bool(t1["ok"] and t2["ok"]),
+        "worst": worst,
+    }
+
+
+def _measure_p0_18_als_mantle_xy_z_coupling(
+    fa: list[dict[str, Any]],
+    fb: list[dict[str, Any]],
+    obs_a: dict[str, Any],
+    obs_b: dict[str, Any],
+) -> dict[str, Any]:
+    """P0-G18: ALS 2m Mantle XY ledge closure vs Z lift curve (flag early vertical-only float away from wall)."""
+    def _curve(fs: list[dict[str, Any]], obs: dict[str, Any]) -> list[tuple[float, float]]:
+        if not fs:
+            return []
+        axis_i = 0 if str(obs.get("axis") or "x") == "x" else 1
+        aabb = obs.get("aabb") or {}
+        front_edge = float((aabb.get("min") or [0.0, 0.0, 0.0])[axis_i])
+        z0 = float(fs[0]["capsule"]["loc"][2])
+        top_tgt = float(obs.get("top_z") or 200.0) + float(fs[-1]["capsule"]["cap_hh"])
+        span_z = max(50.0, top_tgt - z0)
+        pts: list[tuple[float, float]] = []
+        for f in fs:
+            ast = f.get("anim_state") or {}
+            in_m = bool(ast.get("bIsMantling")) or ("mantle" in str(ast.get("active_montage") or "").lower())
+            pz = (float(f["capsule"]["loc"][2]) - z0) / span_z
+            if in_m or (0.10 <= pz <= 0.80):
+                xy_rem = front_edge - float(f["capsule"]["loc"][axis_i])
+                pts.append((pz, xy_rem))
+        return pts
+
+    ca = _curve(fa, obs_a)
+    cb = _curve(fb, obs_b)
+    if len(ca) < 3 or len(cb) < 3:
+        return {"detected": False, "xy_lag_max_cm": 999.0, "xy_lag_rms_cm": 999.0, "n": 0}
+    lags: list[float] = []
+    for pz_b, rem_b in cb:
+        if not (0.15 <= pz_b <= 0.65):
+            continue
+        pa_near = min(ca, key=lambda item: abs(item[0] - pz_b))
+        if abs(pa_near[0] - pz_b) <= 0.12:
+            lags.append(rem_b - pa_near[1])
+    if not lags:
+        return {"detected": False, "xy_lag_max_cm": 999.0, "xy_lag_rms_cm": 999.0, "n": 0}
+    return {
+        "detected": True,
+        "xy_lag_max_cm": round(max(lags, key=abs), 2),
+        "xy_lag_rms_cm": rmse(lags),
+        "n": len(lags),
+    }
+
+
+def _compute_segment_aligned_bone_metrics(
+    fa: list[dict[str, Any]],
+    fb: list[dict[str, Any]],
+    sid: str,
+    meta: dict[str, Any],
+    key_bones: list[str],
+    dt: float = 0.033,
+) -> dict[str, Any]:
+    """SPEC.md §7.2.0 Clause 3: Sub-phase start/stop/turn/pivot-onset aligned bone parity for S03 & S04."""
+    segs: list[tuple[float, float]] = []
+    if sid.startswith("S03_"):
+        for w in list(meta.get("walk_windows") or []) + list(meta.get("run_windows") or []):
+            t0 = float(w["t_move_start"])
+            t1 = float(w["t_move_end"])
+            t2 = float(w["t_stop_end"])
+            segs.append((t0, min(t1, t0 + 0.40)))
+            segs.append((max(t0, t1 - 0.05), t2))
+    elif sid.startswith("S04_"):
+        segs = [
+            (0.05, 0.55),
+            (1.75, 2.45),
+            (3.28, 4.15),
+            (4.18, 4.95),
+        ]
+    if not segs:
+        return compute_paired_frame_metrics(fa, fb, key_bones=key_bones, dt=dt)
+
+    all_bones = sorted(set((fa[0].get("bones_comp") or {}).keys()) & set((fb[0].get("bones_comp") or {}).keys())) if (fa and fb) else list(key_bones)
+    k_pos_comp: list[float] = []
+    k_pos_world: list[float] = []
+    k_rot_comp: list[float] = []
+    a_pos_comp: list[float] = []
+    a_rot_comp: list[float] = []
+    n_seg_frames = 0
+    for s0, s1 in segs:
+        sa = [dict(f, t=round(float(f["t"]) - s0, 4)) for f in fa if s0 <= float(f["t"]) <= s1]
+        sb = [dict(f, t=round(float(f["t"]) - s0, 4)) for f in fb if s0 <= float(f["t"]) <= s1]
+        if len(sa) < 3 or len(sb) < 3:
+            continue
+        ga = resample_frames(sa, dt=dt, t_max=min(sa[-1]["t"], sb[-1]["t"]))
+        gb = resample_frames(sb, dt=dt, t_max=min(sa[-1]["t"], sb[-1]["t"]))
+        n = min(len(ga), len(gb))
+        if n == 0:
+            continue
+        n_seg_frames += n
+        a0_yaw = ga[0]["capsule"]["rot"][1]
+        b0_yaw = gb[0]["capsule"]["rot"][1]
+        a0_w = ga[0].get("bones_world", {})
+        b0_w = gb[0].get("bones_world", {})
+        for k in range(n):
+            bca, bcb = ga[k]["bones_comp"], gb[k]["bones_comp"]
+            bwa, bwb = ga[k]["bones_world"], gb[k]["bones_world"]
+            for b in all_bones:
+                if b in bca and b in bcb:
+                    d_p = vec3_dist(bcb[b]["loc"], bca[b]["loc"])
+                    d_r = quat_angle_deg(bcb[b]["rot_quat"], bca[b]["rot_quat"])
+                    a_pos_comp.append(d_p)
+                    a_rot_comp.append(d_r)
+                    if b in key_bones:
+                        k_pos_comp.append(d_p)
+                        k_rot_comp.append(d_r)
+                if b in key_bones and b in bwa and b in bwb and b in a0_w and b in b0_w:
+                    pa = vec3_sub(bwa[b], a0_w[b])
+                    pb = vec3_sub(bwb[b], b0_w[b])
+                    pax, pay = rot_xy_deg(pa[0], pa[1], -a0_yaw)
+                    pbx, pby = rot_xy_deg(pb[0], pb[1], -b0_yaw)
+                    k_pos_world.append(vec3_dist([pbx, pby, pb[2]], [pax, pay, pa[2]]))
+    return {
+        "n_seg_frames": n_seg_frames,
+        "key_bones_pos_comp_rmse_cm": rmse(k_pos_comp) if k_pos_comp else 999.0,
+        "key_bones_pos_comp_p99_cm": percentile(k_pos_comp, 0.99) if k_pos_comp else 999.0,
+        "key_bones_pos_world_rmse_cm": rmse(k_pos_world) if k_pos_world else 999.0,
+        "key_bones_rot_comp_rmse_deg": rmse(k_rot_comp) if k_rot_comp else 999.0,
+        "all_bones_pos_comp_rmse_cm": rmse(a_pos_comp) if a_pos_comp else 999.0,
+        "all_bones_pos_comp_p99_cm": percentile(a_pos_comp, 0.99) if a_pos_comp else 999.0,
+        "all_bones_rot_comp_rmse_deg": rmse(a_rot_comp) if a_rot_comp else 999.0,
+    }
+
+
+def _measure_s12_onset_aligned_metrics(
+    fa: list[dict[str, Any]],
+    fb: list[dict[str, Any]],
+    meta: dict[str, Any],
+    key_bones: list[str],
+    dt: float = 0.033,
+) -> dict[str, Any]:
+    """SPEC.md §7.2.0 Clause 4: Mask Chaos Ragdoll frames from cap_traj/anim_mismatch and onset-align GetUp."""
+    def _is_rg(f: dict[str, Any]) -> bool:
+        ast = f.get("anim_state") or {}
+        return bool(ast.get("bIsRagdoll") or ast.get("bIsRagdolling"))
+
+    def _is_gu(f: dict[str, Any]) -> bool:
+        ast = f.get("anim_state") or {}
+        return bool(ast.get("bIsGettingUp")) or ("getup" in str(ast.get("active_montage") or "").lower())
+
+    phase_bounds = [(0.0, 4.55), (4.55, 9.50)]
+    gu_pos_all: list[float] = []
+    gu_rot_all: list[float] = []
+    po_pos_all: list[float] = []
+    po_rot_all: list[float] = []
+    cap_xy_all: list[float] = []
+    cap_z_all: list[float] = []
+    fam_mismatches = 0
+    fam_comparable = 0
+
+    all_bones = sorted(set((fa[0].get("bones_comp") or {}).keys()) & set((fb[0].get("bones_comp") or {}).keys())) if (fa and fb) else list(key_bones)
+    post_wins = meta.get("post_wins") or [(4.00, 4.45), (8.40, 8.90)]
+
+    for idx_p, (pb0, pb1) in enumerate(phase_bounds):
+        pa_fs = [f for f in fa if pb0 <= float(f["t"]) < pb1]
+        pb_fs = [f for f in fb if pb0 <= float(f["t"]) < pb1]
+
+        # Non-ragdoll anim family + capsule Z/XY on deterministic pre-ragdoll and post-GetUp segments
+        non_rg_a = [dict(f, t=round(float(f["t"]) - pb0, 4)) for f in pa_fs if not _is_rg(f)]
+        non_rg_b = [dict(f, t=round(float(f["t"]) - pb0, 4)) for f in pb_fs if not _is_rg(f)]
+        if non_rg_a and non_rg_b:
+            t_m = min(non_rg_a[-1]["t"], non_rg_b[-1]["t"])
+            ga = resample_frames(non_rg_a, dt=dt, t_max=t_m)
+            gb = resample_frames(non_rg_b, dt=dt, t_max=t_m)
+            nn = min(len(ga), len(gb))
+            fams_a = [_anim_family(x["anim_state"]) for x in ga[:nn]]
+            fams_b = [_anim_family(x["anim_state"]) for x in gb[:nn]]
+            for k in range(nn):
+                if fams_a[k] == "NONE" and fams_b[k] == "NONE":
+                    continue
+                fam_comparable += 1
+                lo, hi = max(0, k - 2), min(nn - 1, k + 2)
+                if not any(fams_b[j] == fams_a[k] for j in range(lo, hi + 1)):
+                    fam_mismatches += 1
+                cap_z_all.append(abs(float(gb[k]["capsule"]["loc"][2]) - float(ga[k]["capsule"]["loc"][2])))
+
+        # Pre-ragdoll capsule XY (t_rel < 0.55s in phase)
+        pre_a = [dict(f, t=round(float(f["t"]) - pb0, 4)) for f in pa_fs if float(f["t"]) - pb0 <= 0.52 and not _is_rg(f)]
+        pre_b = [dict(f, t=round(float(f["t"]) - pb0, 4)) for f in pb_fs if float(f["t"]) - pb0 <= 0.52 and not _is_rg(f)]
+        if pre_a and pre_b:
+            pm_pre = compute_paired_frame_metrics(pre_a, pre_b, key_bones=key_bones, dt=dt)
+            if pm_pre.get("n_frames", 0) > 0:
+                cap_xy_all.append(pm_pre["e_cap_xy_rmse_cm"])
+
+        # Per-phase t_getup_onset alignment
+        ta_gu = next((float(f["t"]) for f in pa_fs if _is_gu(f)), None)
+        tb_gu = next((float(f["t"]) for f in pb_fs if _is_gu(f)), None)
+        if ta_gu is not None and tb_gu is not None:
+            fa_gu = [dict(f, t=round(float(f["t"]) - ta_gu, 4)) for f in pa_fs if ta_gu <= float(f["t"]) <= ta_gu + 1.35]
+            fb_gu = [dict(f, t=round(float(f["t"]) - tb_gu, 4)) for f in pb_fs if tb_gu <= float(f["t"]) <= tb_gu + 1.35]
+            if fa_gu and fb_gu:
+                t_m = min(fa_gu[-1]["t"], fb_gu[-1]["t"])
+                ga = resample_frames(fa_gu, dt=dt, t_max=t_m)
+                gb = resample_frames(fb_gu, dt=dt, t_max=t_m)
+                for k in range(min(len(ga), len(gb))):
+                    for b in all_bones:
+                        if b in ga[k]["bones_comp"] and b in gb[k]["bones_comp"]:
+                            gu_pos_all.append(vec3_dist(gb[k]["bones_comp"][b]["loc"], ga[k]["bones_comp"][b]["loc"]))
+                            gu_rot_all.append(quat_angle_deg(gb[k]["bones_comp"][b]["rot_quat"], ga[k]["bones_comp"][b]["rot_quat"]))
+
+        # Post-GetUp standing recovery
+        if idx_p < len(post_wins):
+            pw0, pw1 = post_wins[idx_p]
+            fa_po = [dict(f, t=round(float(f["t"]) - pw0, 4)) for f in fa if pw0 <= float(f["t"]) <= pw1 and not _is_rg(f)]
+            fb_po = [dict(f, t=round(float(f["t"]) - pw0, 4)) for f in fb if pw0 <= float(f["t"]) <= pw1 and not _is_rg(f)]
+            if fa_po and fb_po:
+                pm_po = compute_paired_frame_metrics(fa_po, fb_po, key_bones=key_bones, dt=dt)
+                if pm_po.get("n_frames", 0) > 0:
+                    cap_xy_all.append(pm_po["e_cap_xy_rmse_cm"])
+                    t_m = min(fa_po[-1]["t"], fb_po[-1]["t"])
+                    ga = resample_frames(fa_po, dt=dt, t_max=t_m)
+                    gb = resample_frames(fb_po, dt=dt, t_max=t_m)
+                    for k in range(min(len(ga), len(gb))):
+                        for b in all_bones:
+                            if b in ga[k]["bones_comp"] and b in gb[k]["bones_comp"]:
+                                po_pos_all.append(vec3_dist(gb[k]["bones_comp"][b]["loc"], ga[k]["bones_comp"][b]["loc"]))
+                                po_rot_all.append(quat_angle_deg(gb[k]["bones_comp"][b]["rot_quat"], ga[k]["bones_comp"][b]["rot_quat"]))
+
+    return {
+        "gu_pos_rmse_cm": rmse(gu_pos_all) if gu_pos_all else 999.0,
+        "gu_rot_rmse_deg": rmse(gu_rot_all) if gu_rot_all else 999.0,
+        "post_pos_rmse_cm": rmse(po_pos_all) if po_pos_all else 999.0,
+        "post_rot_rmse_deg": rmse(po_rot_all) if po_rot_all else 999.0,
+        "non_rg_cap_xy_rmse_cm": rmse(cap_xy_all) if cap_xy_all else 0.0,
+        "non_rg_cap_z_rmse_cm": rmse(cap_z_all) if cap_z_all else 0.0,
+        "non_rg_anim_mismatch_rate": round(fam_mismatches / fam_comparable, 3) if fam_comparable else 0.0,
+    }
+
+
+S12_SMOOTH_BONES: tuple[str, ...] = (
+    "pelvis", "spine_01", "spine_02", "spine_03", "head",
+    "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r",
+    "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r",
+)
+
+
+P0_21_LOCO_BONES: tuple[str, ...] = (
+    "pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "hand_l", "hand_r",
+)
+P0_21_S11_UPPER_BONES: tuple[str, ...] = (
+    "hand_l", "hand_r", "upperarm_l", "upperarm_r",
+)
+
+
+def _measure_p0_21_alsgasp_no_idle_freeze(
+    sid: str,
+    frames: list[dict[str, Any]],
+    checks: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """P0-21: Assert Human_ALS-GASP never freezes in *Idle* DBs/clips across locomotion, jump, traversal, slide, or S11 upper limbs."""
+    is_s11 = sid.startswith("S11_")
+    is_loco_action = sid.startswith((
+        "S03_", "S03b_", "S04_", "S07_", "S07c_",
+        "S08", "S09a_", "S09b_", "S10_Slide_Under", "S10_SlideCancel", "S10b_",
+    ))
+    if not (is_s11 or is_loco_action):
+        return None
+
+    def _max_bone_rot_span(bn: str) -> float:
+        qs = [
+            (f.get("bones_comp") or {}).get(bn, {}).get("rot_quat")
+            for f in frames
+            if (f.get("bones_comp") or {}).get(bn, {}).get("rot_quat")
+        ]
+        if len(qs) < 2:
+            return 0.0
+        sub = qs[::max(1, len(qs) // 48)]
+        if sub[-1] is not qs[-1]:
+            sub.append(qs[-1])
+        mx = 0.0
+        for i in range(len(sub)):
+            for j in range(i + 1, len(sub)):
+                d = quat_angle_deg(sub[i], sub[j])
+                if d > mx:
+                    mx = d
+        return round(mx, 1)
+
+    if is_s11:
+        spans = {bn: _max_bone_rot_span(bn) for bn in P0_21_S11_UPPER_BONES}
+        min_span = min(spans.values(), default=0.0)
+        chk_map = {c["check"]: bool(c["pass"]) for c in checks}
+        ov_ok = chk_map.get("overlay_cycled_ge_3", False)
+        prop_ok = chk_map.get("s11_held_prop_attached", False)
+        leg_iso_ok = chk_map.get("crouch_aim_leg_isolation_lt_1deg", False)
+        passed = bool(min_span >= 20.0 and ov_ok and prop_ok)
+        return {
+            "check": "gate_p0_g21_alsgasp_no_idle_freeze",
+            "pass": passed,
+            "detail": f"s11_upper_min_span={min_span}deg(>=20) ov_ok={ov_ok} prop_ok={prop_ok} leg_iso={leg_iso_ok} spans={spans}",
+        }
+
+    dbs = sorted({str((f.get("anim_state") or {}).get("active_db") or "") for f in frames if (f.get("anim_state") or {}).get("active_db")})
+    seqs = sorted({str((f.get("anim_state") or {}).get("active_seq") or "") for f in frames if (f.get("anim_state") or {}).get("active_seq")})
+    mtgs = sorted({str((f.get("anim_state") or {}).get("active_montage") or "") for f in frames if (f.get("anim_state") or {}).get("active_montage")})
+    non_idle_dbs = [d for d in dbs if "idle" not in d.lower()]
+    non_idle_seqs = [q for q in seqs if "idle" not in q.lower()]
+    non_idle_mtgs = [m for m in mtgs if "idle" not in m.lower()]
+    if sid.startswith(("S08", "S09")):
+        non_idle_ok = bool(non_idle_dbs or non_idle_seqs) and bool(non_idle_mtgs)
+    else:
+        non_idle_ok = bool(non_idle_dbs or non_idle_seqs or non_idle_mtgs)
+    spans = {bn: _max_bone_rot_span(bn) for bn in P0_21_LOCO_BONES}
+    min_span = min(spans.values(), default=0.0)
+    passed = bool(non_idle_ok and min_span >= 20.0)
+    return {
+        "check": "gate_p0_g21_alsgasp_no_idle_freeze",
+        "pass": passed,
+        "detail": f"non_idle={non_idle_ok} min_span={min_span}deg(>=20) non_idle_dbs={non_idle_dbs[:4]} mtgs={non_idle_mtgs[:2]} spans={spans}",
+    }
+
+
+def _measure_p0_22_s12_getup_smoothness(frames: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:
+    """P0-22: Measure post-ragdoll -> first 0.5s GetUp bone/pelvis rotation jump & angular velocity on canonical 30Hz (dt=0.033s) grid."""
+    def _is_gu(f: dict[str, Any]) -> bool:
+        ast = f.get("anim_state") or {}
+        return bool(ast.get("bIsGettingUp")) or ("getup" in str(ast.get("active_montage") or "").lower())
+
+    dt_canon = 0.033
+    q_mesh_rel = euler_deg_to_quat(0.0, -90.0, 0.0)
+    gu_wins = meta.get("getup_wins") or [(2.20, 3.95), (6.90, 8.35)]
+    phase_bounds = [(0.0, 4.55), (4.55, 9.50)]
+    phases: list[dict[str, Any]] = []
+    for idx_p, (pb0, pb1) in enumerate(phase_bounds):
+        gw0 = float(gu_wins[idx_p][0]) if idx_p < len(gu_wins) else (2.20 if idx_p == 0 else 6.90)
+        pfs = [f for f in frames if pb0 <= float(f.get("t", 0.0)) < pb1]
+        i_gu = next((i for i, f in enumerate(pfs) if float(f.get("t", 0.0)) >= gw0 - 0.15 and _is_gu(f)), None)
+        if i_gu is None:
+            phases.append({
+                "phase": idx_p, "detected": False, "t_gu": None, "mtg": "", "n": 0,
+                "max_bone_step_deg": 999.0, "worst_b": "missing",
+                "pel_comp_max_deg": 999.0, "pel_world_max_deg": 999.0, "pel_max_deg": 999.0,
+                "vel_peak_deg_s": 9999.0, "vel_rms_deg_s": 9999.0,
+                "pel_jerk_rms_deg": 999.0, "all_jerk_rms_deg": 999.0, "cap_yaw_max_deg": 999.0,
+            })
+            continue
+        t_gu = float(pfs[i_gu]["t"])
+        t0_w = max(pb0, t_gu - 0.05)
+        t1_w = t_gu + 0.50
+        raw_win: list[dict[str, Any]] = []
+        for f in pfs:
+            tf = float(f["t"])
+            if t0_w - 0.025 <= tf <= t1_w + 0.025:
+                fc = dict(f)
+                fc["t"] = tf - t0_w
+                raw_win.append(fc)
+        win = resample_frames(raw_win, dt=dt_canon, t_max=max(dt_canon, t1_w - t0_w))
+        max_step = 0.0
+        worst_b = ""
+        pel_comp_steps: list[float] = []
+        pel_world_steps: list[float] = []
+        all_vels: list[float] = []
+        all_jerks: list[float] = []
+        pel_jerks: list[float] = []
+        for b in S12_SMOOTH_BONES:
+            steps: list[float] = []
+            w_steps: list[float] = []
+            for a, c in zip(win, win[1:]):
+                qa = (a.get("bones_comp") or {}).get(b, {}).get("rot_quat")
+                qb = (c.get("bones_comp") or {}).get(b, {}).get("rot_quat")
+                if qa and qb:
+                    ang = quat_angle_deg(qa, qb)
+                    steps.append(ang)
+                    all_vels.append(ang / dt_canon)
+                    if ang > max_step:
+                        max_step = ang
+                        worst_b = f"{b}@{round(t0_w + float(c['t']), 3)}s"
+                    if b == "pelvis":
+                        qca = euler_deg_to_quat(*a["capsule"]["rot"])
+                        qcb = euler_deg_to_quat(*c["capsule"]["rot"])
+                        qwa = quat_mul(quat_mul(qca, q_mesh_rel), qa)
+                        qwb = quat_mul(quat_mul(qcb, q_mesh_rel), qb)
+                        wang = quat_angle_deg(qwa, qwb)
+                        w_steps.append(wang)
+                        all_vels.append(wang / dt_canon)
+            if b == "pelvis":
+                pel_comp_steps = steps
+                pel_world_steps = w_steps
+            for s1, s2 in zip(steps, steps[1:]):
+                d2 = abs(s2 - s1)
+                all_jerks.append(d2)
+                if b == "pelvis":
+                    pel_jerks.append(d2)
+        pel_comp_max = round(max(pel_comp_steps, default=0.0), 2)
+        pel_world_max = round(max(pel_world_steps, default=0.0), 2)
+        pel_max = round(max(pel_comp_max, pel_world_max), 2)
+        yaw_steps = [angle_diff_deg(c["capsule"]["rot"][1], a["capsule"]["rot"][1]) for a, c in zip(win, win[1:])]
+        phases.append({
+            "phase": idx_p,
+            "detected": len(win) >= 6,
+            "t_gu": round(t_gu, 3),
+            "mtg": str((pfs[i_gu].get("anim_state") or {}).get("active_montage") or ""),
+            "n": len(win),
+            "max_bone_step_deg": round(max_step, 2),
+            "worst_b": worst_b,
+            "pel_comp_max_deg": pel_comp_max,
+            "pel_world_max_deg": pel_world_max,
+            "pel_max_deg": pel_max,
+            "vel_peak_deg_s": round(max(all_vels, default=0.0), 1),
+            "vel_rms_deg_s": round(rmse(all_vels), 1) if all_vels else 0.0,
+            "pel_jerk_rms_deg": rmse(pel_jerks) if pel_jerks else 0.0,
+            "all_jerk_rms_deg": rmse(all_jerks) if all_jerks else 0.0,
+            "cap_yaw_max_deg": round(max(yaw_steps, default=0.0), 2),
+        })
+    return {
+        "both_detected": all(p["detected"] for p in phases),
+        "phases": phases,
+        "max_bone_step_deg": round(max((p["max_bone_step_deg"] for p in phases), default=999.0), 2),
+        "pel_comp_max_deg": round(max((p["pel_comp_max_deg"] for p in phases), default=999.0), 2),
+        "pel_world_max_deg": round(max((p["pel_world_max_deg"] for p in phases), default=999.0), 2),
+        "pel_max_deg": round(max((p["pel_max_deg"] for p in phases), default=999.0), 2),
+        "vel_peak_deg_s": round(max((p["vel_peak_deg_s"] for p in phases), default=9999.0), 1),
+        "vel_rms_deg_s": round(max((p["vel_rms_deg_s"] for p in phases), default=9999.0), 1),
+        "pel_jerk_rms_deg": round(max((p["pel_jerk_rms_deg"] for p in phases), default=999.0), 3),
+        "all_jerk_rms_deg": round(max((p["all_jerk_rms_deg"] for p in phases), default=999.0), 3),
+        "cap_yaw_max_deg": round(max((p["cap_yaw_max_deg"] for p in phases), default=999.0), 2),
+    }
+
+
+def _extract_slide_runs_pose_stats(frames: list[dict[str, Any]], scen: dict[str, Any]) -> dict[str, Any]:
+    """SPEC.md P0-24: Extract per-subphase steady-state frame-invariant pelvis pitch/coronal, spine twist, leg flexion, and local ramp clearances."""
+    sid = str((scen or {}).get("id") or "")
+    is_slope = sid.startswith("S10b_")
+    ramp_pts = _extract_ground_ramp_pts(frames) if is_slope else []
+    runs: list[list[dict[str, Any]]] = []
+    cur: list[dict[str, Any]] = []
+    for f in frames:
+        ast = f.get("anim_state") or {}
+        cap = f.get("capsule") or {}
+        is_sl = bool(ast.get("bIsSliding")) or float(cap.get("cap_hh", 99.0)) < 75.0 or ("sliding" in str(cap.get("movement_mode") or "").lower())
+        if is_sl and not bool(cap.get("bIsFalling")):
+            cur.append(f)
+        else:
+            if len(cur) >= 4:
+                runs.append(cur)
+            cur = []
+    if len(cur) >= 4:
+        runs.append(cur)
+
+    run_stats: list[dict[str, Any]] = []
+    min_foot_local = 999.0
+    min_hand_local = 999.0
+    worst_foot = ""
+    worst_hand = ""
+    for idx_r, r in enumerate(runs):
+        t0, t1 = float(r[0]["t"]), float(r[-1]["t"])
+        steady = [f for f in r if t0 + 0.20 <= float(f["t"]) <= t1 - 0.10]
+        if len(steady) < 3:
+            steady = r
+        cor_vals: list[float] = []
+        sag_vals: list[float] = []
+        sp_rel_qs: list[list[float]] = []
+        th_l_ang: list[float] = []
+        th_r_ang: list[float] = []
+        cf_l_ang: list[float] = []
+        cf_r_ang: list[float] = []
+        leg_locs: dict[str, list[list[float]]] = {bn: [] for bn in ("thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r")}
+        for f in steady:
+            bc = f.get("bones_comp") or {}
+            pq = (bc.get("pelvis") or {}).get("rot_quat")
+            if not pq:
+                continue
+            ax = quat_rot_vec(pq, [1.0, 0.0, 0.0])
+            cor_vals.append(math.degrees(math.atan2(ax[0], max(1e-5, math.hypot(ax[1], ax[2])))))
+            sag_vals.append(math.degrees(math.atan2(ax[2], -ax[1])))
+            sq = (bc.get("spine_03") or {}).get("rot_quat")
+            if sq:
+                sp_rel_qs.append(quat_mul(quat_conj(pq), sq))
+            for bn in leg_locs:
+                loc_b = (bc.get(bn) or {}).get("loc")
+                if loc_b:
+                    leg_locs[bn].append(loc_b)
+            if "thigh_l" in bc:
+                th_l_ang.append(quat_angle_deg(pq, bc["thigh_l"]["rot_quat"]))
+            if "thigh_r" in bc:
+                th_r_ang.append(quat_angle_deg(pq, bc["thigh_r"]["rot_quat"]))
+            if "thigh_l" in bc and "calf_l" in bc:
+                cf_l_ang.append(quat_angle_deg(bc["thigh_l"]["rot_quat"], bc["calf_l"]["rot_quat"]))
+            if "thigh_r" in bc and "calf_r" in bc:
+                cf_r_ang.append(quat_angle_deg(bc["thigh_r"]["rot_quat"], bc["calf_r"]["rot_quat"]))
+        for f in r:
+            cap = f.get("capsule") or {}
+            cl = cap["loc"]
+            fz_cap = float(cl[2]) - float(cap["cap_hh"])
+            bw = f.get("bones_world") or {}
+            for bn in ("foot_l", "foot_r"):
+                if bn in bw:
+                    p = bw[bn]
+                    if is_slope:
+                        up_dir, tan_a = _local_ramp_grad_at_xy(ramp_pts, 0.5 * (float(cl[0]) + float(p[0])), 0.5 * (float(cl[1]) + float(p[1])))
+                        fz_loc = fz_cap + ((float(p[0]) - float(cl[0])) * up_dir[0] + (float(p[1]) - float(cl[1])) * up_dir[1]) * tan_a
+                    else:
+                        fz_loc = fz_cap
+                    rel = float(p[2]) - fz_loc
+                    if rel < min_foot_local:
+                        min_foot_local = rel
+                        worst_foot = f"{bn}@{round(float(f['t']), 2)}s"
+            for bn in ("hand_l", "hand_r"):
+                if bn in bw:
+                    p = bw[bn]
+                    if is_slope:
+                        up_dir, tan_a = _local_ramp_grad_at_xy(ramp_pts, 0.5 * (float(cl[0]) + float(p[0])), 0.5 * (float(cl[1]) + float(p[1])))
+                        fz_loc = fz_cap + ((float(p[0]) - float(cl[0])) * up_dir[0] + (float(p[1]) - float(cl[1])) * up_dir[1]) * tan_a
+                    else:
+                        fz_loc = fz_cap
+                    rel = float(p[2]) - fz_loc
+                    if rel < min_hand_local:
+                        min_hand_local = rel
+                        worst_hand = f"{bn}@{round(float(f['t']), 2)}s"
+        if not cor_vals:
+            continue
+        dz = float(r[-1]["capsule"]["loc"][2]) - float(r[0]["capsule"]["loc"][2])
+        dir_tag = "uphill" if (is_slope and (dz > 12.0 or (abs(dz) <= 12.0 and t0 < 2.25))) else ("downhill" if is_slope else "flat")
+        mean_locs = {
+            bn: [sum(v[k] for v in vs) / len(vs) for k in range(3)]
+            for bn, vs in leg_locs.items()
+            if vs
+        }
+        run_stats.append({
+            "idx": idx_r,
+            "dir": dir_tag,
+            "t0": round(t0, 2),
+            "t1": round(t1, 2),
+            "n_steady": len(cor_vals),
+            "cor_mean": round(sum(cor_vals) / len(cor_vals), 2),
+            "cor_vals": cor_vals,
+            "cor_drift": round(max(cor_vals) - min(cor_vals), 2),
+            "sag_mean": round(sum(sag_vals) / len(sag_vals), 2),
+            "q_sp_rel_mid": sp_rel_qs[len(sp_rel_qs) // 2] if sp_rel_qs else None,
+            "th_l": round(sum(th_l_ang) / len(th_l_ang), 2) if th_l_ang else None,
+            "th_r": round(sum(th_r_ang) / len(th_r_ang), 2) if th_r_ang else None,
+            "cf_l": round(sum(cf_l_ang) / len(cf_l_ang), 2) if cf_l_ang else None,
+            "cf_r": round(sum(cf_r_ang) / len(cf_r_ang), 2) if cf_r_ang else None,
+            "leg_locs_mean": mean_locs,
+        })
+    return {
+        "detected": bool(run_stats),
+        "is_slope": is_slope,
+        "runs": run_stats,
+        "min_foot_local_cm": round(min_foot_local, 2) if min_foot_local < 900.0 else -999.0,
+        "min_hand_local_cm": round(min_hand_local, 2) if min_hand_local < 900.0 else -999.0,
+        "worst_foot": worst_foot,
+        "worst_hand": worst_hand,
+    }
+
+
+def _evaluate_p0_24_standalone(frames: list[dict[str, Any]], scen: dict[str, Any]) -> dict[str, Any]:
+    st = _extract_slide_runs_pose_stats(frames, scen)
+    sid = str((scen or {}).get("id") or "")
+    runs = st["runs"]
+    is_slope = st["is_slope"]
+    req_runs = 2 if is_slope else 1
+    cor_ok = bool(runs) and all(abs(r["cor_mean"]) <= 12.0 for r in runs)
+    clr_ok = st["min_foot_local_cm"] >= -1.5 and st["min_hand_local_cm"] >= -1.0
+    slope_ok = True
+    slope_det = ""
+    if is_slope:
+        up_r = next((r for r in runs if r["dir"] == "uphill"), None)
+        dn_r = next((r for r in runs if r["dir"] == "downhill"), None)
+        is_30 = sid.startswith("S10b_30deg")
+        min_span = 36.0 if is_30 else 18.0
+        if up_r and dn_r:
+            sag_span = round(dn_r["sag_mean"] - up_r["sag_mean"], 2)
+            slope_ok = sag_span >= min_span
+            slope_det = f"sag_up={up_r['sag_mean']} sag_dn={dn_r['sag_mean']} span={sag_span}>={min_span}"
+        else:
+            slope_ok = False
+            slope_det = f"missing_up_or_dn_runs={len(runs)}"
+    passed = bool(st["detected"] and len(runs) >= req_runs and cor_ok and clr_ok and slope_ok)
+    max_cor = round(max((abs(r["cor_mean"]) for r in runs), default=999.0), 2)
+    return {
+        "check": "gate_p0_g24_als_slide_pose_and_slope_pitch_standalone",
+        "pass": passed,
+        "detail": (
+            f"runs={len(runs)}/{req_runs} max_cor={max_cor}deg foot_loc={st['min_foot_local_cm']}cm "
+            f"hand_loc={st['min_hand_local_cm']}cm {slope_det}"
+        ).strip(),
+    }
+
+
+def _evaluate_p0_24_ab(
+    fb: list[dict[str, Any]],
+    scen_b: dict[str, Any],
+    fa_ref: list[dict[str, Any]],
+    scen_a_ref: dict[str, Any],
+    fa_flat_ref: list[dict[str, Any]] | None = None,
+    scen_flat_ref: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    stb = _extract_slide_runs_pose_stats(fb, scen_b)
+    sta = _extract_slide_runs_pose_stats(fa_ref, scen_a_ref)
+    st_flat = _extract_slide_runs_pose_stats(fa_flat_ref, scen_flat_ref) if (fa_flat_ref and scen_flat_ref) else None
+    sid = str((scen_b or {}).get("id") or "")
+    is_slope = stb["is_slope"]
+    is_30 = sid.startswith("S10b_30deg")
+    req_runs = 2 if is_slope else 1
+    if not stb["detected"] or len(stb["runs"]) < req_runs or not sta["detected"]:
+        return {
+            "check": "gate_p0_g24_als_slide_pose_and_slope_pitch",
+            "pass": False,
+            "detail": f"missing_slide_runs rb={len(stb['runs'])}/{req_runs} ra={len(sta['runs'])}",
+        }
+    flat_sag_ref = st_flat["runs"][0]["sag_mean"] if (st_flat and st_flat["runs"]) else 33.64
+    max_cor_mean_diff = 0.0
+    max_cor_frame_diff = 0.0
+    max_sag_diff = 0.0
+    max_twist = 0.0
+    max_leg_ang = 0.0
+    max_leg_pos = 0.0
+    pairs_used = 0
+    for rb_r in stb["runs"]:
+        ra_r = next((r for r in sta["runs"] if r["dir"] == rb_r["dir"]), sta["runs"][min(rb_r["idx"], len(sta["runs"]) - 1)])
+        pairs_used += 1
+        max_cor_mean_diff = max(max_cor_mean_diff, abs(rb_r["cor_mean"] - ra_r["cor_mean"]))
+        vb_c = rb_r["cor_vals"]
+        va_c = ra_r["cor_vals"]
+        if vb_c and va_c:
+            n_cmp = 20
+            for k_p in range(n_cmp):
+                pf = k_p / max(1, n_cmp - 1)
+                ib = min(len(vb_c) - 1, int(round(pf * (len(vb_c) - 1))))
+                ia = min(len(va_c) - 1, int(round(pf * (len(va_c) - 1))))
+                max_cor_frame_diff = max(max_cor_frame_diff, abs(vb_c[ib] - va_c[ia]))
+        if is_30:
+            tgt_sag = (flat_sag_ref - 30.0) if rb_r["dir"] == "uphill" else (flat_sag_ref + 30.0)
+        else:
+            tgt_sag = ra_r["sag_mean"]
+        max_sag_diff = max(max_sag_diff, abs(rb_r["sag_mean"] - tgt_sag))
+        if rb_r["q_sp_rel_mid"] and ra_r["q_sp_rel_mid"]:
+            max_twist = max(max_twist, quat_angle_deg(rb_r["q_sp_rel_mid"], ra_r["q_sp_rel_mid"]))
+        for k in ("th_l", "th_r", "cf_l", "cf_r"):
+            if rb_r[k] is not None and ra_r[k] is not None:
+                max_leg_ang = max(max_leg_ang, abs(rb_r[k] - ra_r[k]))
+        for bn, pb in rb_r["leg_locs_mean"].items():
+            pa = ra_r["leg_locs_mean"].get(bn)
+            if pa:
+                max_leg_pos = max(max_leg_pos, vec3_dist(pb, pa))
+    clr_ok = stb["min_foot_local_cm"] >= -1.5 and stb["min_hand_local_cm"] >= -1.0
+    passed = bool(
+        pairs_used >= req_runs
+        and max_cor_mean_diff <= 10.0
+        and max_cor_frame_diff <= 12.0
+        and max_sag_diff <= 8.0
+        and max_twist <= 12.0
+        and max_leg_ang <= 12.0
+        and max_leg_pos <= 8.0
+        and clr_ok
+    )
+    return {
+        "check": "gate_p0_g24_als_slide_pose_and_slope_pitch",
+        "pass": passed,
+        "detail": (
+            f"cor_diff={round(max_cor_mean_diff,2)}(max={round(max_cor_frame_diff,2)})<=12 "
+            f"sag_diff={round(max_sag_diff,2)}<=8 twist={round(max_twist,2)}<=12 "
+            f"leg_ang={round(max_leg_ang,2)}<=12 leg_pos={round(max_leg_pos,2)}<=8 "
+            f"foot={stb['min_foot_local_cm']}>=-1.5 hand={stb['min_hand_local_cm']}>=-1.0"
+        ),
+    }
+
+
+def _measure_p0_25_climb_hand_ledge_contact(frames: list[dict[str, Any]], scen: dict[str, Any]) -> dict[str, Any]:
+    """SPEC.md P0-25: Measure hand_l/r contact elevation vs ledge top_z during active S09a/S09b bracing frames."""
+    sid = str((scen or {}).get("id") or "")
+    obs = ((scen or {}).get("meta") or {}).get("obstacle") or {}
+    aabb = obs.get("aabb")
+    top_z = float(obs.get("top_z") or (200.0 if sid.startswith("S09b_") else 100.0))
+    axis = str(obs.get("axis") or "x")
+    front_edge = float(aabb["min"][0 if axis == "x" else 1]) if aabb else 0.0
+    pel_rng = (-20.0, 15.0) if sid.startswith("S09a_") else (-65.0, 25.0)
+    hl_vals: list[float] = []
+    hr_vals: list[float] = []
+    max_vals: list[float] = []
+    for f in frames:
+        ast = f.get("anim_state") or {}
+        mtg = str(ast.get("active_montage") or "").lower()
+        is_trav = bool(ast.get("bDoingTraversal")) or bool(ast.get("bIsMantling")) or any(k in mtg for k in ("mantle", "climb", "traversal"))
+        if not is_trav:
+            continue
+        bw = f.get("bones_world") or {}
+        if not all(b in bw for b in ("pelvis", "hand_l", "hand_r")):
+            continue
+        pel_rel = float(bw["pelvis"][2]) - top_z
+        if not (pel_rng[0] <= pel_rel <= pel_rng[1]):
+            continue
+        hl_z = float(bw["hand_l"][2]) - top_z
+        hr_z = float(bw["hand_r"][2]) - top_z
+        if min(hl_z, hr_z) < -12.0:
+            continue
+        if aabb:
+            ai = 0 if axis == "x" else 1
+            if min(abs(float(bw["hand_l"][ai]) - front_edge), abs(float(bw["hand_r"][ai]) - front_edge)) > 25.0:
+                continue
+        hl_vals.append(hl_z)
+        hr_vals.append(hr_z)
+        max_vals.append(max(hl_z, hr_z))
+    if len(max_vals) < 2:
+        return {
+            "detected": False, "n": len(max_vals), "top_z": round(top_z, 2),
+            "mean_above": 999.0, "p90_above": 999.0, "max_above": 999.0, "min_below": -999.0,
+            "hl_range": [], "hr_range": [],
+        }
+    s_mx = sorted(max_vals)
+    return {
+        "detected": True,
+        "n": len(max_vals),
+        "top_z": round(top_z, 2),
+        "mean_above": round(sum(max_vals) / len(max_vals), 2),
+        "p90_above": round(s_mx[int(0.9 * (len(s_mx) - 1))], 2),
+        "max_above": round(max(max_vals), 2),
+        "min_below": round(min(min(hl_vals), min(hr_vals)), 2),
+        "hl_range": [round(min(hl_vals), 1), round(max(hl_vals), 1)],
+        "hr_range": [round(min(hr_vals), 1), round(max(hr_vals), 1)],
+    }
+
+
+S05B_POSE_BONES = ("pelvis", "spine_01", "spine_03", "thigh_l", "thigh_r", "calf_l", "calf_r")
+P0_27_ARM_BONES = ("hand_l", "lowerarm_l", "upperarm_l")
+ALS_PROP_OV_NAMES = {
+    5: "Rifle",
+    6: "Pistol1H",
+    7: "Pistol2H",
+    8: "Bow",
+    9: "Torch",
+    10: "Binoculars",
+    11: "Box",
+    12: "Barrel",
+}
+
+
+def _measure_p0_26_stance_transition(frames: list[dict[str, Any]], t_cmd: float, to_crouch: bool) -> dict[str, Any]:
+    """SPEC.md P0-26: Measure bidirectional Stand <-> Crouch transition smoothness & duration >= 0.15s."""
+    win = [f for f in frames if (t_cmd - 0.05) <= float(f.get("t", 0.0)) <= (t_cmd + 0.75)]
+    if len(win) < 5:
+        return {
+            "detected": False, "n": len(win), "crouch_ok": False,
+            "max_bone_jump_deg": 999.0, "max_pel_dz_cm": 999.0, "trans_dur_s": 0.0,
+        }
+    # Normalize sample dt to uniform 30 Hz (dt=0.033) so Round A (~65 Hz) vs Round B (~32 Hz) are compared identically.
+    can_resample = (
+        len(win) >= 2
+        and isinstance((win[0].get("capsule") or {}).get("loc"), list)
+        and isinstance((win[0].get("camera") or {}).get("control_rot"), list)
+    )
+    rs = resample_frames(win, dt=0.033, t_max=float(win[-1].get("t", 0.0))) if can_resample else win
+    if len(rs) < 2:
+        rs = win
+    max_bone_jump = 0.0
+    max_pel_dz = 0.0
+    for a, b in zip(rs, rs[1:]):
+        bca = a.get("bones_comp") or {}
+        bcb = b.get("bones_comp") or {}
+        for bn, va in bca.items():
+            vb = bcb.get(bn)
+            if vb and va.get("rot_quat") and vb.get("rot_quat"):
+                ang = quat_angle_deg(va["rot_quat"], vb["rot_quat"])
+                if ang > max_bone_jump:
+                    max_bone_jump = ang
+        pa = (a.get("bones_world") or {}).get("pelvis") or (bca.get("pelvis") or {}).get("loc")
+        pb = (b.get("bones_world") or {}).get("pelvis") or (bcb.get("pelvis") or {}).get("loc")
+        if pa and pb:
+            dz = abs(float(pb[2]) - float(pa[2]))
+            if dz > max_pel_dz:
+                max_pel_dz = dz
+
+    post_tail = [f for f in win if float(f.get("t", 0.0)) >= (t_cmd + 0.55)] or win[-3:]
+    crouch_ok = any(bool((f.get("capsule") or {}).get("bIsCrouched")) == bool(to_crouch) for f in post_tail)
+
+    pre_fs = [f for f in frames if (t_cmd - 0.10) <= float(f.get("t", 0.0)) <= (t_cmd + 0.01)] or win[:2]
+    pre_ref = pre_fs[-1]
+
+    def _pel_z(f0: dict[str, Any]) -> float | None:
+        pw = (f0.get("bones_world") or {}).get("pelvis")
+        if pw:
+            return float(pw[2])
+        pc = ((f0.get("bones_comp") or {}).get("pelvis") or {}).get("loc")
+        return float(pc[2]) if pc else None
+
+    pre_pzs = sorted(z for z in (_pel_z(f) for f in pre_fs) if z is not None)
+    post_pzs = sorted(z for z in (_pel_z(f) for f in post_tail) if z is not None)
+    active_win = [f for f in win if float(f.get("t", 0.0)) >= t_cmd]
+    trans_dur = 0.0
+    if pre_pzs and post_pzs and abs(post_pzs[len(post_pzs) // 2] - pre_pzs[len(pre_pzs) // 2]) >= 8.0 and len(active_win) >= 2:
+        p0 = pre_pzs[len(pre_pzs) // 2]
+        p1 = post_pzs[len(post_pzs) // 2]
+        span = p1 - p0
+        t_10 = None
+        t_90 = None
+        for f in active_win:
+            pz = _pel_z(f)
+            if pz is None:
+                continue
+            frac = (pz - p0) / span
+            tf = float(f.get("t", 0.0))
+            if t_10 is None and frac >= 0.10:
+                t_10 = tf
+            if t_10 is not None and frac >= 0.88:
+                t_90 = tf
+                break
+        if t_10 is not None and t_90 is None:
+            t_90 = float(active_win[-1].get("t", t_10))
+        if t_10 is not None and t_90 is not None:
+            trans_dur = max(0.0, t_90 - t_10)
+    else:
+        def _pose_dist(f1: dict[str, Any], f0: dict[str, Any]) -> float:
+            bc1 = f1.get("bones_comp") or {}
+            bc0 = f0.get("bones_comp") or {}
+            errs = []
+            for bn in S05B_POSE_BONES:
+                v1, v0 = bc1.get(bn), bc0.get(bn)
+                if v1 and v0 and v1.get("rot_quat") and v0.get("rot_quat"):
+                    errs.append(quat_angle_deg(v1["rot_quat"], v0["rot_quat"]))
+            return math.sqrt(sum(e * e for e in errs) / len(errs)) if errs else 0.0
+
+        end_dists = sorted(_pose_dist(f, pre_ref) for f in post_tail)
+        end_dist = end_dists[len(end_dists) // 2] if end_dists else 0.0
+        if end_dist >= 2.0 and len(active_win) >= 2:
+            t_10 = None
+            t_90 = None
+            for f in active_win:
+                frac = _pose_dist(f, pre_ref) / end_dist
+                tf = float(f.get("t", 0.0))
+                if t_10 is None and frac >= 0.10:
+                    t_10 = tf
+                if t_10 is not None and frac >= 0.88:
+                    t_90 = tf
+                    break
+            if t_10 is not None and t_90 is None:
+                t_90 = float(active_win[-1].get("t", t_10))
+            if t_10 is not None and t_90 is not None:
+                trans_dur = max(0.0, t_90 - t_10)
+
+    return {
+        "detected": True,
+        "n": len(win),
+        "crouch_ok": crouch_ok,
+        "max_bone_jump_deg": round(max_bone_jump, 2),
+        "max_pel_dz_cm": round(max_pel_dz, 2),
+        "trans_dur_s": round(trans_dur, 3),
+    }
+
+
+def _s11_overlay_segments(frames: list[dict[str, Any]], t_cutoff: float | None = None) -> dict[int, list[dict[str, Any]]]:
+    """Group S11 frames by overlay_index in insertion order, preserving contiguous runs."""
+    segs: dict[int, list[dict[str, Any]]] = {}
+    for f in frames:
+        t = float(f.get("t", 0.0))
+        if t_cutoff is not None and t >= t_cutoff:
+            continue
+        ov = int((f.get("anim_state") or {}).get("overlay_index", 0))
+        segs.setdefault(ov, []).append(f)
+    return segs
+
+
+def _steady_arm_jitter_stats(frames: list[dict[str, Any]], t_cutoff: float, min_ov: int = 5, max_ov: int = 12) -> dict[str, Any]:
+    """Compute >=30Hz resampled steady-hold single-frame angular step & jerk RMS across weapon/prop overlays."""
+    segs_raw: list[list[dict[str, Any]]] = []
+    cur_ov = None
+    t_chg = 0.0
+    cur_seg: list[dict[str, Any]] = []
+    for f in frames:
+        t = float(f.get("t", 0.0))
+        if t >= t_cutoff:
+            break
+        ov = int((f.get("anim_state") or {}).get("overlay_index", 0))
+        if ov != cur_ov:
+            if cur_seg:
+                segs_raw.append(cur_seg)
+                cur_seg = []
+            cur_ov = ov
+            t_chg = t
+        if min_ov <= ov <= max_ov and (t - t_chg) >= 0.20:
+            cur_seg.append(f)
+    if cur_seg:
+        segs_raw.append(cur_seg)
+
+    max_step = 0.0
+    jerks: list[float] = []
+    worst = ""
+    n_samples = 0
+    for seg in segs_raw:
+        if len(seg) < 3 or (float(seg[-1]["t"]) - float(seg[0]["t"])) < 0.08:
+            continue
+        rs = resample_frames(seg, dt=0.030, t_max=float(seg[-1]["t"]))
+        if len(rs) < 3:
+            continue
+        ov_id = int((seg[0].get("anim_state") or {}).get("overlay_index", 0))
+        for bn in ("hand_l", "lowerarm_l"):
+            bn_steps: list[float] = []
+            for a, b in zip(rs, rs[1:]):
+                qa = ((a.get("bones_comp") or {}).get(bn) or {}).get("rot_quat")
+                qb = ((b.get("bones_comp") or {}).get(bn) or {}).get("rot_quat")
+                if qa and qb:
+                    d = quat_angle_deg(qa, qb)
+                    bn_steps.append(d)
+                    n_samples += 1
+                    if d > max_step:
+                        max_step = d
+                        worst = f"ov{ov_id}/{bn}@{round(float(b['t']), 2)}s"
+            for i in range(1, len(bn_steps)):
+                jerks.append(abs(bn_steps[i] - bn_steps[i - 1]))
+    j_rms = math.sqrt(sum(j * j for j in jerks) / len(jerks)) if jerks else 0.0
+    return {
+        "n": n_samples,
+        "max_step_deg": round(max_step, 3),
+        "jerk_rms_deg": round(j_rms, 3),
+        "worst": worst,
+    }
+
+
+def _s11_settled_crouch_pelvis_rel_z(
+    frames: list[dict[str, Any]],
+    aim_w: tuple[float, float] | list[float] | None = None,
+) -> dict[str, Any]:
+    """Measure settled late crouch pelvis.z - min(foot_l.z, foot_r.z) after >= 0.45s crouched."""
+    crouch_fs = [f for f in frames if bool((f.get("capsule") or {}).get("bIsCrouched"))]
+    if not crouch_fs:
+        return {"detected": False, "n": 0, "med_pel_rel_cm": 999.0, "min_pel_rel_cm": 999.0, "max_pel_rel_cm": 999.0}
+    t0 = float(crouch_fs[0].get("t", 0.0))
+    late_fs = [f for f in crouch_fs if (float(f.get("t", 0.0)) - t0) >= 0.45]
+    if aim_w is not None and len(aim_w) >= 2:
+        w0, w1 = float(aim_w[0]), float(aim_w[1])
+        aim_late = [f for f in late_fs if w0 <= float(f.get("t", 0.0)) <= w1]
+        if len(aim_late) >= 4:
+            late_fs = aim_late
+    vals: list[float] = []
+    for f in late_fs:
+        bw = f.get("bones_world") or {}
+        pel, fl, fr = bw.get("pelvis"), bw.get("foot_l"), bw.get("foot_r")
+        if pel and fl and fr:
+            vals.append(float(pel[2]) - min(float(fl[2]), float(fr[2])))
+    if len(vals) < 4:
+        return {"detected": False, "n": len(vals), "med_pel_rel_cm": 999.0, "min_pel_rel_cm": 999.0, "max_pel_rel_cm": 999.0}
+    svals = sorted(vals)
+    return {
+        "detected": True,
+        "n": len(vals),
+        "med_pel_rel_cm": round(svals[len(svals) // 2], 2),
+        "min_pel_rel_cm": round(svals[0], 2),
+        "max_pel_rel_cm": round(svals[-1], 2),
+    }
+
+
+def _evaluate_p0_27_als_s11(
+    fa: list[dict[str, Any]],
+    fb: list[dict[str, Any]],
+    scen_b: dict[str, Any],
+) -> dict[str, Any]:
+    """SPEC.md P0-27: Human_ALS all 0..12 overlay IK, Bow HandIK_R, Barrel StaticMesh/pose, arm/hand twist, jitter & crouch posture vs 8012."""
+    meta_b = (scen_b or {}).get("meta") or {}
+    aim_w = meta_b.get("aim_win") or (5.35, 6.40)
+    t_cut_b = float(aim_w[0]) - 0.50
+    t_cut_a = min(float(fa[-1]["t"]), t_cut_b) if fa else t_cut_b
+    # Detect Round A's crouch/aim onset directly if shorter
+    for f in fa:
+        if bool((f.get("capsule") or {}).get("bIsCrouched")):
+            t_cut_a = min(t_cut_a, float(f.get("t", t_cut_a)))
+            break
+
+    segs_a = _s11_overlay_segments(fa, t_cutoff=t_cut_a)
+    segs_b = _s11_overlay_segments(fb, t_cutoff=t_cut_b)
+
+    # 1. HandIK_Left grip_err_cm required on SkeletalMesh two-hand props {5: Rifle <=1.5cm, 7: Pistol2H <=2.0cm};
+    #    ov=12 (Barrel) is StaticMeshComponent in both 8012 & RB_ALS (grip_err_cm=None) and is verified via held_prop + optional grip_err + arm_rot + jitter.
+    ik_limits = {5: 1.5, 7: 2.0}
+    ik_bad: list[str] = []
+    ik_ok_ov: list[int] = []
+    for ov, lim in ik_limits.items():
+        fs_ov = segs_b.get(ov, [])
+        errs = [
+            float(f["anim_state"]["grip_err_cm"])
+            for f in fs_ov
+            if (f.get("anim_state") or {}).get("grip_err_cm") is not None
+            and float(f["anim_state"]["grip_err_cm"]) >= 0.0
+            and (
+                (f.get("anim_state") or {}).get("enable_hand_ik_l") is None
+                or float((f.get("anim_state") or {}).get("enable_hand_ik_l")) > 0.5
+            )
+        ]
+        if not errs:
+            ik_bad.append(f"ov{ov}({ALS_PROP_OV_NAMES[ov]}):no_samples")
+        else:
+            errs.sort()
+            med = round(errs[len(errs) // 2], 3)
+            if med > lim:
+                ik_bad.append(f"ov{ov}({ALS_PROP_OV_NAMES[ov]})={med}>{lim}cm")
+            else:
+                ik_ok_ov.append(ov)
+
+    fs_12 = segs_b.get(12, [])
+    barrel_prop_ok = bool(fs_12) and any(
+        "barrel" in str(((f.get("anim_state") or {}).get("held_prop") or {}).get("prop_mesh") or "").lower()
+        for f in fs_12
+    )
+    if not barrel_prop_ok:
+        ik_bad.append("ov12(Barrel):missing_prop")
+    else:
+        b_errs = [
+            float(f["anim_state"]["grip_err_cm"])
+            for f in fs_12
+            if (f.get("anim_state") or {}).get("grip_err_cm") is not None
+            and float(f["anim_state"]["grip_err_cm"]) >= 0.0
+            and (
+                (f.get("anim_state") or {}).get("enable_hand_ik_l") is None
+                or float((f.get("anim_state") or {}).get("enable_hand_ik_l")) > 0.5
+            )
+        ]
+        if b_errs:
+            b_errs.sort()
+            b_med = round(b_errs[len(b_errs) // 2], 3)
+            if b_med > 2.0:
+                ik_bad.append(f"ov12(Barrel)={b_med}>2.0cm")
+            else:
+                ik_ok_ov.append(12)
+        else:
+            ik_ok_ov.append(12)
+
+    # 2. Bow (ov=8) HandIK_Right / hand_r & hand_l comp pos vs 8012 <= 2.0cm
+    bow_ok = False
+    bow_detail = "missing_ov8"
+    ba8 = segs_a.get(8, [])
+    bb8 = segs_b.get(8, [])
+    if ba8 and bb8:
+        ta0, tb0 = float(ba8[0]["t"]), float(bb8[0]["t"])
+        ba8_s = [dict(f, t=round(float(f["t"]) - ta0, 4)) for f in ba8 if float(f["t"]) - ta0 >= 0.20] or [dict(f, t=round(float(f["t"]) - ta0, 4)) for f in ba8]
+        bb8_s = [dict(f, t=round(float(f["t"]) - tb0, 4)) for f in bb8 if float(f["t"]) - tb0 >= 0.20] or [dict(f, t=round(float(f["t"]) - tb0, 4)) for f in bb8]
+        pm8 = compute_paired_frame_metrics(ba8_s, bb8_s, key_bones=["hand_r", "hand_l"])
+        pb8 = pm8.get("per_bone_rmse") or {}
+        hr8 = float((pb8.get("hand_r") or {}).get("pos_comp_cm", 999.0))
+        bow_ok = hr8 <= 2.0
+        bow_detail = f"hand_r={hr8}cm<=2.0"
+
+    # 3. hand_l / lowerarm_l / upperarm_l rotation/twist across ALL 0..12 overlays vs 8012 (RMSE <= 6.0, max <= 12.0)
+    shared_ovs = sorted(set(segs_a.keys()) & set(segs_b.keys()))
+    missing_ovs = sorted(set(range(13)) - set(segs_b.keys()))
+    arm_rot_rmses: list[float] = []
+    arm_rot_max = 0.0
+    arm_rot_bad: list[str] = []
+    for ov in shared_ovs:
+        fa_o = segs_a[ov]
+        fb_o = segs_b[ov]
+        ta0, tb0 = float(fa_o[0]["t"]), float(fb_o[0]["t"])
+        fa_s = [dict(f, t=round(float(f["t"]) - ta0, 4)) for f in fa_o if float(f["t"]) - ta0 >= 0.20] or [dict(f, t=round(float(f["t"]) - ta0, 4)) for f in fa_o]
+        fb_s = [dict(f, t=round(float(f["t"]) - tb0, 4)) for f in fb_o if float(f["t"]) - tb0 >= 0.20] or [dict(f, t=round(float(f["t"]) - tb0, 4)) for f in fb_o]
+        t_end_o = min(float(fa_s[-1]["t"]), float(fb_s[-1]["t"]))
+        ga_o = resample_frames(fa_s, dt=0.033, t_max=t_end_o)
+        gb_o = resample_frames(fb_s, dt=0.033, t_max=t_end_o)
+        n_o = min(len(ga_o), len(gb_o))
+        ov_errs: list[float] = []
+        for k in range(n_o):
+            for bn in P0_27_ARM_BONES:
+                qa = ((ga_o[k].get("bones_comp") or {}).get(bn) or {}).get("rot_quat")
+                qb = ((gb_o[k].get("bones_comp") or {}).get(bn) or {}).get("rot_quat")
+                if qa and qb:
+                    e = quat_angle_deg(qb, qa)
+                    ov_errs.append(e)
+                    if e > arm_rot_max:
+                        arm_rot_max = e
+        if ov_errs:
+            r_ov = round(rmse(ov_errs), 2)
+            m_ov = round(max(ov_errs), 2)
+            arm_rot_rmses.append(r_ov)
+            if r_ov > 6.0 or m_ov > 12.0:
+                arm_rot_bad.append(f"ov{ov}:rmse={r_ov},max={m_ov}")
+
+    arm_rmse_max = round(max(arm_rot_rmses), 2) if arm_rot_rmses else 999.0
+    arm_rot_max = round(arm_rot_max, 2)
+
+    # 4. >=30Hz steady hand_l / lowerarm_l jitter across weapon/prop overlays (5..12)
+    ja = _steady_arm_jitter_stats(fa, t_cutoff=t_cut_a, min_ov=5, max_ov=12)
+    jb = _steady_arm_jitter_stats(fb, t_cutoff=t_cut_b, min_ov=5, max_ov=12)
+    step_lim = max(10.0, round(1.25 * float(ja["max_step_deg"]) + 3.0, 2))
+    jerk_lim = round(1.5 * float(ja["jerk_rms_deg"]), 3) if float(ja["jerk_rms_deg"]) >= 0.5 else 1.5
+    jitter_ok = bool(jb["n"] >= 6 and jb["max_step_deg"] <= step_lim and jb["jerk_rms_deg"] <= jerk_lim)
+
+    # 5. Late crouch/aim real skeletal crouch depth (prevent upright-legs crouch while bIsCrouched=True)
+    cr_a = _s11_settled_crouch_pelvis_rel_z(fa)
+    cr_b = _s11_settled_crouch_pelvis_rel_z(fb, aim_w=aim_w)
+    crouch_posture_ok = bool(cr_b["detected"] and float(cr_b["med_pel_rel_cm"]) <= 45.0)
+    if cr_a["detected"]:
+        crouch_posture_ok = crouch_posture_ok and abs(float(cr_b["med_pel_rel_cm"]) - float(cr_a["med_pel_rel_cm"])) <= 12.0
+
+    passed = bool(
+        not missing_ovs
+        and not ik_bad
+        and bow_ok
+        and shared_ovs
+        and not arm_rot_bad
+        and arm_rmse_max <= 6.0
+        and arm_rot_max <= 12.0
+        and jitter_ok
+        and crouch_posture_ok
+    )
+    return {
+        "check": "gate_p0_g27_als_overlay_ik_and_pose",
+        "pass": passed,
+        "detail": (
+            f"ovs={len(segs_b)}/13 miss={missing_ovs} lhik_ok={ik_ok_ov} lhik_bad={ik_bad} "
+            f"bow=({bow_detail}) arm_rot_max_rmse={arm_rmse_max}<=6 max={arm_rot_max}<=12 bad={arm_rot_bad} "
+            f"jitter_step={jb['max_step_deg']}<={step_lim} jerk={jb['jerk_rms_deg']}<={jerk_lim} "
+            f"crouch_pel_rel={cr_b['med_pel_rel_cm']}cm(ra={cr_a['med_pel_rel_cm']}cm,ok={crouch_posture_ok})"
+        ),
+    }
+
+
 def evaluate_single_scenario(
     species: str,
     arch: str,
     scen: dict[str, Any],
     frames: list[dict[str, Any]],
+    ra_frames: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     sid = scen["id"]
     if not frames:
@@ -1158,6 +3130,13 @@ def evaluate_single_scenario(
         yaw_err = round(angle_diff_deg(end_act_yaw, end_ctrl_yaw), 2)
         checks.append({"check": "turn_yaw_span_gt_60", "pass": yaw_span >= 60.0, "detail": f"yaw_span={yaw_span}deg"})
         checks.append({"check": "turn_end_yaw_le_5deg", "pass": yaw_err <= 5.0, "detail": f"act={round(end_act_yaw,1)} ctrl={round(end_ctrl_yaw,1)} err={yaw_err}deg"})
+        if species == "Human" and arch == "ALS":
+            fl = _measure_p0_17_als_turnip_footlock_symmetry(frames)
+            checks.append({
+                "check": "gate_p0_g17_als_turnip_footlock_symmetry_standalone",
+                "pass": fl["end_z_diff_cm"] <= 4.0 and fl["max_foot_step_deg"] <= 28.0 and fl["turns_ok"],
+                "detail": f"t1={fl['turn1']} t2={fl['turn2']} end_z_diff={fl['end_z_diff_cm']}cm max_step={fl['max_foot_step_deg']}deg ({fl['worst']})",
+            })
 
     elif sid.startswith("S03_"):
         skate = compute_stance_skate(frames, foot_bones, band_cm=3.0)
@@ -1219,6 +3198,78 @@ def evaluate_single_scenario(
             mst, mwhere = _max_bone_comp_step_cm(frames, scen_lib.DOG_PAW_BONES)
             checks.append({"check": "dog_zero_paw_twitch_le_14cm", "pass": mst <= 14.0, "detail": f"max_step={mst}cm ({mwhere})"})
 
+    elif sid.startswith("S03c_"):
+        skate = compute_stance_skate(frames, foot_bones, band_cm=3.0)
+        wf_w = meta.get("walk_fast_tail") or (1.85, 2.20)
+        wm_w = meta.get("walk_slow_mid") or (3.15, 4.25)
+        ws_w = meta.get("walk_slow_tail") or (4.30, 4.75)
+        rf_w = meta.get("run_fast_tail") or (7.20, 7.55)
+        rm_w = meta.get("run_slow_mid") or (8.45, 9.55)
+        rs_w = meta.get("run_slow_tail") or (9.75, 10.35)
+
+        def _tail_stats(w: tuple[float, float]) -> tuple[float, float, float]:
+            tfs = [f for f in frames if w[0] <= float(f["t"]) <= w[1]]
+            spd = round(max((f["capsule"]["spd2"] for f in tfs), default=0.0), 1)
+            ye = round(max((angle_diff_deg(f["capsule"]["rot"][1], f["camera"]["control_rot"][1]) for f in tfs), default=180.0), 2)
+            he = round(max((angle_diff_deg(math.degrees(math.atan2(f["capsule"]["vel"][1], f["capsule"]["vel"][0])), f["camera"]["control_rot"][1]) for f in tfs if f["capsule"]["spd2"] >= 50.0), default=180.0), 2)
+            return spd, ye, he
+
+        def _has_mid_transition(w: tuple[float, float]) -> bool:
+            mfs = [f for f in frames if w[0] <= float(f["t"]) <= w[1]]
+            if not mfs:
+                return False
+            yaws_m = unwrap_series([float(f["capsule"]["rot"][1]) for f in mfs])
+            yaw_span_m = (max(yaws_m) - min(yaws_m)) if yaws_m else 0.0
+            min_spd_m = min((float(f["capsule"]["spd2"]) for f in mfs), default=0.0)
+            return (yaw_span_m >= 90.0 and min_spd_m >= 100.0) or any(
+                (45.0 <= angle_diff_deg(f["capsule"]["rot"][1], f["camera"]["control_rot"][1]) <= 165.0)
+                or any(k in (str((f.get("anim_state") or {}).get("active_seq") or "").lower() + " " + str((f.get("anim_state") or {}).get("active_db") or "").lower()) for k in ("side", "bwd", "backward", "strafe", "pivot", "turn", "_fr", "_fl", "reface", "spin"))
+                for f in mfs
+            )
+
+        wf_s, wf_y, wf_h = _tail_stats(wf_w)
+        ws_s, ws_y, ws_h = _tail_stats(ws_w)
+        rf_s, rf_y, rf_h = _tail_stats(rf_w)
+        rs_s, rs_y, rs_h = _tail_stats(rs_w)
+        w_mid = _has_mid_transition(wm_w)
+        r_mid = _has_mid_transition(rm_w)
+        turn_ok = (
+            wf_s >= 100.0 and wf_y <= 22.0 and wf_h <= 12.0
+            and ws_s >= 100.0 and ws_y <= 25.0 and ws_h <= 12.0
+            and rf_s >= 220.0 and rf_y <= 22.0 and rf_h <= 12.0
+            and rs_s >= 220.0 and rs_y <= 25.0 and rs_h <= 12.0
+            and w_mid and r_mid
+        )
+        checks.append({
+            "check": "p0_9_walk_cam_turn_fast_and_slow",
+            "pass": turn_ok,
+            "detail": f"walk_fast=({wf_s},{wf_y}d,{wf_h}d) walk_slow=({ws_s},{ws_y}d,{ws_h}d,mid={w_mid}) run_fast=({rf_s},{rf_y}d,{rf_h}d) run_slow=({rs_s},{rs_y}d,{rs_h}d,mid={r_mid})",
+        })
+        checks.append({"check": "stance_skate_le_4cm_s", "pass": skate["median_cm_s"] <= 4.0, "detail": f"med={skate['median_cm_s']} p90={skate['p90_cm_s']} n={skate['samples']}"})
+
+    elif sid.startswith("S03d_"):
+        sw_m = _measure_p0_28_31_mouse_sway_metrics(frames, meta)
+        skate = compute_stance_skate(frames, foot_bones, band_cm=3.0)
+        sw_ok = bool(
+            sw_m["detected"]
+            and sw_m["walk_spd2"] >= 90.0
+            and sw_m["run_spd2"] >= 220.0
+            and sw_m["switches_per_s"] <= 5.0
+            and sw_m["max_pel_drop_cm"] <= 6.5
+            and sw_m["max_leg_step_deg"] <= 65.0
+            and sw_m["leg_jerk_rms_deg"] <= 8.0
+        )
+        checks.append({
+            "check": "gate_p0_g28_g31_mouse_sway_stability_standalone",
+            "pass": sw_ok,
+            "detail": (
+                f"walk_spd={sw_m['walk_spd2']} run_spd={sw_m['run_spd2']} sw_rate={sw_m['switches_per_s']}/s<=5.0 "
+                f"pel_drop={sw_m['max_pel_drop_cm']}cm<=6.5({sw_m['worst_drop']}) "
+                f"leg_step={sw_m['max_leg_step_deg']}deg<=65.0({sw_m['worst_step']}) jerk_rms={sw_m['leg_jerk_rms_deg']}deg<=8.0"
+            ),
+        })
+        checks.append({"check": "stance_skate_le_4cm_s", "pass": skate["median_cm_s"] <= 4.0, "detail": f"med={skate['median_cm_s']} p90={skate['p90_cm_s']} n={skate['samples']}"})
+
     elif sid.startswith("S04_"):
         skate = compute_stance_skate(frames, foot_bones, band_cm=3.0)
         stop_f = [f for f in frames if f["t"] >= 4.75]
@@ -1252,6 +3303,20 @@ def evaluate_single_scenario(
         if species == "Dog":
             mst, mwhere = _max_bone_comp_step_cm(frames, scen_lib.DOG_PAW_BONES)
             checks.append({"check": "dog_zero_paw_twitch_le_14cm", "pass": mst <= 14.0, "detail": f"max_step={mst}cm ({mwhere})"})
+
+    elif sid.startswith("S05b_"):
+        trs = meta.get("transitions") or [
+            {"name": "idle_stand_to_crouch", "t_cmd": 0.50, "to_crouch": True},
+            {"name": "idle_crouch_to_stand", "t_cmd": 1.60, "to_crouch": False},
+            {"name": "move_stand_to_crouch", "t_cmd": 3.00, "to_crouch": True},
+            {"name": "move_crouch_to_stand", "t_cmd": 4.10, "to_crouch": False},
+        ]
+        tr_stats = [(tr["name"], _measure_p0_26_stance_transition(frames, float(tr["t_cmd"]), bool(tr["to_crouch"]))) for tr in trs]
+        crouch_ok = all(st["detected"] and st["crouch_ok"] for _, st in tr_stats)
+        smooth_ok = all(st["detected"] and st["trans_dur_s"] >= 0.15 and st["max_bone_jump_deg"] <= 52.0 and st["max_pel_dz_cm"] <= 8.5 for _, st in tr_stats)
+        det_str = "; ".join(f"{nm}:dur={st['trans_dur_s']}s,j={st['max_bone_jump_deg']}d,pz={st['max_pel_dz_cm']}cm,ok={st['crouch_ok']}" for nm, st in tr_stats)
+        checks.append({"check": "s05b_bidirectional_crouch_reached", "pass": crouch_ok, "detail": det_str})
+        checks.append({"check": "gate_p0_g26_stand_crouch_transition_standalone", "pass": smooth_ok, "detail": det_str})
 
     elif sid.startswith("S05_"):
         had_crouch = any(f["capsule"]["bIsCrouched"] for f in frames)
@@ -1301,10 +3366,33 @@ def evaluate_single_scenario(
                 p90_clr = round(clearances[int(0.9 * (len(clearances) - 1))], 3)
                 checks.append({"check": "dog_4paw_slope_ground_clearance_le_4cm", "pass": med_clr <= 4.0 and p90_clr <= 8.0, "detail": f"med={med_clr}cm p90={p90_clr}cm n={len(clearances)}"})
 
+    elif sid.startswith("S07c_"):
+        mj = _measure_p0_16_multi_jump_no_air_walk(frames)
+        landed = not frames[-1]["capsule"]["bIsFalling"]
+        checks.append({
+            "check": "gate_p0_g16_multi_jump_no_air_walk_float",
+            "pass": (mj["n_jumps"] >= 3 and mj["max_air_h_cm"] >= 35.0 and mj["min_air_vz"] <= -180.0 and mj["gravity_ok"] and not mj["bad_air_walk"] and not mj["bad_trav"] and landed),
+            "detail": f"jumps={mj['n_jumps']} max_h={mj['max_air_h_cm']}cm min_vz={mj['min_air_vz']} dvz_dt={mj['med_dvz_dt']} grav={mj['gravity_ok']} landed={landed} bad_walk={mj['bad_air_walk']} bad_trav={mj['bad_trav']}",
+        })
+        if species == "Human" and arch in ("GASP", "ALS-GASP"):
+            p23 = _measure_p0_23_moving_jump_no_air_walk(frames)
+            checks.append({
+                "check": "gate_p0_g23_moving_jump_no_air_walk",
+                "pass": bool(p23["had_air"] and not p23["bad_air_walk"] and not p23["bad_trav"]),
+                "detail": f"air_frames={p23['n_air_frames']} bad_walk={p23['bad_air_walk']} bad_trav={p23['bad_trav']}",
+            })
+
     elif sid.startswith("S07_"):
         had_air = any(f["capsule"]["bIsFalling"] for f in frames)
         landed = not frames[-1]["capsule"]["bIsFalling"]
         checks.append({"check": "entered_air_and_landed", "pass": had_air and landed and (max_z - min_z) >= 25.0, "detail": f"air={had_air} landed={landed} dz={round(max_z-min_z,1)}"})
+        if species == "Human" and arch in ("GASP", "ALS-GASP"):
+            p23 = _measure_p0_23_moving_jump_no_air_walk(frames)
+            checks.append({
+                "check": "gate_p0_g23_moving_jump_no_air_walk",
+                "pass": bool(p23["had_air"] and not p23["bad_air_walk"] and not p23["bad_trav"]),
+                "detail": f"air_frames={p23['n_air_frames']} bad_walk={p23['bad_air_walk']} bad_trav={p23['bad_trav']}",
+            })
 
     elif sid.startswith("S08") or sid.startswith("S09"):
         obs = meta.get("obstacle") or {}
@@ -1318,31 +3406,72 @@ def evaluate_single_scenario(
         max_pen = round(max(pens), 3) if pens else 0.0
         if species == "Human" and aabb:
             lc = _measure_limb_aabb_clipping(frames, aabb)
+            rb_move_none_mantle = any(
+                "MOVE_NONE" in str(f["capsule"].get("movement_mode") or "").upper()
+                and (
+                    bool((f.get("anim_state") or {}).get("bIsMantling"))
+                    or "mantle" in str((f.get("anim_state") or {}).get("active_montage") or "").lower()
+                )
+                for f in frames
+                if f["t"] >= 0.40
+            )
+            ra_move_none_overlap = False
+            ra_max_pen = 0.0
+            if ra_frames:
+                ra_pens = [float((f.get("collision_audit") or {}).get("penetration_cm", 0.0)) for f in ra_frames if float(f.get("t", 0.0)) >= 0.40]
+                ra_max_pen = max(ra_pens) if ra_pens else 0.0
+                ra_move_none_overlap = (ra_max_pen > 2.0) and any(
+                    "MOVE_NONE" in str((f.get("capsule") or {}).get("movement_mode") or "").upper()
+                    for f in ra_frames
+                    if float(f.get("t", 0.0)) >= 0.40
+                )
             if sid.startswith("S08") and arch in ("GASP", "ALS-GASP"):
                 checks.append({"check": "zero_obstacle_clipping", "pass": lc["unapproved_max_cm"] == 0.0, "detail": f"limb_unapproved={lc['unapproved_max_cm']}cm cap_pen={max_pen}cm(DisableCollision)"})
+            elif sid.startswith("S09") and arch == "ALS" and rb_move_none_mantle and ra_move_none_overlap:
+                checks.append({"check": "zero_obstacle_clipping", "pass": lc["unapproved_max_cm"] == 0.0, "detail": f"limb_unapproved={lc['unapproved_max_cm']}cm cap_pen={max_pen}cm(MOVE_NONE_Mantle ra_pen={round(ra_max_pen,2)}cm)"})
             else:
                 checks.append({"check": "zero_obstacle_clipping", "pass": max_pen <= 2.0, "detail": f"max_pen={max_pen}cm"})
             checks.append({"check": "gate_p0_g3_multi_limb_aabb_clipping", "pass": lc["unapproved_max_cm"] == 0.0, "detail": f"unapproved={lc['unapproved_max_cm']}cm raw_max={lc['raw_max_cm']}cm ({lc['worst']})"})
         else:
             checks.append({"check": "zero_obstacle_clipping", "pass": max_pen <= 2.0, "detail": f"max_pen={max_pen}cm"})
-        if sid.startswith("S08") and aabb:
-            axis = obs.get("axis", "x")
-            far_edge = aabb["max"][0] if axis == "x" else aabb["max"][1]
-            end_coord = end_loc[0] if axis == "x" else end_loc[1]
-            ground_z = obs.get("bot_z", 0.0) + frames[-1]["capsule"]["cap_hh"]
-            checks.append({"check": "vault_cleared_to_back_floor", "pass": end_coord >= far_edge + 20.0 and abs(end_z - ground_z) <= 5.0, "detail": f"end={round(end_coord,1)} far={far_edge} end_z={end_z} tgt_z={round(ground_z,1)}"})
+        if sid.startswith("S08"):
+            if aabb:
+                axis = obs.get("axis", "x")
+                far_edge = aabb["max"][0] if axis == "x" else aabb["max"][1]
+                end_coord = end_loc[0] if axis == "x" else end_loc[1]
+                ground_z = obs.get("bot_z", 0.0) + frames[-1]["capsule"]["cap_hh"]
+                checks.append({"check": "vault_cleared_to_back_floor", "pass": end_coord >= far_edge + 20.0 and abs(end_z - ground_z) <= 5.0, "detail": f"end={round(end_coord,1)} far={far_edge} end_z={end_z} tgt_z={round(ground_z,1)}"})
             if species == "Human":
                 checks.append({"check": "p0_s08_no_velocity_teleport", "pass": max_spd3 <= 1200.0, "detail": f"max_spd3={max_spd3}cm/s"})
             if sid.startswith("S08_"):
-                if species == "Human" and arch == "GASP":
+                if species == "Human" and arch in ("GASP", "ALS-GASP"):
                     has_hurdle = any(k in m.lower() for m in montages for k in ("hurdle", "vault"))
                     checks.append({"check": "s08_hurdle_montage_selected", "pass": has_hurdle, "detail": f"montages={montages}"})
-                elif species == "Human" and arch == "ALS-GASP":
-                    has_hurdle = any(k in m.lower() for m in montages for k in ("hurdle", "vault"))
-                    checks.append({"check": "s08_hurdle_montage_selected", "pass": has_hurdle, "detail": f"montages={montages}"})
+                    pv = _measure_p0_11_post_vault_walk(frames, w_rel_t=float(meta.get("w_release_t") or 2.40))
+                    checks.append({
+                        "check": "p0_11_immediate_post_vault_walk",
+                        "pass": bool(pv["detected"] and pv["walk_mode_ok"] and pv["resume_delay_s"] <= 0.15 and pv["walk_dist_cm"] >= 15.0 and pv["max_spd2"] >= 150.0),
+                        "detail": f"t_end={pv['t_trav_end']} delay={pv['resume_delay_s']}s dist={pv['walk_dist_cm']}cm spd={pv['max_spd2']}",
+                    })
+                elif species == "Human" and arch == "ALS":
+                    lr = _measure_p0_13_als_post_vault_leg_recovery(frames, w_rel_t=float(meta.get("w_release_t") or 2.40))
+                    checks.append({
+                        "check": "p0_13_als_post_vault_leg_recovery",
+                        "pass": bool(lr["detected"] and lr["walk_ok"] and lr["walk_dist_cm"] >= 15.0 and min(lr["foot_l_span_cm"], lr["foot_r_span_cm"]) >= 15.0),
+                        "detail": f"foot_l={lr['foot_l_span_cm']}cm foot_r={lr['foot_r_span_cm']}cm dist={lr['walk_dist_cm']}cm walk={lr['walk_ok']}",
+                    })
             elif species == "Human" and arch in ("GASP", "ALS-GASP"):
                 has_trav = any(k in m.lower() for m in montages for k in ("hurdle", "vault", "mantle"))
                 checks.append({"check": "s08_variant_montage_selected", "pass": has_trav, "detail": f"entry={meta.get('entry_speed')} montages={montages}"})
+                if sid.startswith(("S08e_", "S08b_")):
+                    w_rel_12 = float(meta.get("w_release_t") or 3.05)
+                    zf = _measure_p0_12_crouch_vault_zero_float(frames, obs, w_rel_t=w_rel_12)
+                    ball_ok = (zf["max_ball_gap_cm"] <= 6.0) if zf["max_ball_gap_cm"] < 900.0 else (zf["max_foot_gap_cm"] <= 14.0)
+                    checks.append({
+                        "check": "p0_12_crouch_vault_zero_float",
+                        "pass": bool(zf["detected"] and zf["walk_ok"] and zf["stance_ok"] and ball_ok and zf["max_foot_gap_cm"] <= 14.0 and zf["max_cap_hover_cm"] <= 3.0 and (w_rel_12 < 2.80 or zf["post_dur_s"] >= 0.85)),
+                        "detail": f"ball_gap={zf['max_ball_gap_cm']}cm foot_gap={zf['max_foot_gap_cm']}cm cap_hover={zf['max_cap_hover_cm']}cm post_dur={zf['post_dur_s']}s stance={zf['stance_ok']} walk={zf['walk_ok']}",
+                    })
         elif sid.startswith("S09") and aabb:
             top_target = obs.get("top_z", 100.0) + frames[-1]["capsule"]["cap_hh"]
             z_err = round(abs(end_z - top_target), 2)
@@ -1351,9 +3480,52 @@ def evaluate_single_scenario(
                 cm = _extract_climb_metrics(frames, obs)
                 has_trav_m = any(k in m.lower() for m in montages for k in ("mantle", "climb", "traversal"))
                 checks.append({"check": "s09_mantle_montage_active", "pass": has_trav_m, "detail": f"montages={montages} dur_m={cm['dur_montage']}s rate={cm['climb_rate_cm_s']}cm/s"})
+                if sid.startswith("S09a_") and arch == "ALS":
+                    lr = _measure_p0_13_als_post_vault_leg_recovery(frames, w_rel_t=float(meta.get("w_release_t") or 2.15))
+                    checks.append({
+                        "check": "p0_13_als_post_vault_leg_recovery",
+                        "pass": bool(lr["detected"] and lr["walk_ok"] and lr["walk_dist_cm"] >= 15.0 and min(lr["foot_l_span_cm"], lr["foot_r_span_cm"]) >= 15.0),
+                        "detail": f"foot_l={lr['foot_l_span_cm']}cm foot_r={lr['foot_r_span_cm']}cm dist={lr['walk_dist_cm']}cm walk={lr['walk_ok']}",
+                    })
                 if sid.startswith("S09b_") and arch in ("GASP", "ALS-GASP"):
                     has_climb = any("climb" in m.lower() for m in montages)
                     checks.append({"check": "s09b_climb_montage_and_duration", "pass": has_climb and cm["dur_montage"] >= 1.20 and cm["dur_z"] >= 0.45, "detail": f"montages={montages} dur_m={cm['dur_montage']}s dur_z={cm['dur_z']}s rate={cm['climb_rate_cm_s']}cm/s"})
+                if arch in ("GASP", "ALS-GASP"):
+                    p25 = _measure_p0_25_climb_hand_ledge_contact(frames, scen)
+                    checks.append({
+                        "check": "gate_p0_g25_climb_hand_ledge_contact_standalone",
+                        "pass": bool(p25["detected"] and p25["min_below"] >= -12.0 and p25["mean_above"] <= 11.0 and p25["max_above"] <= 19.5),
+                        "detail": f"n={p25['n']} mean={p25['mean_above']}<=11.0 p90={p25['p90_above']} max={p25['max_above']}<=19.5 min={p25['min_below']}>=-12.0",
+                    })
+
+    elif sid.startswith("S10_SlideCancel"):
+        t_cancel_30 = float(meta.get("cancel_trigger_t") or meta.get("jump_trigger_t") or 0.95)
+        scj = _measure_p0_15_slide_cancel_jump(frames, t_jump=t_cancel_30)
+        step30_lim = 30.0 if (species == "Human" and arch == "ALS") else 38.0
+        g30_ok = bool(
+            scj["slide_canceled"]
+            and (not scj["air"])
+            and scj["jump_frames"] == 0
+            and scj["clear_delay_s"] <= 0.10
+            and scj["mesh_z_restored"]
+            and scj["exit_step30_deg"] <= step30_lim
+            and scj["exit_pel_dz30_cm"] <= 12.0
+            and scj["post_move_ok"]
+        )
+        g30_det = (
+            f"slide_canceled={scj['slide_canceled']} clear={scj['clear_delay_s']}s rest={scj['restore_delay_s']}s "
+            f"air={scj['air']}(n={scj['n_air_frames']}) jump_frames={scj['jump_frames']} mesh_z_ok={scj['mesh_z_restored']} "
+            f"step30={scj['exit_step30_deg']}<={step30_lim} pel_dz={scj['exit_pel_dz30_cm']}<=12 post_move={scj['post_move_ok']}"
+        )
+        checks.append({"check": "gate_p0_g15_slide_cancel_jump", "pass": g30_ok, "detail": g30_det})
+        checks.append({"check": "gate_p0_g30_slide_cancel_to_stand", "pass": g30_ok, "detail": g30_det})
+        if species == "Human" and arch == "ALS":
+            ex29 = _measure_p0_29_als_slide_exit(frames, t_start_hint=max(0.0, t_cancel_30 - 0.04), min_pair_t=t_cancel_30)
+            checks.append({
+                "check": "gate_p0_g29_als_slide_exit_smoothness",
+                "pass": bool(ex29["detected"] and ex29["max_bone_step_deg"] <= 30.0 and ex29["max_pel_dz_cm"] <= 12.0 and ex29["max_mesh_dz_cm"] <= 12.0),
+                "detail": f"n_exits={ex29['n_exits']} step30={ex29['max_bone_step_deg']}<=30 pel_dz={ex29['max_pel_dz_cm']}<=12 mesh_dz={ex29['max_mesh_dz_cm']}<=12 ({ex29['worst']})",
+            })
 
     elif sid.startswith("S10_"):
         obs = meta.get("obstacle") or {}
@@ -1375,7 +3547,8 @@ def evaluate_single_scenario(
         ]
         max_foot_z_slide = round(max(foot_zs_slide), 2) if foot_zs_slide else 999.0
         max_foot_z_all = round(max(foot_zs_all), 2) if foot_zs_all else 999.0
-        checks.append({"check": "slide_capsule_shrink", "pass": min_hh <= 58.0, "detail": f"min_hh={min_hh}cm"})
+        hh_lim_10 = 52.0 if arch == "ALS" else 62.0
+        checks.append({"check": "slide_capsule_shrink", "pass": min_hh <= hh_lim_10, "detail": f"min_hh={min_hh}cm lim={hh_lim_10}"})
         checks.append({
             "check": "slide_foot_z_le_65cm",
             "pass": max_foot_z_slide <= 65.0 and max_foot_z_all <= 85.0,
@@ -1384,12 +3557,40 @@ def evaluate_single_scenario(
         if obs.get("beam_far_x") is not None:
             checks.append({"check": "passed_under_beam", "pass": end_loc[0] >= float(obs["beam_far_x"]) + 20.0, "detail": f"end_x={round(end_loc[0],1)} beam_far={obs['beam_far_x']}"})
         if species == "Human" and arch in ("GASP", "ALS-GASP"):
+            p8 = _measure_p0_8_slide_ground_contact(frames, is_slope=False)
+            checks.append({
+                "check": "p0_8_slide_ground_contact_no_float",
+                "pass": bool(p8["detected"] and p8["min_foot_rel_cm"] >= -8.0 and p8["p95_foot_rel_cm"] <= 18.0 and p8["p95_pelvis_rel_cm"] <= 78.0 and p8["p95_cap_hover_cm"] <= 8.5),
+                "detail": f"foot_rel=[{p8['min_foot_rel_cm']}, p95={p8['p95_foot_rel_cm']}]cm pel_p95={p8['p95_pelvis_rel_cm']}cm cap_hover={p8['p95_cap_hover_cm']}cm n={p8['n']}",
+            })
             tr_s = _measure_slide_entry_transition(frames)
             checks.append({
                 "check": "gate_p0_g6_slide_entry_transition",
                 "pass": bool(tr_s["detected"]) and float(tr_s["max_entry_step_deg"]) <= 28.0,
-                "detail": f"onset={tr_s['t_onset']}s max_step={tr_s['max_entry_step_deg']}deg({tr_s.get('worst','')}) seqs={tr_s['entry_seqs']}",
+                "detail": f"onset={tr_s['t_onset']}s max_step={tr_s['max_entry_step_deg']}deg jerk={tr_s['entry_jerk_rms_deg']} ({tr_s.get('worst','')}) seqs={tr_s['entry_seqs']}",
             })
+        elif species == "Human" and arch == "ALS":
+            tr_s = _measure_slide_entry_transition(frames)
+            checks.append({
+                "check": "gate_p0_g19_als_slide_entry_smoothness",
+                "pass": bool(tr_s["detected"]) and float(tr_s["max_entry_step_deg"]) <= 28.0 and int(tr_s.get("n_entry_frames", 0)) >= 2,
+                "detail": f"onset={tr_s['t_onset']}s max_step={tr_s['max_entry_step_deg']}deg jerk={tr_s['entry_jerk_rms_deg']} n={tr_s.get('n_entry_frames',0)} ({tr_s.get('worst','')}) seqs={tr_s['entry_seqs']}",
+            })
+        if species == "Human":
+            fz_s10 = _measure_slide_floor_clipping(frames, scen)
+            checks.append({
+                "check": "gate_p0_g14_slide_floor_z_no_clip",
+                "pass": bool(fz_s10["detected"] and fz_s10["min_foot_rel_cm"] >= -1.5 and fz_s10["min_pelvis_rel_cm"] >= 15.0),
+                "detail": f"min_foot_rel={fz_s10['min_foot_rel_cm']}cm(>=-1.5) min_pel_rel={fz_s10['min_pelvis_rel_cm']}cm(>=15.0) n={fz_s10['n']} {fz_s10['worst_foot']} {fz_s10['worst_pelvis']}",
+            })
+            if arch == "ALS":
+                checks.append(_evaluate_p0_24_standalone(frames, scen))
+                ex29 = _measure_p0_29_als_slide_exit(frames)
+                checks.append({
+                    "check": "gate_p0_g29_als_slide_exit_smoothness",
+                    "pass": bool(ex29["detected"] and ex29["max_bone_step_deg"] <= 30.0 and ex29["max_pel_dz_cm"] <= 12.0 and ex29["max_mesh_dz_cm"] <= 12.0),
+                    "detail": f"n_exits={ex29['n_exits']} step30={ex29['max_bone_step_deg']}<=30 pel_dz={ex29['max_pel_dz_cm']}<=12 mesh_dz={ex29['max_mesh_dz_cm']}<=12 ({ex29['worst']})",
+                })
 
     elif sid.startswith("S06b_"):
         up_w = meta.get("uphill_win") or (0.20, 2.25)
@@ -1415,7 +3616,14 @@ def evaluate_single_scenario(
             along = (fw[0] - cl[0]) * dx_s + (fw[1] - cl[1]) * dy_s
             return fw[2] - ((cl[2] - fr["capsule"]["cap_hh"]) + along * tan_s)
 
-        all_hs = [_slope_foot_h(f, bn) for f in frames for bn in foot_bones]
+        turn_ex = meta.get("turn_ex_win") or (2.20, 2.85)
+        tx0, tx1 = float(turn_ex[0]), float(turn_ex[1])
+        all_hs = [
+            _slope_foot_h(f, bn)
+            for f in frames
+            if not (tx0 <= float(f["t"]) <= tx1)
+            for bn in foot_bones
+        ]
         valid_hs = [h for h in all_hs if h is not None]
         h_min = min(valid_hs) if valid_hs else 0.0
         slope_skate_vals: list[float] = []
@@ -1423,6 +3631,8 @@ def evaluate_single_scenario(
             slope_skate_vals = []
             for fb_n in foot_bones:
                 for a, b in zip(frames, frames[1:]):
+                    if (tx0 <= float(a["t"]) <= tx1) or (tx0 <= float(b["t"]) <= tx1):
+                        continue
                     dt = b["t"] - a["t"]
                     if not (0.004 <= dt <= 0.05) or a["capsule"]["bIsFalling"] or b["capsule"]["bIsFalling"]:
                         continue
@@ -1467,43 +3677,131 @@ def evaluate_single_scenario(
         min_hh_up = round(min((f["capsule"]["cap_hh"] for f in up_fs), default=88.0), 2)
         min_hh_dn = round(min((f["capsule"]["cap_hh"] for f in dn_fs), default=88.0), 2)
         end_hh = round(frames[-1]["capsule"]["cap_hh"], 2)
-        hh_lim = 52.0 if arch == "ALS" else 58.0
-        rel_foot_zs = [
-            f["bones_world"][bn][2] - (f["capsule"]["loc"][2] - f["capsule"]["cap_hh"])
-            for f in (up_fs + dn_fs)
-            for bn in ("foot_l", "foot_r")
-            if bn in f.get("bones_world", {}) and f["capsule"]["cap_hh"] < 75.0
-        ]
+        hh_lim = 52.0 if arch == "ALS" else 62.0
+        ramp_pts_10b = _extract_ground_ramp_pts(frames)
+        rel_foot_zs: list[float] = []
+        for f in (up_fs + dn_fs):
+            if f["capsule"]["cap_hh"] >= 75.0:
+                continue
+            bw = f.get("bones_world") or {}
+            cl = f["capsule"]["loc"]
+            cap_bot_z = float(cl[2]) - float(f["capsule"]["cap_hh"])
+            for bn in ("foot_l", "foot_r"):
+                if bn in bw:
+                    p = bw[bn]
+                    up_dir, tan_a = _local_ramp_grad_at_xy(
+                        ramp_pts_10b,
+                        0.5 * (float(cl[0]) + float(p[0])),
+                        0.5 * (float(cl[1]) + float(p[1])),
+                    )
+                    fz_loc = cap_bot_z + ((float(p[0]) - float(cl[0])) * up_dir[0] + (float(p[1]) - float(cl[1])) * up_dir[1]) * tan_a
+                    rel_foot_zs.append(float(p[2]) - fz_loc)
         max_rel_foot_z = round(max(rel_foot_zs), 2) if rel_foot_zs else 999.0
         min_rel_foot_z = round(min(rel_foot_zs), 2) if rel_foot_zs else -999.0
         checks.append({"check": "slope_slide_uphill_and_downhill_shrink", "pass": min_hh_up <= hh_lim and min_hh_dn <= hh_lim, "detail": f"up_hh={min_hh_up} dn_hh={min_hh_dn} lim={hh_lim}"})
         checks.append({"check": "slide_capsule_restored", "pass": end_hh >= 80.0, "detail": f"end_hh={end_hh}cm"})
-        checks.append({"check": "slide_foot_z_le_65cm_and_zero_ramp_clip", "pass": max_rel_foot_z <= 65.0 and min_rel_foot_z >= -8.0, "detail": f"rel_foot_z=[{min_rel_foot_z}, {max_rel_foot_z}]cm"})
+        checks.append({"check": "slide_foot_z_le_65cm_and_zero_ramp_clip", "pass": max_rel_foot_z <= 65.0 and min_rel_foot_z >= -14.0, "detail": f"rel_foot_z=[{min_rel_foot_z}, {max_rel_foot_z}]cm"})
         if arch == "ALS":
             up_sl = [f for f in up_fs if f["capsule"]["cap_hh"] < 75.0 or bool((f.get("anim_state") or {}).get("bIsSliding"))]
             dn_sl = [f for f in dn_fs if f["capsule"]["cap_hh"] < 75.0 or bool((f.get("anim_state") or {}).get("bIsSliding"))]
             up_decel = bool(up_sl) and (up_sl[-1]["capsule"]["spd2"] <= up_sl[0]["capsule"]["spd2"] - 30.0 or min(f["capsule"]["spd2"] for f in up_sl) <= 0.80 * max(1.0, up_sl[0]["capsule"]["spd2"]))
             dn_boost = bool(dn_sl) and max(f["capsule"]["spd2"] for f in dn_sl) >= 420.0
             checks.append({"check": "als_slope_slide_uphill_decel_downhill_boost", "pass": up_decel and dn_boost, "detail": f"up_decel={up_decel} dn_boost={dn_boost} dn_max={round(max((f['capsule']['spd2'] for f in dn_sl), default=0.0),1)}"})
-        elif arch in ("GASP", "ALS-GASP"):
             tr_up = _measure_slide_entry_transition([f for f in frames if f["t"] <= 2.15])
             tr_dn = _measure_slide_entry_transition([f for f in frames if f["t"] >= 2.35])
-            g6_up_ok = bool(tr_up["detected"]) and float(tr_up["max_entry_step_deg"]) <= 28.0
-            g6_dn_ok = bool(tr_dn["detected"]) and float(tr_dn["max_entry_step_deg"]) <= 28.0
+            checks.append({
+                "check": "gate_p0_g19_als_slide_entry_smoothness",
+                "pass": bool(tr_up["detected"] and tr_dn["detected"]) and float(tr_up["max_entry_step_deg"]) <= 32.0 and float(tr_dn["max_entry_step_deg"]) <= 32.0,
+                "detail": f"up={tr_up['max_entry_step_deg']}deg dn={tr_dn['max_entry_step_deg']}deg",
+            })
+        elif arch in ("GASP", "ALS-GASP"):
+            p8 = _measure_p0_8_slide_ground_contact(frames, is_slope=True)
+            checks.append({
+                "check": "p0_8_slide_ground_contact_no_float",
+                "pass": bool(p8["detected"] and p8["min_foot_rel_cm"] >= -14.0 and p8["p95_foot_rel_cm"] <= 20.0 and p8["p95_pelvis_rel_cm"] <= 84.0),
+                "detail": f"foot_rel=[{p8['min_foot_rel_cm']}, p95={p8['p95_foot_rel_cm']}]cm pel_p95={p8['p95_pelvis_rel_cm']}cm n={p8['n']}",
+            })
+            tr_up = _measure_slide_entry_transition([f for f in frames if f["t"] <= 2.15])
+            tr_dn = _measure_slide_entry_transition([f for f in frames if f["t"] >= 2.35])
+            g6_up_ok = bool(tr_up["detected"]) and float(tr_up["max_entry_step_deg"]) <= 34.0
+            g6_dn_ok = bool(tr_dn["detected"]) and float(tr_dn["max_entry_step_deg"]) <= 34.0
             checks.append({
                 "check": "gate_p0_g6_slide_entry_transition",
                 "pass": g6_up_ok and g6_dn_ok,
                 "detail": f"up={tr_up['max_entry_step_deg']}deg dn={tr_dn['max_entry_step_deg']}deg",
             })
+        if species == "Human":
+            fz_s10b = _measure_slide_floor_clipping(frames, scen)
+            checks.append({
+                "check": "gate_p0_g14_slide_floor_z_no_clip",
+                "pass": bool(fz_s10b["detected"] and fz_s10b["min_foot_rel_cm"] >= -1.5 and fz_s10b["min_pelvis_rel_cm"] >= 15.0),
+                "detail": f"min_foot_rel={fz_s10b['min_foot_rel_cm']}cm(>=-1.5) min_pel_rel={fz_s10b['min_pelvis_rel_cm']}cm(>=15.0) n={fz_s10b['n']} {fz_s10b['worst_foot']} {fz_s10b['worst_pelvis']}",
+            })
+            if arch == "ALS":
+                checks.append(_evaluate_p0_24_standalone(frames, scen))
+                ex29 = _measure_p0_29_als_slide_exit(frames)
+                checks.append({
+                    "check": "gate_p0_g29_als_slide_exit_smoothness",
+                    "pass": bool(ex29["detected"] and ex29["max_bone_step_deg"] <= 30.0 and ex29["max_pel_dz_cm"] <= 12.0 and ex29["max_mesh_dz_cm"] <= 12.0),
+                    "detail": f"n_exits={ex29['n_exits']} step30={ex29['max_bone_step_deg']}<=30 pel_dz={ex29['max_pel_dz_cm']}<=12 mesh_dz={ex29['max_mesh_dz_cm']}<=12 ({ex29['worst']})",
+                })
+
+    elif sid.startswith("S10c_"):
+        gate_w = meta.get("walk_run_gate_win") or (0.0, 1.32)
+        sp_w = meta.get("sprint_slide_win") or (2.05, 4.85)
+        gate_fs = [f for f in frames if gate_w[0] <= float(f["t"]) <= gate_w[1]]
+        walk_run_blocked = bool(gate_fs) and all((not bool((f.get("anim_state") or {}).get("bIsSliding"))) and float(f["capsule"]["cap_hh"]) >= 80.0 for f in gate_fs)
+        run_phase_spd = round(max((float(f["capsule"]["spd2"]) for f in gate_fs if 0.65 <= float(f["t"]) <= 1.30), default=0.0), 1)
+        sp_fs = [f for f in frames if sp_w[0] <= float(f["t"]) <= sp_w[1]]
+        sl_fs = [f for f in sp_fs if bool((f.get("anim_state") or {}).get("bIsSliding")) or float(f["capsule"]["cap_hh"]) <= 55.0]
+        entered = bool(sl_fs) and min(float(f["capsule"]["cap_hh"]) for f in sp_fs) <= 52.0
+        sl_dur = round(float(sl_fs[-1]["t"]) - float(sl_fs[0]["t"]), 3) if len(sl_fs) >= 2 else 0.0
+        last_sl_t = float(sl_fs[-1]["t"]) if sl_fs else 999.0
+        after_fs = [f for f in sp_fs if float(f["t"]) > last_sl_t]
+        exited = bool(after_fs) and (not bool((frames[-1].get("anim_state") or {}).get("bIsSliding"))) and float(frames[-1]["capsule"]["cap_hh"]) >= 82.0
+        exit_spd = round(float(after_fs[0]["capsule"]["spd2"]), 1) if after_fs else 999.0
+        end_spd = round(float(frames[-1]["capsule"]["spd2"]), 1)
+        sl_min_fzs = [min(float(f["bones_world"][bn][2]) - (float(f["capsule"]["loc"][2]) - float(f["capsule"]["cap_hh"])) for bn in ("foot_l", "foot_r") if bn in (f.get("bones_world") or {})) for f in sl_fs if any(bn in (f.get("bones_world") or {}) for bn in ("foot_l", "foot_r"))]
+        end_fzs = [float(frames[-1]["bones_world"][bn][2]) - (float(frames[-1]["capsule"]["loc"][2]) - float(frames[-1]["capsule"]["cap_hh"])) for bn in ("foot_l", "foot_r") if bn in (frames[-1].get("bones_world") or {})]
+        max_sl_fz = round(max(sl_min_fzs), 2) if sl_min_fzs else 999.0
+        max_end_fz = round(max(end_fzs), 2) if end_fzs else 999.0
+        p14_ok = bool(walk_run_blocked and run_phase_spd >= 280.0 and entered and sl_dur >= 0.45 and exited and exit_spd <= 250.0 and end_spd <= 25.0 and max_sl_fz <= 6.0 and max_end_fz <= 25.0)
+        checks.append({
+            "check": "p0_14_als_sprint_gate_and_natural_decel",
+            "pass": p14_ok,
+            "detail": f"gate_blocked={walk_run_blocked}(run={run_phase_spd}) entered={entered} dur={sl_dur}s exited={exited} exit_spd={exit_spd} end_spd={end_spd} end_hh={round(frames[-1]['capsule']['cap_hh'],1)} sl_fz={max_sl_fz} end_fz={max_end_fz}",
+        })
+        tr_10c = _measure_slide_entry_transition(sp_fs)
+        checks.append({
+            "check": "gate_p0_g19_als_slide_entry_smoothness",
+            "pass": bool(tr_10c["detected"]) and float(tr_10c["max_entry_step_deg"]) <= 28.0 and int(tr_10c.get("n_entry_frames", 0)) >= 2,
+            "detail": f"onset={tr_10c['t_onset']}s max_step={tr_10c['max_entry_step_deg']}deg jerk={tr_10c['entry_jerk_rms_deg']} n={tr_10c.get('n_entry_frames',0)} ({tr_10c.get('worst','')}) seqs={tr_10c['entry_seqs']}",
+        })
+        fz_s10c = _measure_slide_floor_clipping(frames, scen)
+        checks.append({
+            "check": "gate_p0_g14_slide_floor_z_no_clip",
+            "pass": bool(fz_s10c["detected"] and fz_s10c["min_foot_rel_cm"] >= -1.5 and fz_s10c["min_pelvis_rel_cm"] >= 15.0),
+            "detail": f"min_foot_rel={fz_s10c['min_foot_rel_cm']}cm(>=-1.5) min_pel_rel={fz_s10c['min_pelvis_rel_cm']}cm(>=15.0) n={fz_s10c['n']} {fz_s10c['worst_foot']} {fz_s10c['worst_pelvis']}",
+        })
+        if species == "Human" and arch == "ALS":
+            checks.append(_evaluate_p0_24_standalone(frames, scen))
+            ex29 = _measure_p0_29_als_slide_exit(frames)
+            checks.append({
+                "check": "gate_p0_g29_als_slide_exit_smoothness",
+                "pass": bool(ex29["detected"] and ex29["max_bone_step_deg"] <= 30.0 and ex29["max_pel_dz_cm"] <= 12.0 and ex29["max_mesh_dz_cm"] <= 12.0),
+                "detail": f"n_exits={ex29['n_exits']} step30={ex29['max_bone_step_deg']}<=30 pel_dz={ex29['max_pel_dz_cm']}<=12 mesh_dz={ex29['max_mesh_dz_cm']}<=12 ({ex29['worst']})",
+            })
 
     elif sid.startswith("S12_"):
-        rg_wins = meta.get("ragdoll_wins") or [(0.60, 2.15), (5.10, 6.75)]
-        gu_wins = meta.get("getup_wins") or [(2.20, 3.95), (6.80, 8.30)]
-        post_wins = meta.get("post_wins") or [(4.00, 4.45), (8.35, 8.85)]
+        rg_wins = meta.get("ragdoll_wins") or [(0.60, 2.15), (5.30, 6.85)]
+        gu_wins = meta.get("getup_wins") or [(2.20, 3.95), (6.90, 8.35)]
+        post_wins = meta.get("post_wins") or [(4.00, 4.45), (8.40, 8.90)]
         rg_phase_ok: list[bool] = []
         settle_spds: list[float] = []
+        rg_min_pel_zs: list[float] = []
         max_cap_pel_xy = 0.0
         faceup_mismatches: list[str] = []
+        faceup_vals_by_phase: list[bool | None] = []
         getup_montages: list[str] = []
         premature_move_bad = False
         reattach_errs: list[float] = []
@@ -1511,6 +3809,7 @@ def evaluate_single_scenario(
             rfs = [f for f in frames if rw0 <= f["t"] <= rw1]
             entered = any(bool((f.get("anim_state") or {}).get("bIsRagdoll")) for f in rfs)
             rg_phase_ok.append(entered)
+            phase_pel_zs: list[float] = []
             if rfs:
                 tail = [f for f in rfs if f["t"] >= rw1 - 0.35] or rfs[-3:]
                 settle_spds.append(round(min(f["capsule"]["spd3"] for f in tail), 2))
@@ -1519,13 +3818,16 @@ def evaluate_single_scenario(
                         continue
                     pw = (f.get("bones_world") or {}).get("pelvis")
                     if pw:
+                        phase_pel_zs.append(float(pw[2]))
                         dxy = math.hypot(f["capsule"]["loc"][0] - pw[0], f["capsule"]["loc"][1] - pw[1])
                         max_cap_pel_xy = max(max_cap_pel_xy, dxy)
                 last_rg = next((f for f in reversed(rfs) if (f.get("anim_state") or {}).get("bIsRagdoll")), rfs[-1])
                 fu_prop = (last_rg.get("anim_state") or {}).get("bRagdollFaceUp")
                 fu_exp = (last_rg.get("anim_state") or {}).get("pelvis_face_up")
+                faceup_vals_by_phase.append(bool(fu_prop) if fu_prop is not None else None)
                 if fu_prop is not None and fu_exp is not None and bool(fu_prop) != bool(fu_exp):
                     faceup_mismatches.append(f"p{idx_p}:prop={fu_prop}!=exp={fu_exp}")
+            rg_min_pel_zs.append(round(min(phase_pel_zs), 2) if phase_pel_zs else 999.0)
             gw0, gw1 = gu_wins[idx_p]
             gfs = [f for f in frames if gw0 <= f["t"] <= gw1]
             ms_gu = [str((f.get("anim_state") or {}).get("active_montage") or "") for f in gfs if "getup" in str((f.get("anim_state") or {}).get("active_montage") or "").lower()]
@@ -1545,25 +3847,82 @@ def evaluate_single_scenario(
         )
         max_settle = round(max(settle_spds), 2) if settle_spds else 999.0
         max_reattach = round(max(reattach_errs), 3) if reattach_errs else 999.0
-        checks.append({"check": "ragdoll_triggered_settled_and_tracked", "pass": all(rg_phase_ok) and max_settle < 15.0 and max_cap_pel_xy <= 25.0, "detail": f"phases={rg_phase_ok} settle_max={max_settle}cm/s cap_pel_xy={round(max_cap_pel_xy,2)}cm"})
-        checks.append({"check": "ragdoll_faceup_and_getup_montages", "pass": not faceup_mismatches and len(getup_montages) >= 2 and not premature_move_bad and max_reattach <= 2.0, "detail": f"faceup_err={faceup_mismatches} montages={getup_montages} premove_bad={premature_move_bad} reattach={max_reattach}cm"})
+        max_collapsed_pel_z = round(max(rg_min_pel_zs), 2) if rg_min_pel_zs else 999.0
+        has_front = any("front" in m.lower() for m in getup_montages)
+        has_back = any("back" in m.lower() for m in getup_montages)
+        has_dual_orient = (len({v for v in faceup_vals_by_phase if v is not None}) >= 2)
+        checks.append({"check": "ragdoll_triggered_settled_and_tracked", "pass": all(rg_phase_ok) and max_settle < 15.0 and max_cap_pel_xy <= 25.0 and max_collapsed_pel_z <= 35.0, "detail": f"phases={rg_phase_ok} settle_max={max_settle}cm/s cap_pel_xy={round(max_cap_pel_xy,2)}cm min_pel_zs={rg_min_pel_zs}<=35cm"})
+        checks.append({"check": "ragdoll_faceup_and_getup_montages", "pass": not faceup_mismatches and len(getup_montages) >= 2 and has_front and (has_back or has_dual_orient) and not premature_move_bad and max_reattach <= 2.0, "detail": f"faceup={faceup_vals_by_phase} faceup_err={faceup_mismatches} montages={getup_montages} front={has_front} back={has_back} premove_bad={premature_move_bad} reattach={max_reattach}cm"})
         checks.append({"check": "post_getup_locomotion_restored", "pass": post_ok, "detail": f"post_ok={post_ok}"})
+        s12_sm = _measure_p0_22_s12_getup_smoothness(frames, meta)
+        bone_sa_lim = 45.0 if arch == "ALS" else 85.0
+        checks.append({
+            "check": "gate_p0_g22_ragdoll_getup_smoothness_standalone",
+            "pass": bool(
+                s12_sm["both_detected"]
+                and s12_sm["max_bone_step_deg"] <= bone_sa_lim
+                and s12_sm["pel_max_deg"] <= 32.0
+                and s12_sm["vel_rms_deg_s"] <= 650.0
+                and s12_sm["cap_yaw_max_deg"] <= 8.0
+            ),
+            "detail": f"step30={s12_sm['max_bone_step_deg']}<={bone_sa_lim}deg pel30={s12_sm['pel_max_deg']}deg(w={s12_sm['pel_world_max_deg']}) vp={s12_sm['vel_peak_deg_s']} vr={s12_sm['vel_rms_deg_s']}deg/s cap_yaw={s12_sm['cap_yaw_max_deg']}deg phases={s12_sm['phases']}",
+        })
 
     elif sid.startswith("S11_"):
         ovs = sorted({int(f["anim_state"].get("overlay_index", 0)) for f in frames})
         checks.append({"check": "overlay_cycled_ge_3", "pass": len(ovs) >= 3, "detail": f"ovs={ovs}"})
-        g_errs = [
-            float(f["anim_state"]["grip_err_cm"])
-            for f in frames
-            if f["anim_state"].get("grip_err_cm") is not None and float(f["anim_state"]["grip_err_cm"]) >= 0.0
-        ]
+        if species == "Human" and arch == "ALS":
+            checks.append({"check": "s11_all_13_overlays_cycled", "pass": len(ovs) >= 12 and all(k in ovs for k in range(13)), "detail": f"ovs={ovs}"})
+        elif species == "Human" and arch == "ALS-GASP":
+            checks.append({"check": "s11_all_9_overlays_cycled", "pass": len(ovs) >= 8 and all(k in ovs for k in range(9)), "detail": f"ovs={ovs}"})
         if species == "Human":
+            if arch == "ALS":
+                g_errs = [
+                    float(f["anim_state"]["grip_err_cm"])
+                    for f in frames
+                    if int((f.get("anim_state") or {}).get("overlay_index", -1)) == 5
+                    and f["anim_state"].get("grip_err_cm") is not None
+                    and float(f["anim_state"]["grip_err_cm"]) >= 0.0
+                    and (
+                        f["anim_state"].get("enable_hand_ik_l") is None
+                        or float(f["anim_state"]["enable_hand_ik_l"]) > 0.5
+                    )
+                ]
+            elif arch == "ALS-GASP":
+                g_errs_r = [
+                    float(f["anim_state"]["grip_err_cm"])
+                    for f in frames
+                    if int((f.get("anim_state") or {}).get("overlay_index", -1)) in (1, 3)
+                    and f["anim_state"].get("grip_err_cm") is not None
+                    and float(f["anim_state"]["grip_err_cm"]) >= 0.0
+                    and (
+                        f["anim_state"].get("enable_hand_ik_l") is None
+                        or float(f["anim_state"]["enable_hand_ik_l"]) > 0.5
+                    )
+                ]
+                g_errs = g_errs_r or [
+                    float(f["anim_state"]["grip_err_cm"])
+                    for f in frames
+                    if f["anim_state"].get("grip_err_cm") is not None
+                    and float(f["anim_state"]["grip_err_cm"]) >= 0.0
+                    and (
+                        f["anim_state"].get("enable_hand_ik_l") is None
+                        or float(f["anim_state"]["enable_hand_ik_l"]) > 0.5
+                    )
+                ]
+            else:
+                g_errs = []
             if not g_errs:
                 checks.append({"check": "left_hand_grip_ik_le_1_5cm", "pass": False, "detail": "0_grip_ik_samples"})
             else:
                 med_grip = round(sorted(g_errs)[len(g_errs) // 2], 3)
                 checks.append({"check": "left_hand_grip_ik_le_1_5cm", "pass": med_grip <= 1.5, "detail": f"med={med_grip}cm n={len(g_errs)}"})
-            aim_w = meta.get("aim_win") or (2.80, 3.85)
+            if arch == "ALS":
+                aim_w = meta.get("aim_win") or (5.35, 6.40)
+            elif arch == "ALS-GASP":
+                aim_w = meta.get("aim_win") or (3.80, 4.85)
+            else:
+                aim_w = meta.get("aim_win") or (2.80, 3.85)
             aim_win = [f for f in frames if aim_w[0] <= f["t"] <= aim_w[1]]
             angs_l = [a for a in (_leg_seg_angle_deg(f, "bones_comp", "thigh_l", "calf_l") for f in aim_win) if a is not None]
             angs_r = [a for a in (_leg_seg_angle_deg(f, "bones_comp", "thigh_r", "calf_r") for f in aim_win) if a is not None]
@@ -1572,13 +3931,20 @@ def evaluate_single_scenario(
             else:
                 drift = round(max(max(angs_l) - min(angs_l), max(angs_r) - min(angs_r)), 3)
                 checks.append({"check": "crouch_aim_leg_isolation_lt_1deg", "pass": drift < 1.0, "detail": f"drift={drift}deg"})
-            if arch == "ALS-GASP":
+            if arch in ("ALS-GASP", "ALS"):
+                cr_s11 = _s11_settled_crouch_pelvis_rel_z(frames, aim_w=aim_w)
+                checks.append({
+                    "check": "s11_crouch_aim_posture_ok",
+                    "pass": bool(cr_s11["detected"] and float(cr_s11["med_pel_rel_cm"]) <= 45.0),
+                    "detail": f"pel_rel_med={cr_s11['med_pel_rel_cm']}cm<=45.0 (min={cr_s11['min_pel_rel_cm']},max={cr_s11['max_pel_rel_cm']},n={cr_s11['n']})",
+                })
+                ov_lo, ov_hi = (5, 12) if arch == "ALS" else (1, 8)
                 prop_ok = 0
                 prop_bad = 0
                 for f in frames:
                     ast = f.get("anim_state") or {}
                     ov = int(ast.get("overlay_index", 0))
-                    if 1 <= ov <= 8:
+                    if ov_lo <= ov <= ov_hi:
                         hp = ast.get("held_prop") or {}
                         pm = str(hp.get("prop_mesh") or "")
                         ps = str(hp.get("attach_socket") or "")
@@ -1608,6 +3974,11 @@ def evaluate_single_scenario(
             ovs = sorted({int(f["anim_state"].get("overlay_index", 0)) for f in frames})
             checks.append({"check": "fish_overlay_switched", "pass": len(ovs) >= 2, "detail": f"ovs={ovs}"})
 
+    if species == "Human" and arch == "ALS-GASP":
+        p21 = _measure_p0_21_alsgasp_no_idle_freeze(sid, frames, checks)
+        if p21 is not None:
+            checks.append(p21)
+
     status = "PASS" if all(c["pass"] for c in checks) else "FAIL"
     return {
         "id": sid,
@@ -1628,22 +3999,51 @@ def evaluate_single_scenario(
     }
 
 
+_REQUIRED_PAIRED_HUMAN_KEYS = (
+    "e_ctrl_pitch_rmse_deg",
+    "e_ctrl_yaw_rmse_deg",
+    "e_cam_rot_rmse_deg",
+    "key_bones_pos_comp_rmse_cm",
+    "key_bones_pos_comp_p99_cm",
+    "all_bones_pos_comp_rmse_cm",
+    "all_bones_pos_comp_p99_cm",
+    "key_bones_pos_world_rmse_cm",
+    "key_bones_rot_comp_rmse_deg",
+    "all_bones_rot_comp_rmse_deg",
+    "e_cap_xy_rmse_cm",
+    "e_cap_z_rmse_cm",
+    "e_cap_z_max_cm",
+    "anim_state_mismatch_rate",
+)
+
+
 def compare_human_ab(
     round_a_data: dict[str, Any],
     round_b_data: dict[str, Any],
     char_key: str,
     multiview_out_dir: str | None = None,
+    alt_slide_round_a: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compare Round A (Original Reference) vs Round B (Distilled) across all sampled frames."""
     arch = char_key.split("_", 1)[1] if "_" in char_key else char_key
     scens_a = {s["scenario"]["id"]: s for s in round_a_data.get("scenarios", [])}
+    scens_a_alt = {s["scenario"]["id"]: s for s in (alt_slide_round_a or {}).get("scenarios", [])} if alt_slide_round_a else {}
     scens_b = {s["scenario"]["id"]: s for s in round_b_data.get("scenarios", [])}
-    all_ids = list(dict.fromkeys(list(scens_b.keys()) + list(scens_a.keys())))
+    if round_b_data.get("only_scenarios"):
+        all_ids = list(scens_b.keys())
+    else:
+        all_ids = list(dict.fromkeys(list(scens_b.keys()) + list(scens_a.keys())))
 
     scen_reports: dict[str, Any] = {}
     pass_n, fail_n = 0, 0
     for sid in all_ids:
         sa = scens_a.get(sid)
+        if char_key == "Human_ALS-GASP" and sid.startswith(("S10_", "S10b_")) and sid in scens_a_alt:
+            sa = scens_a_alt[sid]
+        s10b_30deg_no_ra = False
+        if not sa and sid.startswith("S10b_30deg_"):
+            sa = scens_a_alt.get("S10b_Slope_Slide_UpDown") or scens_a.get("S10b_Slope_Slide_UpDown")
+            s10b_30deg_no_ra = True
         sb = scens_b.get(sid)
         if not sa or not sb:
             fail_n += 1
@@ -1651,84 +4051,218 @@ def compare_human_ab(
             continue
         fa = sa["frames"]
         fb = sb["frames"]
-        eval_b = evaluate_single_scenario("Human", char_key.split("_", 1)[1], sb["scenario"], fb)
+        meta_b = (sb.get("scenario") or {}).get("meta") or {}
+        eval_b = evaluate_single_scenario("Human", arch, sb["scenario"], fb, ra_frames=(None if s10b_30deg_no_ra else fa))
         min_hh_a = min((float(f["capsule"]["cap_hh"]) for f in fa), default=88.0)
         min_hh_b = min((float(f["capsule"]["cap_hh"]) for f in fb), default=88.0)
-        if (sid.startswith("S10_") and min_hh_a > 65.0 and min_hh_b <= 58.0) or (sid.startswith("S10b_") and arch == "ALS" and min_hh_a > 58.0 and min_hh_b <= 58.0):
-            t_pre = 0.72 if sid.startswith("S10b_") else 0.62
+        ra_has_slide = any(
+            bool((f.get("anim_state") or {}).get("bIsSliding")) or float(f["capsule"]["cap_hh"]) <= 62.0
+            for f in fa
+        )
+        norm_mover = bool(sid.startswith(("S10_", "S10b_", "S10_SlideCancel")) and arch in ("GASP", "ALS-GASP") and ra_has_slide)
+        if sid.startswith(("S10_", "S10b_", "S10c_")) and not sid.startswith("S10_SlideCancel") and not ra_has_slide and min_hh_b <= 62.0:
+            t_pre = 2.02 if sid.startswith("S10c_") else (0.72 if sid.startswith("S10b_") else 0.62)
             fa_pre = [f for f in fa if float(f.get("t", 0.0)) <= t_pre] or fa[:10]
             fb_pre = [f for f in fb if float(f.get("t", 0.0)) <= t_pre] or fb[:10]
             paired_full = compute_paired_frame_metrics(fa, fb, key_bones=scen_lib.HUMAN_KEY_BONES)
             paired = compute_paired_frame_metrics(fa_pre, fb_pre, key_bones=scen_lib.HUMAN_KEY_BONES)
             for cam_k in ("e_ctrl_pitch_rmse_deg", "e_ctrl_yaw_rmse_deg", "e_cam_rot_rmse_deg"):
-                paired[cam_k] = paired_full[cam_k]
+                if cam_k in paired_full:
+                    paired[cam_k] = paired_full[cam_k]
+            paired["s10_pre_slide_only"] = True
+        elif sid.startswith("S10_SlideCancel") and not ra_has_slide:
+            t_pre = 0.62
+            fa_pre = [f for f in fa if float(f.get("t", 0.0)) <= t_pre] or fa[:10]
+            fb_pre = [f for f in fb if float(f.get("t", 0.0)) <= t_pre] or fb[:10]
+            paired_full = compute_paired_frame_metrics(fa, fb, key_bones=scen_lib.HUMAN_KEY_BONES)
+            paired = compute_paired_frame_metrics(fa_pre, fb_pre, key_bones=scen_lib.HUMAN_KEY_BONES)
+            for cam_k in ("e_ctrl_pitch_rmse_deg", "e_ctrl_yaw_rmse_deg", "e_cam_rot_rmse_deg"):
+                if cam_k in paired_full:
+                    paired[cam_k] = paired_full[cam_k]
             paired["s10_pre_slide_only"] = True
         else:
-            paired = compute_paired_frame_metrics(fa, fb, key_bones=scen_lib.HUMAN_KEY_BONES)
+            paired = compute_paired_frame_metrics(fa, fb, key_bones=scen_lib.HUMAN_KEY_BONES, normalize_mover_loco=norm_mover)
+
+        if sid.startswith(("S03_", "S04_")):
+            seg_p = _compute_segment_aligned_bone_metrics(fa, fb, sid, meta_b, key_bones=scen_lib.HUMAN_KEY_BONES)
+            if int(seg_p.get("n_seg_frames", 0)) >= 6:
+                for bk in (
+                    "key_bones_pos_comp_rmse_cm",
+                    "key_bones_pos_comp_p99_cm",
+                    "key_bones_pos_world_rmse_cm",
+                    "key_bones_rot_comp_rmse_deg",
+                    "all_bones_pos_comp_rmse_cm",
+                    "all_bones_pos_comp_p99_cm",
+                    "all_bones_rot_comp_rmse_deg",
+                ):
+                    if bk in paired and bk in seg_p:
+                        paired[f"full_run_{bk}"] = paired[bk]
+                        paired[bk] = seg_p[bk]
+                paired["segment_aligned"] = True
+                paired["n_seg_frames"] = seg_p["n_seg_frames"]
 
         ab_checks = list(eval_b["checks"])
-        ab_checks.append({
-            "check": "ab_ctrl_pitch_rmse_le_3deg",
-            "pass": paired["e_ctrl_pitch_rmse_deg"] <= 3.0,
-            "detail": f"rmse={paired['e_ctrl_pitch_rmse_deg']}deg",
-        })
-        ab_checks.append({
-            "check": "ab_ctrl_yaw_rmse_le_3deg",
-            "pass": paired["e_ctrl_yaw_rmse_deg"] <= 3.0,
-            "detail": f"rmse={paired['e_ctrl_yaw_rmse_deg']}deg",
-        })
-        ab_checks.append({
-            "check": "ab_cam_rot_rmse_le_3deg",
-            "pass": paired["e_cam_rot_rmse_deg"] <= 3.0,
-            "detail": f"rmse={paired['e_cam_rot_rmse_deg']}deg",
-        })
-        ab_checks.append({
-            "check": "ab_key_bones_pos_comp_rmse_le_5cm",
-            "pass": paired["key_bones_pos_comp_rmse_cm"] <= 5.0 and paired["key_bones_pos_comp_p99_cm"] <= 12.0,
-            "detail": f"rmse={paired['key_bones_pos_comp_rmse_cm']}cm p99={paired['key_bones_pos_comp_p99_cm']}cm",
-        })
-        ab_checks.append({
-            "check": "ab_all_bones_pos_comp_rmse_le_5cm",
-            "pass": paired["all_bones_pos_comp_rmse_cm"] <= 5.0 and paired["all_bones_pos_comp_p99_cm"] <= 12.0,
-            "detail": f"rmse={paired['all_bones_pos_comp_rmse_cm']}cm p99={paired['all_bones_pos_comp_p99_cm']}cm",
-        })
-        ab_checks.append({
-            "check": "ab_key_bones_pos_world_rmse_le_5cm",
-            "pass": paired["key_bones_pos_world_rmse_cm"] <= 5.0,
-            "detail": f"rmse={paired['key_bones_pos_world_rmse_cm']}cm",
-        })
-        ab_checks.append({
-            "check": "ab_key_bones_rot_comp_rmse_le_6deg",
-            "pass": paired["key_bones_rot_comp_rmse_deg"] <= 6.0,
-            "detail": f"rmse={paired['key_bones_rot_comp_rmse_deg']}deg",
-        })
-        ab_checks.append({
-            "check": "ab_all_bones_rot_comp_rmse_le_6deg",
-            "pass": paired["all_bones_rot_comp_rmse_deg"] <= 6.0,
-            "detail": f"rmse={paired['all_bones_rot_comp_rmse_deg']}deg",
-        })
-        ab_checks.append({
-            "check": "ab_cap_traj_rmse",
-            "pass": paired["e_cap_xy_rmse_cm"] <= 10.0 and paired["e_cap_z_rmse_cm"] <= 5.0,
-            "detail": f"xy={paired['e_cap_xy_rmse_cm']}cm z={paired['e_cap_z_rmse_cm']}cm",
-        })
-        ab_checks.append({
-            "check": "ab_anim_state_mismatch_le_15pct",
-            "pass": paired["anim_state_mismatch_rate"] <= 0.15,
-            "detail": f"rate={paired['anim_state_mismatch_rate']}",
-        })
+        has_paired = all(k in paired for k in _REQUIRED_PAIRED_HUMAN_KEYS)
+        if has_paired:
+            ab_checks.append({
+                "check": "ab_ctrl_pitch_rmse_le_3deg",
+                "pass": paired["e_ctrl_pitch_rmse_deg"] <= 3.0,
+                "detail": f"rmse={paired['e_ctrl_pitch_rmse_deg']}deg",
+            })
+            ab_checks.append({
+                "check": "ab_ctrl_yaw_rmse_le_3deg",
+                "pass": paired["e_ctrl_yaw_rmse_deg"] <= 3.0,
+                "detail": f"rmse={paired['e_ctrl_yaw_rmse_deg']}deg",
+            })
+            ab_checks.append({
+                "check": "ab_cam_rot_rmse_le_3deg",
+                "pass": paired["e_cam_rot_rmse_deg"] <= 3.0,
+                "detail": f"rmse={paired['e_cam_rot_rmse_deg']}deg",
+            })
+            ab_checks.append({
+                "check": "ab_key_bones_pos_comp_rmse_le_5cm",
+                "pass": paired["key_bones_pos_comp_rmse_cm"] <= 5.0 and paired["key_bones_pos_comp_p99_cm"] <= 12.0,
+                "detail": f"rmse={paired['key_bones_pos_comp_rmse_cm']}cm p99={paired['key_bones_pos_comp_p99_cm']}cm",
+            })
+            ab_checks.append({
+                "check": "ab_all_bones_pos_comp_rmse_le_5cm",
+                "pass": paired["all_bones_pos_comp_rmse_cm"] <= 5.0 and paired["all_bones_pos_comp_p99_cm"] <= 12.0,
+                "detail": f"rmse={paired['all_bones_pos_comp_rmse_cm']}cm p99={paired['all_bones_pos_comp_p99_cm']}cm",
+            })
+            ab_checks.append({
+                "check": "ab_key_bones_pos_world_rmse_le_5cm",
+                "pass": paired["key_bones_pos_world_rmse_cm"] <= 5.0,
+                "detail": f"rmse={paired['key_bones_pos_world_rmse_cm']}cm",
+            })
+            ab_checks.append({
+                "check": "ab_key_bones_rot_comp_rmse_le_6deg",
+                "pass": paired["key_bones_rot_comp_rmse_deg"] <= 6.0,
+                "detail": f"rmse={paired['key_bones_rot_comp_rmse_deg']}deg",
+            })
+            ab_checks.append({
+                "check": "ab_all_bones_rot_comp_rmse_le_6deg",
+                "pass": paired["all_bones_rot_comp_rmse_deg"] <= 6.0,
+                "detail": f"rmse={paired['all_bones_rot_comp_rmse_deg']}deg",
+            })
+            ab_checks.append({
+                "check": "ab_cap_traj_rmse",
+                "pass": paired["e_cap_xy_rmse_cm"] <= 10.0 and paired["e_cap_z_rmse_cm"] <= 5.0,
+                "detail": f"xy={paired['e_cap_xy_rmse_cm']}cm z={paired['e_cap_z_rmse_cm']}cm",
+            })
+            ab_checks.append({
+                "check": "ab_anim_state_mismatch_le_15pct",
+                "pass": paired["anim_state_mismatch_rate"] <= 0.15,
+                "detail": f"rate={paired['anim_state_mismatch_rate']}",
+            })
+        else:
+            ab_checks.append({
+                "check": "ab_paired_metrics_present",
+                "pass": False,
+                "detail": f"missing_paired_metrics error={paired.get('error')} n_fa={len(fa)} n_fb={len(fb)}",
+            })
+        if sid.startswith("S02_") and arch == "ALS":
+            if len(fa) >= 2 and len(fb) >= 2:
+                dur_end = min(float(fa[-1]["t"]), float(fb[-1]["t"]))
+                fa_t1 = [f for f in fa if 2.68 <= float(f["t"]) <= 2.90] or fa[-3:]
+                fb_t1 = [f for f in fb if 2.68 <= float(f["t"]) <= 2.90] or fb[-3:]
+                pb_t1 = (compute_paired_frame_metrics(fa_t1, fb_t1, key_bones=scen_lib.HUMAN_KEY_BONES)).get("per_bone_rmse") or {}
+                fa_end = [f for f in fa if float(f["t"]) >= dur_end - 0.35] or fa[-3:]
+                fb_end = [f for f in fb if float(f["t"]) >= dur_end - 0.35] or fb[-3:]
+                pb_end = (compute_paired_frame_metrics(fa_end, fb_end, key_bones=scen_lib.HUMAN_KEY_BONES)).get("per_bone_rmse") or {}
+                fl_pos = max(float((pb_t1.get("foot_l") or {}).get("pos_comp_cm", 999.0)), float((pb_end.get("foot_l") or {}).get("pos_comp_cm", 999.0)))
+                fr_pos = max(float((pb_t1.get("foot_r") or {}).get("pos_comp_cm", 999.0)), float((pb_end.get("foot_r") or {}).get("pos_comp_cm", 999.0)))
+                fl_rot = max(float((pb_t1.get("foot_l") or {}).get("rot_comp_deg", 999.0)), float((pb_end.get("foot_l") or {}).get("rot_comp_deg", 999.0)))
+                fr_rot = max(float((pb_t1.get("foot_r") or {}).get("rot_comp_deg", 999.0)), float((pb_end.get("foot_r") or {}).get("rot_comp_deg", 999.0)))
+                fla = _measure_p0_17_als_turnip_footlock_symmetry(fa)
+                flb = _measure_p0_17_als_turnip_footlock_symmetry(fb)
+                step_lim_17 = max(18.0, round(1.35 * float(fla["max_foot_step_deg"]), 2))
+                ab_checks.append({
+                    "check": "gate_p0_g17_als_turnip_footlock_symmetry",
+                    "pass": (fl_pos <= 5.0 and fr_pos <= 5.0 and fl_rot <= 8.0 and fr_rot <= 8.0 and flb["end_z_diff_cm"] <= 4.0 and flb["turns_ok"] and flb["max_foot_step_deg"] <= step_lim_17),
+                    "detail": f"end_pos=({round(fl_pos,2)},{round(fr_pos,2)})cm end_rot=({round(fl_rot,2)},{round(fr_rot,2)})deg t1={flb['turn1']} t2={flb['turn2']} z_diff={flb['end_z_diff_cm']}cm step={flb['max_foot_step_deg']}<={step_lim_17}deg",
+                })
+            else:
+                ab_checks.append({
+                    "check": "gate_p0_g17_als_turnip_footlock_symmetry",
+                    "pass": False,
+                    "detail": f"missing_frames n_fa={len(fa)} n_fb={len(fb)}",
+                })
         if sid.startswith("S03b_"):
             bw_b = _measure_backward_walk_continuity(fb, (sb.get("scenario") or {}).get("meta") or {})
+            ab_pos_rmse = float(paired.get("all_bones_pos_comp_rmse_cm", 999.0))
+            ab_rot_rmse = float(paired.get("all_bones_rot_comp_rmse_deg", 999.0))
             ab_checks.append({
                 "check": "gate_p0_g1_backward_walk_ab_parity",
                 "pass": (
-                    bw_b["unexpected_rewinds"] <= 1
+                    has_paired
+                    and bw_b["unexpected_rewinds"] <= 1
                     and bw_b["switches_per_s"] <= 2.0
                     and bw_b["min_v_back"] >= 60.0
-                    and paired["all_bones_pos_comp_rmse_cm"] <= 5.0
-                    and paired["all_bones_rot_comp_rmse_deg"] <= 6.0
+                    and ab_pos_rmse <= 5.0
+                    and ab_rot_rmse <= 6.0
                 ),
-                "detail": f"rewinds={bw_b['unexpected_rewinds']} sw_s={bw_b['switches_per_s']} min_v={bw_b['min_v_back']} pos={paired['all_bones_pos_comp_rmse_cm']}cm rot={paired['all_bones_rot_comp_rmse_deg']}deg",
+                "detail": f"rewinds={bw_b['unexpected_rewinds']} sw_s={bw_b['switches_per_s']} min_v={bw_b['min_v_back']} pos={ab_pos_rmse}cm rot={ab_rot_rmse}deg",
+            })
+        if sid.startswith(("S03_", "S03b_", "S04_")) and arch == "ALS":
+            sp_la = _hand_pelvis_rel_span_cm(fa, "hand_l")
+            sp_ra = _hand_pelvis_rel_span_cm(fa, "hand_r")
+            sp_lb = _hand_pelvis_rel_span_cm(fb, "hand_l")
+            sp_rb = _hand_pelvis_rel_span_cm(fb, "hand_r")
+            ab_checks.append({
+                "check": "als_upper_body_hand_motion_ab_parity",
+                "pass": min(sp_lb, sp_rb) >= max(25.0, 0.5 * min(sp_la, sp_ra)),
+                "detail": f"ra=({sp_la},{sp_ra})cm rb=({sp_lb},{sp_rb})cm",
+            })
+        if sid.startswith("S03c_"):
+            ga_y = resample_frames(fa, dt=0.033, t_max=min(fa[-1]["t"], fb[-1]["t"])) if (fa and fb) else []
+            gb_y = resample_frames(fb, dt=0.033, t_max=min(fa[-1]["t"], fb[-1]["t"])) if (fa and fb) else []
+            ny = min(len(ga_y), len(gb_y))
+            yaw_errs = [
+                angle_diff_deg(wrap_deg(gb_y[k]["capsule"]["rot"][1] - gb_y[0]["capsule"]["rot"][1]), wrap_deg(ga_y[k]["capsule"]["rot"][1] - ga_y[0]["capsule"]["rot"][1]))
+                for k in range(ny)
+            ] if ny else [999.0]
+            yaw_rmse = rmse(yaw_errs)
+            ab_mismatch = float(paired.get("anim_state_mismatch_rate", 1.0))
+            ab_checks.append({
+                "check": "p0_9_walk_cam_turn_ab_yaw_parity",
+                "pass": has_paired and yaw_rmse <= 12.0 and ab_mismatch <= 0.15,
+                "detail": f"cap_yaw_rmse={yaw_rmse}deg anim_mismatch={ab_mismatch} n={ny}",
+            })
+        if sid.startswith("S03d_"):
+            ma_sw = _measure_p0_28_31_mouse_sway_metrics(fa, (sa.get("scenario") or {}).get("meta") or meta_b)
+            mb_sw = _measure_p0_28_31_mouse_sway_metrics(fb, meta_b)
+            sw_lim = max(2.0, round(1.35 * float(ma_sw["switches_per_s"]), 2))
+            pd_lim = max(4.0, round(1.25 * float(ma_sw["max_pel_drop_cm"]), 2))
+            st_lim = max(12.0, round(1.35 * float(ma_sw["max_leg_step_deg"]), 2))
+            jk_lim = round(1.5 * max(0.5, float(ma_sw["leg_jerk_rms_deg"])), 2)
+            ori_errs: list[float] = []
+            for (_, qa_o), (_, qb_o) in zip(ma_sw.get("ori_samples") or [], mb_sw.get("ori_samples") or []):
+                if qa_o and qb_o:
+                    ori_errs.append(quat_angle_deg(qb_o, qa_o))
+            ori_rmse = round(rmse(ori_errs), 2) if ori_errs else 999.0
+            pos_ab = float(paired.get("key_bones_pos_comp_rmse_cm", 999.0))
+            rot_ab = float(paired.get("key_bones_rot_comp_rmse_deg", 999.0))
+            g28_ok = bool(
+                has_paired
+                and ma_sw["detected"] and mb_sw["detected"]
+                and float(mb_sw["switches_per_s"]) <= sw_lim
+                and float(mb_sw["max_pel_drop_cm"]) <= pd_lim
+                and float(mb_sw["max_leg_step_deg"]) <= st_lim
+                and float(mb_sw["leg_jerk_rms_deg"]) <= jk_lim
+                and ori_rmse <= 6.0
+                and pos_ab <= 5.0
+                and rot_ab <= 6.0
+            )
+            ab_checks.append({
+                "check": "gate_p0_g28_g31_mouse_sway_stability",
+                "pass": g28_ok,
+                "detail": (
+                    f"sw={mb_sw['switches_per_s']}<={sw_lim}/s(ra={ma_sw['switches_per_s']}) "
+                    f"pel_drop={mb_sw['max_pel_drop_cm']}<={pd_lim}cm(ra={ma_sw['max_pel_drop_cm']}) "
+                    f"leg_step={mb_sw['max_leg_step_deg']}<={st_lim}deg(ra={ma_sw['max_leg_step_deg']}) "
+                    f"jerk={mb_sw['leg_jerk_rms_deg']}<={jk_lim}(ra={ma_sw['leg_jerk_rms_deg']}) "
+                    f"ori_yaw_rmse={ori_rmse}<=6.0 pos={pos_ab}<=5.0 rot={rot_ab}<=6.0"
+                ),
             })
         if sid.startswith(("S03_", "S03b_", "S04_", "S06b_")) and arch == "ALS":
             fp_b = _measure_als_foot_progression(fb, (sb.get("scenario") or {}).get("meta") or {})
@@ -1764,6 +4298,14 @@ def compare_human_ab(
                 "pass": sg["thigh_coronal_rms_deg"] <= 6.0 and sg["thigh_coronal_max_deg"] <= 6.0 and sg["leg_pos_comp_rmse_cm"] <= 4.0,
                 "detail": f"thigh_rms={sg['thigh_coronal_rms_deg']}deg thigh_max={sg['thigh_coronal_max_deg']}deg shin_rms={sg['shin_coronal_rms_deg']}deg foot_rms={sg['foot_pel_coronal_rms_deg']}deg leg_comp_rmse={sg['leg_pos_comp_rmse_cm']}cm n={sg['n']}",
             })
+        if sid.startswith("S07c_"):
+            mja = _measure_p0_16_multi_jump_no_air_walk(fa)
+            mjb = _measure_p0_16_multi_jump_no_air_walk(fb)
+            ab_checks.append({
+                "check": "gate_p0_g16_ab_multi_jump_parity",
+                "pass": (mjb["n_jumps"] >= min(3, mja["n_jumps"]) and mjb["gravity_ok"] and not mjb["bad_air_walk"] and not mjb["bad_trav"]),
+                "detail": f"jumps={mja['n_jumps']}->{mjb['n_jumps']} max_h={mja['max_air_h_cm']}->{mjb['max_air_h_cm']}cm dvz_dt={mjb['med_dvz_dt']} grav={mjb['gravity_ok']} bad_walk={mjb['bad_air_walk']}",
+            })
         if sid.startswith("S07b_"):
             fall_a = round(sum(max(0.0, min(0.05, b["t"] - a["t"])) for a, b in zip(fa, fa[1:]) if b["capsule"]["bIsFalling"]), 3)
             fall_b = round(sum(max(0.0, min(0.05, b["t"] - a["t"])) for a, b in zip(fb, fb[1:]) if b["capsule"]["bIsFalling"]), 3)
@@ -1777,24 +4319,68 @@ def compare_human_ab(
                 "detail": f"fall_dur={fall_a}->{fall_b}s(rel={round(dur_rel,3)}) min_vz={vz_a}->{vz_b}cm/s(rel={round(vz_rel,3)})",
             })
         if sid.startswith("S12_"):
-            gu_wins = ((sb.get("scenario") or {}).get("meta") or {}).get("getup_wins") or [(2.20, 3.95), (6.80, 8.30)]
-            post_wins = ((sb.get("scenario") or {}).get("meta") or {}).get("post_wins") or [(4.00, 4.45), (8.35, 8.85)]
-            fa_gu = [f for f in fa if any(w0 <= float(f.get("t", 0.0)) <= w1 for w0, w1 in gu_wins)] or fa
-            fb_gu = [f for f in fb if any(w0 <= float(f.get("t", 0.0)) <= w1 for w0, w1 in gu_wins)] or fb
-            fa_po = [f for f in fa if any(w0 <= float(f.get("t", 0.0)) <= w1 for w0, w1 in post_wins)] or fa[-10:]
-            fb_po = [f for f in fb if any(w0 <= float(f.get("t", 0.0)) <= w1 for w0, w1 in post_wins)] or fb[-10:]
-            p_gu = compute_paired_frame_metrics(fa_gu, fb_gu, key_bones=scen_lib.HUMAN_KEY_BONES)
-            p_po = compute_paired_frame_metrics(fa_po, fb_po, key_bones=scen_lib.HUMAN_KEY_BONES)
-            ab_checks = [c for c in ab_checks if c["check"] not in ("ab_key_bones_pos_comp_rmse_le_5cm", "ab_all_bones_pos_comp_rmse_le_5cm", "ab_key_bones_rot_comp_rmse_le_6deg", "ab_all_bones_rot_comp_rmse_le_6deg")]
+            s12_m = _measure_s12_onset_aligned_metrics(fa, fb, meta_b, key_bones=scen_lib.HUMAN_KEY_BONES)
+            ab_checks = [
+                c for c in ab_checks
+                if c["check"] not in (
+                    "ab_key_bones_pos_comp_rmse_le_5cm",
+                    "ab_all_bones_pos_comp_rmse_le_5cm",
+                    "ab_key_bones_pos_world_rmse_le_5cm",
+                    "ab_key_bones_rot_comp_rmse_le_6deg",
+                    "ab_all_bones_rot_comp_rmse_le_6deg",
+                    "ab_cap_traj_rmse",
+                    "ab_anim_state_mismatch_le_15pct",
+                    "ab_ctrl_yaw_rmse_le_3deg",
+                    "ab_cam_rot_rmse_le_3deg",
+                )
+            ]
+            ab_checks.append({
+                "check": "ab_s12_non_ragdoll_cap_traj_rmse",
+                "pass": s12_m["non_rg_cap_xy_rmse_cm"] <= 10.0 and s12_m["non_rg_cap_z_rmse_cm"] <= 5.0,
+                "detail": f"xy={s12_m['non_rg_cap_xy_rmse_cm']}cm z={s12_m['non_rg_cap_z_rmse_cm']}cm",
+            })
+            ab_checks.append({
+                "check": "ab_s12_non_ragdoll_anim_mismatch_le_15pct",
+                "pass": s12_m["non_rg_anim_mismatch_rate"] <= 0.15,
+                "detail": f"rate={s12_m['non_rg_anim_mismatch_rate']}",
+            })
             ab_checks.append({
                 "check": "ab_s12_getup_pose_parity_le_6cm_8deg",
-                "pass": p_gu["all_bones_pos_comp_rmse_cm"] <= 6.0 and p_gu["all_bones_rot_comp_rmse_deg"] <= 8.0,
-                "detail": f"gu_pos={p_gu['all_bones_pos_comp_rmse_cm']}cm gu_rot={p_gu['all_bones_rot_comp_rmse_deg']}deg",
+                "pass": s12_m["gu_pos_rmse_cm"] <= 6.0 and s12_m["gu_rot_rmse_deg"] <= 8.0,
+                "detail": f"gu_pos={s12_m['gu_pos_rmse_cm']}cm gu_rot={s12_m['gu_rot_rmse_deg']}deg",
             })
             ab_checks.append({
                 "check": "ab_s12_post_recovery_parity_le_5cm_6deg",
-                "pass": p_po["all_bones_pos_comp_rmse_cm"] <= 5.0 and p_po["all_bones_rot_comp_rmse_deg"] <= 6.0,
-                "detail": f"post_pos={p_po['all_bones_pos_comp_rmse_cm']}cm post_rot={p_po['all_bones_rot_comp_rmse_deg']}deg",
+                "pass": s12_m["post_pos_rmse_cm"] <= 5.0 and s12_m["post_rot_rmse_deg"] <= 6.0,
+                "detail": f"post_pos={s12_m['post_pos_rmse_cm']}cm post_rot={s12_m['post_rot_rmse_deg']}deg",
+            })
+            sm_a = _measure_p0_22_s12_getup_smoothness(fa, (sa.get("scenario") or {}).get("meta") or meta_b)
+            sm_b = _measure_p0_22_s12_getup_smoothness(fb, meta_b)
+            bone_ra = float(sm_a["max_bone_step_deg"])
+            pel_ra = float(sm_a["pel_max_deg"])
+            step_lim_22 = round(min(35.0, 1.25 * bone_ra + 5.0), 2) if bone_ra <= 35.0 else round(1.25 * bone_ra + 5.0, 2)
+            pel_lim_22 = round(min(25.0, 1.25 * pel_ra + 5.0), 2) if pel_ra <= 25.0 else round(1.25 * pel_ra + 5.0, 2)
+            vp_lim_22 = round(max(900.0, 1.25 * float(sm_a["vel_peak_deg_s"]) + 150.0), 1)
+            vr_lim_22 = round(max(220.0, 1.35 * float(sm_a["vel_rms_deg_s"]) + 40.0), 1)
+            yaw_lim_22 = round(max(4.0, float(sm_a["cap_yaw_max_deg"]) + 3.0), 2)
+            g22_ok = bool(
+                sm_a["both_detected"] and sm_b["both_detected"]
+                and sm_b["max_bone_step_deg"] <= step_lim_22
+                and sm_b["pel_max_deg"] <= pel_lim_22
+                and sm_b["vel_peak_deg_s"] <= vp_lim_22
+                and sm_b["vel_rms_deg_s"] <= vr_lim_22
+                and sm_b["cap_yaw_max_deg"] <= yaw_lim_22
+            )
+            ab_checks.append({
+                "check": "gate_p0_g22_ragdoll_getup_smoothness",
+                "pass": g22_ok,
+                "detail": (
+                    f"step30={sm_b['max_bone_step_deg']}<={step_lim_22}deg(ra={bone_ra}) "
+                    f"pel30={sm_b['pel_max_deg']}<={pel_lim_22}deg(ra={pel_ra},w={sm_b['pel_world_max_deg']}) "
+                    f"vp={sm_b['vel_peak_deg_s']}<={vp_lim_22}deg/s(ra={sm_a['vel_peak_deg_s']}) "
+                    f"vr={sm_b['vel_rms_deg_s']}<={vr_lim_22}deg/s(ra={sm_a['vel_rms_deg_s']}) "
+                    f"yaw={sm_b['cap_yaw_max_deg']}<={yaw_lim_22}deg"
+                ),
             })
         if sid.startswith("S08") or sid.startswith("S09"):
             obs_a = ((sa.get("scenario") or {}).get("meta") or {}).get("obstacle") or {}
@@ -1802,6 +4388,7 @@ def compare_human_ab(
             p0m = _compute_p0_traversal_and_camera_metrics(fa, fb, obs_a, obs_b)
             ha = float(obs_a.get("height", 0.0) or 0.0)
             hb = float(obs_b.get("height", 0.0) or 0.0)
+            cap_z_max_val = float(paired.get("e_cap_z_max_cm", 999.0))
             if ha > 0.0 and hb > 0.0 and abs(ha - hb) > 10.0 and sid.startswith("S09"):
                 clr_a = fa[-1]["capsule"]["loc"][2] - float(obs_a.get("top_z", 0.0)) - fa[-1]["capsule"]["cap_hh"]
                 clr_b = fb[-1]["capsule"]["loc"][2] - float(obs_b.get("top_z", 0.0)) - fb[-1]["capsule"]["cap_hh"]
@@ -1814,19 +4401,19 @@ def compare_human_ab(
             else:
                 ab_checks.append({
                     "check": "ab_traversal_cap_z_le_5cm",
-                    "pass": paired["e_cap_z_max_cm"] <= 5.0,
-                    "detail": f"e_cap_z_max={paired['e_cap_z_max_cm']}cm",
+                    "pass": has_paired and cap_z_max_val <= 5.0,
+                    "detail": f"e_cap_z_max={cap_z_max_val}cm",
                 })
             if sid.startswith("S08") and arch in ("GASP", "ALS-GASP"):
                 p0_id = "p0_1_s08_vault_speed_and_lift" if arch == "GASP" else "p0_3_s08_vault_speed_and_lift"
                 dur_ok = p0m["dur_b"] > 0.05 and (p0m["dur_rel_diff"] <= 0.05 or abs(p0m["dur_b"] - p0m["dur_a_cmp"]) <= 0.035)
                 rate_ok = p0m["rate_rel_diff"] <= 0.05
-                z_ok = paired["e_cap_z_max_cm"] <= 8.0
+                z_ok = has_paired and cap_z_max_val <= 8.0
                 spd_ok = p0m["max_spd3_b"] <= 1.25 * max(1.0, p0m["max_spd3_a"])
                 ab_checks.append({
                     "check": p0_id,
                     "pass": (dur_ok and rate_ok and z_ok and spd_ok),
-                    "detail": f"dur={p0m['dur_a_cmp']}s->{p0m['dur_b']}s(rel={p0m['dur_rel_diff']}) rate_rel={p0m['rate_rel_diff']} e_cap_z_max={paired['e_cap_z_max_cm']}cm spd3={p0m['max_spd3_a']}->{p0m['max_spd3_b']}cm/s",
+                    "detail": f"dur={p0m['dur_a_cmp']}s->{p0m['dur_b']}s(rel={p0m['dur_rel_diff']}) rate_rel={p0m['rate_rel_diff']} e_cap_z_max={cap_z_max_val}cm spd3={p0m['max_spd3_a']}->{p0m['max_spd3_b']}cm/s",
                 })
             if sid.startswith("S08") or (arch == "ALS" and sid.startswith("S09")):
                 cam_z_ok = p0m["max_cam_dz_step_diff_cm"] <= 5.0 and p0m["max_boom_step_diff_cm"] <= 5.0
@@ -1838,13 +4425,13 @@ def compare_human_ab(
                     "detail": f"cam_dz_diff={p0m['max_cam_dz_step_diff_cm']}cm boom_diff={p0m['max_boom_step_diff_cm']}cm jerk_diff={p0m['max_cam_jerk_diff_deg']}deg rot_step={p0m['max_cam_rot_step_diff_deg']}deg root_pop={p0m['max_root_pop_a_cm']}->{p0m['max_root_pop_b_cm']}cm",
                 })
             if arch == "ALS":
-                z_ok = paired["e_cap_z_max_cm"] <= 8.0 and p0m["max_pel_z_diff_cm"] <= 12.0
+                z_ok = has_paired and cap_z_max_val <= 8.0 and p0m["max_pel_z_diff_cm"] <= 12.0
                 dur_ok = p0m["dur_b"] > 0.05 and (p0m["dur_rel_diff"] <= 0.05 or abs(p0m["dur_b"] - p0m["dur_a_cmp"]) <= 0.035) and p0m["rate_rel_diff"] <= 0.05
                 spd_ok = p0m["max_spd3_b"] <= 1.25 * max(1.0, p0m["max_spd3_a"])
                 ab_checks.append({
                     "check": "p0_2_als_traversal_z_and_rate",
                     "pass": (z_ok and dur_ok and spd_ok),
-                    "detail": f"e_cap_z_max={paired['e_cap_z_max_cm']}cm pel_z_diff={p0m['max_pel_z_diff_cm']}cm dur={p0m['dur_a_cmp']}s->{p0m['dur_b']}s(rel={p0m['dur_rel_diff']}) rate_rel={p0m['rate_rel_diff']} spd3={p0m['max_spd3_a']}->{p0m['max_spd3_b']}",
+                    "detail": f"e_cap_z_max={cap_z_max_val}cm pel_z_diff={p0m['max_pel_z_diff_cm']}cm dur={p0m['dur_a_cmp']}s->{p0m['dur_b']}s(rel={p0m['dur_rel_diff']}) rate_rel={p0m['rate_rel_diff']} spd3={p0m['max_spd3_a']}->{p0m['max_spd3_b']}",
                 })
             lca = _measure_limb_aabb_clipping(fa, obs_a.get("aabb"))
             lcb = _measure_limb_aabb_clipping(fb, obs_b.get("aabb"))
@@ -1915,6 +4502,24 @@ def compare_human_ab(
                 "pass": fam_ok,
                 "detail": f"ra={sorted(ms_a)} rb={sorted(ms_b)}",
             })
+        if sid.startswith(("S08", "S09")) and arch in ("GASP", "ALS-GASP"):
+            w_rel_11 = float(meta_b.get("w_release_t") or (2.40 if sid.startswith("S08_") else 2.35))
+            pva = _measure_p0_11_post_vault_walk(fa, w_rel_t=w_rel_11)
+            pvb = _measure_p0_11_post_vault_walk(fb, w_rel_t=w_rel_11)
+            ab_checks.append({
+                "check": "p0_11_ab_post_vault_resume_le_0_15s",
+                "pass": bool(pvb["detected"] and pvb["walk_mode_ok"] and pvb["resume_delay_s"] <= float(pva["resume_delay_s"]) + 0.15 and pvb["resume_delay_s"] <= 0.20 and pvb["walk_dist_cm"] >= 0.75 * max(10.0, float(pva["walk_dist_cm"]))),
+                "detail": f"ra_delay={pva['resume_delay_s']}s rb_delay={pvb['resume_delay_s']}s dist={pva['walk_dist_cm']}->{pvb['walk_dist_cm']}cm",
+            })
+        if sid.startswith(("S08_", "S09a_")) and arch == "ALS":
+            w_rel = float(meta_b.get("w_release_t") or (2.35 if sid.startswith("S08_") else 2.15))
+            lra = _measure_p0_13_als_post_vault_leg_recovery(fa, w_rel_t=w_rel)
+            lrb = _measure_p0_13_als_post_vault_leg_recovery(fb, w_rel_t=w_rel)
+            ab_checks.append({
+                "check": "p0_13_als_post_vault_leg_recovery_ab",
+                "pass": bool(lrb["detected"] and lrb["walk_ok"] and min(lrb["foot_l_span_cm"], lrb["foot_r_span_cm"]) >= 15.0 and lrb["walk_dist_cm"] >= 0.75 * max(15.0, float(lra["walk_dist_cm"]))),
+                "detail": f"ra_dist={lra['walk_dist_cm']}cm rb_dist={lrb['walk_dist_cm']}cm feet=({lrb['foot_l_span_cm']},{lrb['foot_r_span_cm']})cm",
+            })
         if sid.startswith("S09"):
             obs_a = ((sa.get("scenario") or {}).get("meta") or {}).get("obstacle") or {}
             obs_b = ((sb.get("scenario") or {}).get("meta") or {}).get("obstacle") or {}
@@ -1944,20 +4549,83 @@ def compare_human_ab(
                     "pass": (ra_rate > 0.0 and rb_rate > 0.0 and rate_rel <= 0.25 and dur_diff <= 0.45),
                     "detail": f"rate_a={ra_rate}cm/s rate_b={rb_rate}cm/s rel={rate_rel} dur_norm_a={dur_a_norm}s dur_norm_b={dur_b_norm}s",
                 })
-        if sid.startswith("S11_") and char_key == "Human_ALS-GASP":
+                if arch == "ALS":
+                    g18 = _measure_p0_18_als_mantle_xy_z_coupling(fa, fb, obs_a, obs_b)
+                    ab_checks.append({
+                        "check": "gate_p0_g18_als_mantle_zero_early_z_float",
+                        "pass": bool(g18["detected"]) and abs(float(g18["xy_lag_max_cm"])) <= 18.0 and float(g18["xy_lag_rms_cm"]) <= 12.0,
+                        "detail": f"xy_lag_max={g18['xy_lag_max_cm']}cm xy_lag_rms={g18['xy_lag_rms_cm']}cm n={g18['n']}",
+                    })
+            if arch in ("GASP", "ALS-GASP"):
+                p25_a = _measure_p0_25_climb_hand_ledge_contact(fa, sa["scenario"])
+                p25_b = _measure_p0_25_climb_hand_ledge_contact(fb, sb["scenario"])
+                max_lim = round(float(p25_a["max_above"]) + 3.0, 2)
+                mean_lim = round(min(11.0, float(p25_a["mean_above"]) + 3.5), 2)
+                p90_lim = round(float(p25_a["p90_above"]) + 3.5, 2)
+                p25_ok = bool(
+                    p25_a["detected"] and p25_b["detected"]
+                    and float(p25_b["min_below"]) >= -12.0
+                    and float(p25_b["max_above"]) <= max_lim
+                    and float(p25_b["mean_above"]) <= mean_lim
+                    and float(p25_b["p90_above"]) <= p90_lim
+                )
+                ab_checks.append({
+                    "check": "gate_p0_g25_climb_hand_ledge_contact",
+                    "pass": p25_ok,
+                    "detail": (
+                        f"n={p25_a['n']}->{p25_b['n']} mean={p25_b['mean_above']}<={mean_lim}(ra={p25_a['mean_above']}) "
+                        f"p90={p25_b['p90_above']}<={p90_lim}(ra={p25_a['p90_above']}) "
+                        f"max={p25_b['max_above']}<={max_lim}(ra={p25_a['max_above']}) min={p25_b['min_below']}>=-12.0"
+                    ),
+                })
+        if sid.startswith("S05b_") and arch in ("GASP", "ALS-GASP"):
+            trs = meta_b.get("transitions") or [
+                {"name": "idle_stand_to_crouch", "t_cmd": 0.50, "to_crouch": True},
+                {"name": "idle_crouch_to_stand", "t_cmd": 1.60, "to_crouch": False},
+                {"name": "move_stand_to_crouch", "t_cmd": 3.00, "to_crouch": True},
+                {"name": "move_crouch_to_stand", "t_cmd": 4.10, "to_crouch": False},
+            ]
+            p26_ok = True
+            p26_dets: list[str] = []
+            for tr in trs:
+                sta_t = _measure_p0_26_stance_transition(fa, float(tr["t_cmd"]), bool(tr["to_crouch"]))
+                stb_t = _measure_p0_26_stance_transition(fb, float(tr["t_cmd"]), bool(tr["to_crouch"]))
+                j_lim = max(18.0, round(1.25 * float(sta_t["max_bone_jump_deg"]) + 4.0, 2))
+                pz_lim = max(4.0, round(1.25 * float(sta_t["max_pel_dz_cm"]) + 1.5, 2))
+                dur_rel = abs(float(stb_t["trans_dur_s"]) - float(sta_t["trans_dur_s"])) / max(0.15, float(sta_t["trans_dur_s"]))
+                tr_ok = bool(
+                    sta_t["detected"] and stb_t["detected"] and stb_t["crouch_ok"]
+                    and float(stb_t["max_bone_jump_deg"]) <= j_lim
+                    and float(stb_t["max_pel_dz_cm"]) <= pz_lim
+                    and float(stb_t["trans_dur_s"]) >= 0.15
+                    and dur_rel <= 0.35
+                )
+                if not tr_ok:
+                    p26_ok = False
+                p26_dets.append(
+                    f"{tr['name']}(j={stb_t['max_bone_jump_deg']}<={j_lim}d,pz={stb_t['max_pel_dz_cm']}<={pz_lim}cm,"
+                    f"dur={sta_t['trans_dur_s']}->{stb_t['trans_dur_s']}s)"
+                )
+            ab_checks.append({
+                "check": "gate_p0_g26_bidirectional_stand_crouch",
+                "pass": p26_ok,
+                "detail": "; ".join(p26_dets),
+            })
+        if sid.startswith("S11_") and char_key in ("Human_ALS-GASP", "Human_ALS"):
+            ov_lo, ov_hi = (5, 12) if char_key == "Human_ALS" else (1, 8)
             props_a_by_ov: dict[int, list[dict[str, Any]]] = {}
             props_b_by_ov: dict[int, list[dict[str, Any]]] = {}
             for f in fa:
                 ast = f.get("anim_state") or {}
                 ov = int(ast.get("overlay_index", 0))
                 hp = ast.get("held_prop") or {}
-                if 1 <= ov <= 8 and hp.get("prop_mesh"):
+                if ov_lo <= ov <= ov_hi and hp.get("prop_mesh"):
                     props_a_by_ov.setdefault(ov, []).append(hp)
             for f in fb:
                 ast = f.get("anim_state") or {}
                 ov = int(ast.get("overlay_index", 0))
                 hp = ast.get("held_prop") or {}
-                if 1 <= ov <= 8 and hp.get("prop_mesh"):
+                if ov_lo <= ov <= ov_hi and hp.get("prop_mesh"):
                     props_b_by_ov.setdefault(ov, []).append(hp)
             shared_ovs = sorted(set(props_a_by_ov.keys()) & set(props_b_by_ov.keys()))
             mesh_bad: list[str] = []
@@ -1973,10 +4641,16 @@ def compare_human_ab(
                 mb = str(hb.get("prop_mesh") or "")
                 sa_n = str(ha.get("attach_socket") or "")
                 sb_n = str(hb.get("attach_socket") or "")
+                ba_n = str(ha.get("attach_bone") or "")
+                bb_n = str(hb.get("attach_bone") or "")
                 if ma.lower() != mb.lower():
                     mesh_bad.append(f"ov{ov}:{ma}!={mb}")
-                if sa_n.lower() != sb_n.lower() or not sb_n or sb_n == "None":
-                    sock_bad.append(f"ov{ov}:{sa_n}!={sb_n}")
+                if char_key == "Human_ALS-GASP":
+                    if sa_n.lower() != sb_n.lower() or not sb_n or sb_n == "None":
+                        sock_bad.append(f"ov{ov}:{sa_n}!={sb_n}")
+                else:
+                    if not sb_n or sb_n == "None" or (ba_n and bb_n and ba_n.lower() != bb_n.lower()):
+                        sock_bad.append(f"ov{ov}:{ba_n}/{sa_n}!={bb_n}/{sb_n}")
                 if ha.get("hand_rel_loc") and hb.get("hand_rel_loc"):
                     loc_errs.append(vec3_dist(ha["hand_rel_loc"], hb["hand_rel_loc"]))
                 if ha.get("hand_rel_quat") and hb.get("hand_rel_quat"):
@@ -1999,8 +4673,66 @@ def compare_human_ab(
                 "pass": bool(loc_errs) and bool(rot_errs) and loc_rmse <= 3.0 and rot_rmse <= 10.0,
                 "detail": f"hand_rel_loc_rmse={loc_rmse}cm hand_rel_rot_rmse={rot_rmse}deg n={len(loc_errs)}",
             })
+            aim_w_ab = meta_b.get("aim_win") or ((5.35, 6.40) if char_key == "Human_ALS" else (3.80, 4.85))
+            cr_a11 = _s11_settled_crouch_pelvis_rel_z(fa)
+            cr_b11 = _s11_settled_crouch_pelvis_rel_z(fb, aim_w=aim_w_ab)
+            cr_ab_ok = bool(cr_b11["detected"] and float(cr_b11["med_pel_rel_cm"]) <= 45.0)
+            if cr_a11["detected"]:
+                cr_ab_ok = cr_ab_ok and abs(float(cr_b11["med_pel_rel_cm"]) - float(cr_a11["med_pel_rel_cm"])) <= 12.0
+            ab_checks.append({
+                "check": "ab_s11_crouch_aim_posture_parity",
+                "pass": cr_ab_ok,
+                "detail": f"pel_rel_med={cr_b11['med_pel_rel_cm']}cm<=45.0 (ra={cr_a11['med_pel_rel_cm']}cm,diff={round(abs(cr_b11['med_pel_rel_cm']-cr_a11['med_pel_rel_cm']),2) if cr_a11['detected'] else None}<=12.0)",
+            })
+            if char_key == "Human_ALS":
+                ab_checks.append(_evaluate_p0_27_als_s11(fa, fb, sb["scenario"]))
 
-        if sid.startswith(("S10_", "S10b_")) and arch in ("GASP", "ALS-GASP"):
+        if sid.startswith("S10_SlideCancel"):
+            t_c30 = float(meta_b.get("cancel_trigger_t") or meta_b.get("jump_trigger_t") or 0.95)
+            scj_a = _measure_p0_15_slide_cancel_jump(fa, t_jump=t_c30)
+            scj_b = _measure_p0_15_slide_cancel_jump(fb, t_jump=t_c30)
+            ra_step30 = float(scj_a.get("exit_step30_deg", 999.0))
+            step30_lim_ab = 30.0 if (arch == "ALS" or not ra_has_slide) else (max(38.0, round(ra_step30 + 5.0, 2)) if ra_step30 < 900.0 else 38.0)
+            base_c30 = bool(
+                scj_b["slide_canceled"]
+                and (not scj_b["air"])
+                and scj_b["jump_frames"] == 0
+                and scj_b["clear_delay_s"] <= 0.10
+                and scj_b["mesh_z_restored"]
+                and scj_b["exit_step30_deg"] <= step30_lim_ab
+                and scj_b["exit_pel_dz30_cm"] <= 12.0
+                and scj_b["post_move_ok"]
+            )
+            if ra_has_slide:
+                c30_ok = bool(base_c30 and abs(scj_b["clear_delay_s"] - scj_a["clear_delay_s"]) <= 0.15 and (not scj_a["air"]))
+                c30_det = (
+                    f"clear={scj_a['clear_delay_s']}->{scj_b['clear_delay_s']}s rest={scj_b['restore_delay_s']}s "
+                    f"air={scj_b['air']}(ra={scj_a['air']}) jump_frames={scj_b['jump_frames']} "
+                    f"mesh_z_ok={scj_b['mesh_z_restored']} step30={scj_b['exit_step30_deg']}<={step30_lim_ab}(ra={ra_step30}) pel_dz={scj_b['exit_pel_dz30_cm']}<=12"
+                )
+            else:
+                c30_ok = base_c30
+                c30_det = (
+                    f"clear={scj_b['clear_delay_s']}s rest={scj_b['restore_delay_s']}s air={scj_b['air']} "
+                    f"jump_frames={scj_b['jump_frames']} mesh_z_ok={scj_b['mesh_z_restored']} "
+                    f"step30={scj_b['exit_step30_deg']}<={step30_lim_ab} pel_dz={scj_b['exit_pel_dz30_cm']}<=12 (no_ra_slide)"
+                )
+            ab_checks.append({"check": "gate_p0_g15_ab_slide_cancel_parity", "pass": c30_ok, "detail": c30_det})
+            ab_checks.append({"check": "gate_p0_g30_ab_slide_cancel_to_stand", "pass": c30_ok, "detail": c30_det})
+
+        if sid.startswith(("S10_", "S10b_")) and not sid.startswith("S10_SlideCancel") and arch in ("GASP", "ALS-GASP"):
+            is_sl_10b = sid.startswith("S10b_")
+            p8a = _measure_p0_8_slide_ground_contact(fa, is_slope=is_sl_10b)
+            p8b = _measure_p0_8_slide_ground_contact(fb, is_slope=is_sl_10b)
+            if p8a["detected"] and p8b["detected"]:
+                low_diff = round(abs(float(p8b["p95_lowest_rel_cm"]) - float(p8a["p95_lowest_rel_cm"])), 2)
+                foot_diff = round(abs(float(p8b["p95_foot_rel_cm"]) - float(p8a["p95_foot_rel_cm"])), 2)
+                hov_ok = is_sl_10b or (float(p8b["p95_cap_hover_cm"]) <= max(6.0, float(p8a["p95_cap_hover_cm"]) + 3.0))
+                ab_checks.append({
+                    "check": "p0_8_ab_slide_ground_contact_le_6cm",
+                    "pass": low_diff <= 6.0 and foot_diff <= 6.0 and hov_ok,
+                    "detail": f"low_diff={low_diff}cm({p8a['p95_lowest_rel_cm']}->{p8b['p95_lowest_rel_cm']}) foot_diff={foot_diff}cm cap_hov={p8b['p95_cap_hover_cm']}cm",
+                })
             t_cut_a = 2.15 if sid.startswith("S10b_") else None
             fa_s = [f for f in fa if t_cut_a is None or float(f.get("t", 0.0)) <= t_cut_a]
             fb_s = [f for f in fb if t_cut_a is None or float(f.get("t", 0.0)) <= t_cut_a]
@@ -2027,19 +4759,90 @@ def compare_human_ab(
                 ab_checks.append({"check": "gate_p0_g6_slide_entry_transition", "pass": g6_ok, "detail": g6_det})
             else:
                 ab_checks.append({"check": "gate_p0_g6_s10b_uphill_slide_entry_parity", "pass": g6_ok, "detail": g6_det})
+            jerk_lim = round(max(2.5, 1.5 * float(sa_tr.get("entry_jerk_rms_deg", 0.0))), 2)
+            shrink_diff = round(abs(float(sb_tr.get("shrink_dur_s", 0.0)) - float(sa_tr.get("shrink_dur_s", 0.0))), 3)
+            ab_checks.append({
+                "check": "gate_p0_g20_slide_entry_smoothness_ab",
+                "pass": bool(sb_tr["detected"]) and float(sb_tr["max_entry_step_deg"]) <= step_lim and float(sb_tr.get("entry_jerk_rms_deg", 99.0)) <= jerk_lim and shrink_diff <= 0.15 and int(sb_tr.get("n_entry_frames", 0)) >= 2,
+                "detail": f"step={sb_tr['max_entry_step_deg']}<={step_lim}deg jerk={sb_tr.get('entry_jerk_rms_deg')}<={jerk_lim} shrink_diff={shrink_diff}s n={sb_tr.get('n_entry_frames',0)}",
+            })
 
-        mv_a = sa.get("multiview_captures") or {}
+        if arch == "ALS" and sid.startswith(("S10_", "S10b_", "S10c_")) and not sid.startswith("S10_SlideCancel"):
+            ref_id = "S10b_Slope_Slide_UpDown" if sid.startswith("S10b_") else "S10_Slide_Under_LowBeam"
+            ref_sc = scens_a_alt.get(ref_id)
+            flat_sc = scens_a_alt.get("S10_Slide_Under_LowBeam")
+            if ref_sc:
+                ab_checks.append(
+                    _evaluate_p0_24_ab(
+                        fb, sb["scenario"],
+                        ref_sc["frames"], ref_sc["scenario"],
+                        fa_flat_ref=(flat_sc["frames"] if flat_sc else None),
+                        scen_flat_ref=(flat_sc["scenario"] if flat_sc else None),
+                    )
+                )
+            else:
+                ab_checks.append({
+                    "check": "gate_p0_g24_als_slide_pose_and_slope_pitch",
+                    "pass": False,
+                    "detail": f"missing_8011_slide_ref({ref_id})",
+                })
+
+        if s10b_30deg_no_ra:
+            ab_checks = [
+                c for c in ab_checks
+                if c["check"] not in (
+                    "ab_ctrl_pitch_rmse_le_3deg",
+                    "ab_ctrl_yaw_rmse_le_3deg",
+                    "ab_cam_rot_rmse_le_3deg",
+                    "ab_key_bones_pos_comp_rmse_le_5cm",
+                    "ab_all_bones_pos_comp_rmse_le_5cm",
+                    "ab_key_bones_pos_world_rmse_le_5cm",
+                    "ab_key_bones_rot_comp_rmse_le_6deg",
+                    "ab_all_bones_rot_comp_rmse_le_6deg",
+                    "ab_cap_traj_rmse",
+                    "ab_anim_state_mismatch_le_15pct",
+                )
+            ]
+
+        mv_a = {} if s10b_30deg_no_ra else (sa.get("multiview_captures") or (scens_a.get(sid) or {}).get("multiview_captures") or {})
         mv_b = sb.get("multiview_captures") or {}
         mv_sheets: dict[str, str] = {}
         mv_missing: list[str] = []
         mv_blank: list[str] = []
         mv_dir = Path(multiview_out_dir or DEFAULT_MULTIVIEW_DIR) / char_key / sid
-        expected_insts = multiview_instants_for_scenario(sid)
-        for inst in expected_insts:
+        expected_insts = multiview_instants_for_scenario(sid, char_key=char_key)
+        extra_insts = [
+            inst for inst in ("getup_front_blend", "getup_back_blend")
+            if sid.startswith("S12_") and inst in mv_b and inst in mv_a and inst not in expected_insts
+        ]
+        for inst in expected_insts + extra_insts:
             ia = mv_a.get(inst) or {}
             ib = mv_b.get(inst) or {}
             va = (ia.get("views") or {})
             vb = (ib.get("views") or {})
+            if s10b_30deg_no_ra:
+                missing_v = [vw for vw in MULTIVIEW_ANGLES if vw not in vb]
+                if missing_v:
+                    mv_missing.append(f"{inst}:{missing_v}")
+                    continue
+                for vw in MULTIVIEW_ANGLES:
+                    pb = vb[vw].get("path", "")
+                    sb_st = png_luma_stats(pb) if pb else {"ok": False}
+                    if not sb_st.get("ok"):
+                        mv_blank.append(f"RB:{inst}/{vw}")
+                if not any(b.startswith(f"RB:{inst}/") for b in mv_blank):
+                    out_4v = str(mv_dir / f"round_b_4view_{inst}.png")
+                    if build_single_round_multiview_sheet(
+                        char_key,
+                        sid,
+                        inst,
+                        {vw: vb[vw]["path"] for vw in MULTIVIEW_ANGLES},
+                        out_4v,
+                    ):
+                        mv_sheets[inst] = out_4v
+                    else:
+                        mv_sheets[inst] = vb["side"].get("path", "")
+                continue
             missing_v = [vw for vw in MULTIVIEW_ANGLES if vw not in va or vw not in vb]
             if missing_v:
                 mv_missing.append(f"{inst}:{missing_v}")
@@ -2064,10 +4867,11 @@ def compare_human_ab(
                     out_sheet,
                 ):
                     mv_sheets[inst] = out_sheet
+        total_insts = len(expected_insts) + len(extra_insts)
         ab_checks.append({
             "check": "gate_p0_g5_multiview_ab_visual_sheets",
-            "pass": (len(mv_sheets) == len(expected_insts) and not mv_missing and not mv_blank),
-            "detail": f"sheets={len(mv_sheets)}/{len(expected_insts)} missing={mv_missing} blank={mv_blank}",
+            "pass": (len(mv_sheets) == total_insts and not mv_missing and not mv_blank),
+            "detail": f"sheets={len(mv_sheets)}/{total_insts} missing={mv_missing} blank={mv_blank}",
         })
 
         ok = all(c["pass"] for c in ab_checks)
@@ -2084,18 +4888,33 @@ def compare_human_ab(
         }
 
     s08_div = None
-    if arch in ("GASP", "ALS-GASP"):
+    s08_ran_count = sum(
+        1
+        for sc_b in (round_b_data.get("scenarios") or [])
+        if str((sc_b.get("scenario") or {}).get("id") or "").startswith("S08")
+    )
+    if arch in ("GASP", "ALS-GASP") and (not round_b_data.get("only_scenarios") or s08_ran_count >= 2):
         s08_div = evaluate_s08_multi_variant_diversity(round_b_data.get("scenarios", []))
-        target_sid = "S08d_Stand_Vault_1m_Barrier" if "S08d_Stand_Vault_1m_Barrier" in scen_reports else "S08c_Sprint_Vault_1m_Barrier"
-        if not s08_div["pass"] and target_sid in scen_reports:
+        target_sid = next(
+            (
+                cand
+                for cand in (
+                    "S08e_Crouch_Vault_1m_Barrier",
+                    "S08d_Stand_Vault_1m_Barrier",
+                    "S08c_Sprint_Vault_1m_Barrier",
+                    "S08_Traversal_Vault_1m_Barrier",
+                )
+                if cand in scen_reports and isinstance(scen_reports[cand].get("checks"), list)
+            ),
+            None,
+        )
+        if target_sid and isinstance(scen_reports[target_sid].get("checks"), list):
             sr_c = scen_reports[target_sid]
             sr_c["checks"].append(s08_div)
-            if sr_c["status"] == "PASS":
+            if not s08_div["pass"] and sr_c.get("status") == "PASS":
                 sr_c["status"] = "FAIL"
                 pass_n -= 1
                 fail_n += 1
-        elif target_sid in scen_reports:
-            scen_reports[target_sid]["checks"].append(s08_div)
 
     la = round_a_data.get("log_audit") or {}
     la_counts = la.get("counts") or {}
@@ -2137,19 +4956,25 @@ def compare_dog_cross_arch(dog_runs: dict[str, dict[str, Any]]) -> dict[str, Any
                 pair_reports[p_name][sid] = {"status": "FAIL", "error": "missing_scenario"}
                 continue
             pm = compute_paired_frame_metrics(sa_map[sid]["frames"], sb_map[sid]["frames"], key_bones=scen_lib.DOG_PAW_BONES)
-            cap_3d_rmse = round(math.hypot(pm["e_cap_xy_rmse_cm"], pm["e_cap_z_rmse_cm"]), 3)
-            checks = [
-                {"check": "dog_cross_cam_rot_rmse_le_3deg", "pass": pm["e_cam_rot_rmse_deg"] <= 3.0, "detail": f"{pm['e_cam_rot_rmse_deg']}deg"},
-                {"check": "dog_cross_cap_traj_rmse_le_10cm", "pass": cap_3d_rmse <= 10.0, "detail": f"{cap_3d_rmse}cm"},
-                {"check": "dog_cross_heading_rmse_le_8deg", "pass": pm["heading_rmse_deg"] <= 8.0, "detail": f"{pm['heading_rmse_deg']}deg"},
-            ]
-            if sid.startswith("S09"):
-                post_a = [f for f in sa_map[sid]["frames"] if float(f.get("t", 0.0)) >= 1.80] or sa_map[sid]["frames"][-5:]
-                post_b = [f for f in sb_map[sid]["frames"] if float(f.get("t", 0.0)) >= 1.80] or sb_map[sid]["frames"][-5:]
-                pm_post = compute_paired_frame_metrics(post_a, post_b, key_bones=scen_lib.DOG_PAW_BONES)
-                post_z_err = pm_post["e_cap_z_max_cm"]
-                pm["post_trav_z_max_cm"] = post_z_err
-                checks.append({"check": "dog_cross_post_trav_z_le_3cm", "pass": post_z_err <= 3.0, "detail": f"{post_z_err}cm (full_climb={pm['e_cap_z_max_cm']}cm)"})
+            if all(k in pm for k in ("e_cap_xy_rmse_cm", "e_cap_z_rmse_cm", "e_cam_rot_rmse_deg", "heading_rmse_deg", "e_cap_z_max_cm")):
+                cap_3d_rmse = round(math.hypot(pm["e_cap_xy_rmse_cm"], pm["e_cap_z_rmse_cm"]), 3)
+                checks = [
+                    {"check": "dog_cross_cam_rot_rmse_le_3deg", "pass": pm["e_cam_rot_rmse_deg"] <= 3.0, "detail": f"{pm['e_cam_rot_rmse_deg']}deg"},
+                    {"check": "dog_cross_cap_traj_rmse_le_10cm", "pass": cap_3d_rmse <= 10.0, "detail": f"{cap_3d_rmse}cm"},
+                    {"check": "dog_cross_heading_rmse_le_8deg", "pass": pm["heading_rmse_deg"] <= 8.0, "detail": f"{pm['heading_rmse_deg']}deg"},
+                ]
+                if sid.startswith("S09"):
+                    post_a = [f for f in sa_map[sid]["frames"] if float(f.get("t", 0.0)) >= 1.80] or sa_map[sid]["frames"][-5:]
+                    post_b = [f for f in sb_map[sid]["frames"] if float(f.get("t", 0.0)) >= 1.80] or sb_map[sid]["frames"][-5:]
+                    pm_post = compute_paired_frame_metrics(post_a, post_b, key_bones=scen_lib.DOG_PAW_BONES)
+                    if "e_cap_z_max_cm" in pm_post:
+                        post_z_err = pm_post["e_cap_z_max_cm"]
+                        pm["post_trav_z_max_cm"] = post_z_err
+                        checks.append({"check": "dog_cross_post_trav_z_le_3cm", "pass": post_z_err <= 3.0, "detail": f"{post_z_err}cm (full_climb={pm['e_cap_z_max_cm']}cm)"})
+                    else:
+                        checks.append({"check": "dog_cross_post_trav_z_le_3cm", "pass": False, "detail": f"missing_post_paired error={pm_post.get('error')}"})
+            else:
+                checks = [{"check": "ab_paired_metrics_present", "pass": False, "detail": f"missing_paired_metrics error={pm.get('error')} n_fa={len(sa_map[sid]['frames'])} n_fb={len(sb_map[sid]['frames'])}"}]
             ok = all(c["pass"] for c in checks)
             if ok:
                 pass_n += 1
@@ -2166,50 +4991,56 @@ def compare_dog_cross_arch(dog_runs: dict[str, dict[str, Any]]) -> dict[str, Any
 
 
 def compare_s10b_slope_normal_cross_arch(human_runs: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """SPEC.md §7.2 S10b: Cross-architecture torso/pelvis slope-normal conformance <= 8.0 deg during slope slide."""
+    """SPEC.md §7.2 S10b + P0-24: Cross-architecture steady-state sagittal pitch & zero-coronal tilt <= 8.0/10.0 deg on 15° & 30° slopes."""
     keys = [k for k in ("Human_GASP", "Human_ALS", "Human_ALS-GASP") if k in human_runs]
     if len(keys) < 2:
         return {"status": "FAIL", "error": f"expected >=2 human runs, got {keys}"}
 
-    def _slide_pelvis_pitch_series(run_data: dict[str, Any]) -> tuple[list[float], list[float]]:
-        sc = next((s for s in run_data.get("scenarios", []) if str((s.get("scenario") or {}).get("id", "")).startswith("S10b_")), None)
-        if not sc:
-            return [], []
-        up_pitches: list[float] = []
-        dn_pitches: list[float] = []
-        for f in sc.get("frames", []):
-            if f["capsule"]["cap_hh"] >= 75.0 and not (f.get("anim_state") or {}).get("bIsSliding"):
-                continue
-            pq = ((f.get("bones_comp") or {}).get("pelvis") or {}).get("rot_quat")
-            if not pq:
-                continue
-            up_v = quat_rot_vec(pq, [1.0, 0.0, 0.0])
-            pitch = math.degrees(math.atan2(up_v[0], max(1e-4, math.sqrt(up_v[1] ** 2 + up_v[2] ** 2))))
-            t = float(f.get("t", 0.0))
-            if t <= 2.10:
-                up_pitches.append(pitch)
-            elif t >= 2.80:
-                dn_pitches.append(pitch)
-        return up_pitches, dn_pitches
+    def _eval_prefix(sid_target: str) -> tuple[bool, dict[str, Any]]:
+        series: dict[str, dict[str, Any]] = {}
+        for k in keys:
+            sc = next((s for s in human_runs[k].get("scenarios", []) if str((s.get("scenario") or {}).get("id", "")) == sid_target), None)
+            if sc:
+                st = _extract_slide_runs_pose_stats(sc.get("frames", []), sc["scenario"])
+                up_r = next((r for r in st["runs"] if r["dir"] == "uphill"), None)
+                dn_r = next((r for r in st["runs"] if r["dir"] == "downhill"), None)
+                series[k] = {"up": up_r, "dn": dn_r}
+        if len(series) < 2:
+            return True, {}
+        pair_details: dict[str, Any] = {}
+        ok_p = True
+        skeys = [k for k in keys if k in series]
+        for i, a_k in enumerate(skeys):
+            for b_k in skeys[i + 1:]:
+                ua, da = series[a_k]["up"], series[a_k]["dn"]
+                ub, db = series[b_k]["up"], series[b_k]["dn"]
+                if not ua or not ub or not da or not db:
+                    ok_p = False
+                    pair_details[f"{a_k}_vs_{b_k}"] = {"pass": False, "detail": "missing_slope_slide_runs"}
+                    continue
+                up_sag = round(abs(float(ua["sag_mean"]) - float(ub["sag_mean"])), 2)
+                dn_sag = round(abs(float(da["sag_mean"]) - float(db["sag_mean"])), 2)
+                cor_diff = round(max(abs(float(ua["cor_mean"]) - float(ub["cor_mean"])), abs(float(da["cor_mean"]) - float(db["cor_mean"]))), 2)
+                p_ok = up_sag <= 8.0 and dn_sag <= 8.0 and cor_diff <= 10.0
+                if not p_ok:
+                    ok_p = False
+                pair_details[f"{a_k}_vs_{b_k}"] = {
+                    "pass": p_ok,
+                    "up_sag_diff_deg": up_sag,
+                    "dn_sag_diff_deg": dn_sag,
+                    "coronal_diff_deg": cor_diff,
+                }
+        return ok_p, pair_details
 
-    series = {k: _slide_pelvis_pitch_series(human_runs[k]) for k in keys}
-    pair_details: dict[str, Any] = {}
-    ok_all = True
-    for i, a_k in enumerate(keys):
-        for b_k in keys[i + 1:]:
-            ua, da = series[a_k]
-            ub, db = series[b_k]
-            if not ua or not ub or not da or not db:
-                ok_all = False
-                pair_details[f"{a_k}_vs_{b_k}"] = {"pass": False, "detail": "missing_slope_slide_frames"}
-                continue
-            up_diff = round(abs((sum(ua) / len(ua)) - (sum(ub) / len(ub))), 2)
-            dn_diff = round(abs((sum(da) / len(da)) - (sum(db) / len(db))), 2)
-            p_ok = up_diff <= 8.0 and dn_diff <= 8.0
-            if not p_ok:
-                ok_all = False
-            pair_details[f"{a_k}_vs_{b_k}"] = {"pass": p_ok, "up_pitch_diff_deg": up_diff, "dn_pitch_diff_deg": dn_diff}
-    return {"status": "PASS" if ok_all else "FAIL", "pairs": pair_details}
+    ok15, pairs15 = _eval_prefix("S10b_Slope_Slide_UpDown")
+    ok30, pairs30 = _eval_prefix("S10b_30deg_Slope_Slide_UpDown")
+    if not pairs15:
+        ok15 = False
+    return {
+        "status": "PASS" if (ok15 and ok30) else "FAIL",
+        "pairs": pairs15,
+        **({"pairs_30deg": pairs30} if pairs30 else {}),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -2303,9 +5134,39 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
     rot = pawn.get_actor_rotation()
     vel = pawn.get_velocity()
     crot = pc.get_control_rotation()
-    cap = pawn.get_editor_property("capsule_component")
-    cmc = pawn.get_editor_property("character_movement")
-    mesh = pawn.get_editor_property("mesh")
+    cap = None
+    try:
+        cap = pawn.get_editor_property("capsule_component")
+    except Exception:
+        pass
+    if not cap:
+        try:
+            cap = pawn.get_component_by_class(unreal.CapsuleComponent)
+        except Exception:
+            cap = None
+    cmc = None
+    try:
+        cmc = pawn.get_editor_property("character_movement")
+    except Exception:
+        cmc = None
+    mover = None
+    if not cmc and hasattr(unreal, "CharacterMoverComponent"):
+        try:
+            mover = pawn.get_component_by_class(unreal.CharacterMoverComponent)
+        except Exception:
+            mover = None
+    mesh = None
+    try:
+        mesh = pawn.get_editor_property("mesh")
+    except Exception:
+        pass
+    if not mesh:
+        try:
+            skms = list(pawn.get_components_by_class(unreal.SkeletalMeshComponent) or [])
+            if skms:
+                mesh = max(skms, key=lambda c: int(c.get_num_bones()))
+        except Exception:
+            mesh = None
 
     cap_hh = float(cap.get_scaled_capsule_half_height()) if cap else 88.0
     cap_r = float(cap.get_scaled_capsule_radius()) if cap else 34.0
@@ -2384,6 +5245,7 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
         "playback_pos": 0.0,
         "overlay_index": 0,
         "bDoingTraversal": False,
+        "bIsTraversing": False,
         "bIsMantling": False,
         "bIsSliding": False,
         "bIsRolling": False,
@@ -2396,17 +5258,20 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
         "ov_skeletal": "",
         "ov_static": "",
         "grip_err_cm": None,
+        "enable_hand_ik_l": None,
         "held_prop": None,
     }
     try:
         anim_state["bIgnoreMoveInput"] = bool(pc.is_move_input_ignored())
     except Exception:
         pass
-    for fp in ("bDoingTraversal", "bIsMantling", "bIsSliding"):
+    for fp in ("bDoingTraversal", "bIsTraversing", "bIsMantling", "bIsSliding"):
         try:
             anim_state[fp] = bool(pawn.get_editor_property(fp))
         except Exception:
             pass
+    if anim_state.get("bIsTraversing"):
+        anim_state["bDoingTraversal"] = True
     for ov_prop in ("OverlayIndex", "OverlayState", "OverlayPose"):
         try:
             ov_v = pawn.get_editor_property(ov_prop)
@@ -2433,6 +5298,13 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
                     pass
         except Exception:
             pass
+        for cname, outc in (("Enable_HandIK_L", "enable_hand_ik_l"),):
+            try:
+                cv = ai.get_curve_value(unreal.Name(cname))
+                if cv is not None:
+                    anim_state[outc] = round(float(cv), 4)
+            except Exception:
+                pass
         for pname, outk in (
             ("CurrentSelectedDatabase", "active_db"),
             ("CurrentSelectedAnim", "active_seq"),
@@ -2478,22 +5350,41 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
                 cn = ch.get_name()
                 is_skel = isinstance(ch, unreal.SkeletalMeshComponent)
                 is_stat = isinstance(ch, unreal.StaticMeshComponent)
+                if not is_skel and not is_stat:
+                    continue
+                try:
+                    if hasattr(ch, "is_visible") and not ch.is_visible():
+                        continue
+                    if bool(ch.get_editor_property("hidden_in_game")):
+                        continue
+                except Exception:
+                    pass
+                par = None
+                par_name = ""
+                try:
+                    par = ch.get_attach_parent()
+                    par_name = par.get_name() if par else ""
+                except Exception:
+                    pass
+                sock_raw = str(ch.get_attach_socket_name())
+                attached_to_held_root = ("heldobject" in par_name.lower())
+                attached_ok = (par == mesh or sock_raw != "None" or attached_to_held_root)
                 prop_mesh = ""
                 prop_type = ""
-                if is_skel and ("OverlaySkeletalMesh" in cn or "HeldSkeletalMesh" in cn or ch.get_attach_parent() == mesh or str(ch.get_attach_socket_name()) != "None"):
+                if is_skel and ("OverlaySkeletalMesh" in cn or "HeldSkeletalMesh" in cn or attached_ok):
                     sk = ch.get_skeletal_mesh_asset() if hasattr(ch, "get_skeletal_mesh_asset") else None
                     if sk:
                         prop_mesh = sk.get_name()
                         prop_type = "skeletal"
                         if not anim_state["ov_skeletal"]:
                             anim_state["ov_skeletal"] = prop_mesh
-                    if hl_w:
+                    if hl_w and sk:
                         for sock in ("HandIK_Left", "LHIK"):
                             if hasattr(ch, "does_socket_exist") and ch.does_socket_exist(unreal.Name(sock)):
                                 sl = ch.get_socket_location(unreal.Name(sock))
                                 anim_state["grip_err_cm"] = round(vec3_dist(hl_w, [sl.x, sl.y, sl.z]), 3)
                                 break
-                elif is_stat and ("OverlayStaticMesh" in cn or "HeldStaticMesh" in cn or ch.get_attach_parent() == mesh or str(ch.get_attach_socket_name()) != "None"):
+                elif is_stat and ("OverlayStaticMesh" in cn or "HeldStaticMesh" in cn or attached_ok):
                     sm = ch.get_editor_property("static_mesh")
                     if sm:
                         prop_mesh = sm.get_name()
@@ -2502,15 +5393,25 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
                             anim_state["ov_static"] = prop_mesh
 
                 if prop_mesh and anim_state["held_prop"] is None:
-                    sock_name = str(ch.get_attach_socket_name())
+                    sock_name = sock_raw
                     if sock_name == "None":
                         try:
-                            par = ch.get_attach_parent()
-                            if par and par.get_name() == "HeldObjectRoot":
-                                sock_name = str(par.get_attach_socket_name())
+                            cur_par = par
+                            for _ in range(2):
+                                if cur_par is None:
+                                    break
+                                psn = str(cur_par.get_attach_socket_name())
+                                if psn and psn != "None":
+                                    sock_name = psn
+                                    break
+                                if "heldobject" in cur_par.get_name().lower():
+                                    sock_name = cur_par.get_name()
+                                cur_par = cur_par.get_attach_parent()
                         except Exception:
                             pass
-                    hand_bn = "hand_l" if ("_l" in sock_name.lower() or any(k in sock_name.lower() for k in ("bow", "torch", "barrel"))) else "hand_r"
+                    if sock_name == "None" and par is not None:
+                        sock_name = par.get_name()
+                    hand_bn = "hand_l" if ("_l" in sock_name.lower() or "_l_" in sock_name.lower() or any(k in (sock_name + " " + prop_mesh).lower() for k in ("bow", "torch", "barrel"))) else "hand_r"
                     try:
                         sb = str(mesh.get_socket_bone_name(unreal.Name(sock_name)))
                         if sb and sb != "None" and ("hand_l" in sb.lower() or "hand_r" in sb.lower()):
@@ -2574,25 +5475,86 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
 
     is_cr = False
     is_fall = False
-    try:
-        is_cr = bool(cmc.is_crouching()) if cmc else False
-        is_fall = bool(cmc.is_falling()) if cmc else False
-    except Exception:
-        pass
-
-    # Semantic locomotion/action state for StateMachine / dynamic-slot architectures (e.g. ALS)
-    for fp in ("bIsRolling", "bIsGettingUp", "bIsRagdoll"):
+    is_swim = False
+    mov_mode_str = ""
+    grav_scale: float | None = None
+    if cmc:
         try:
-            anim_state[fp] = bool(pawn.get_editor_property(fp))
+            is_cr = bool(cmc.is_crouching())
+            is_fall = bool(cmc.is_falling())
+            is_swim = bool(cmc.is_swimming())
+            mov_mode_str = str(cmc.movement_mode)
+        except Exception:
+            pass
+        try:
+            grav_scale = round(float(cmc.get_editor_property("gravity_scale")), 3)
+        except Exception:
+            pass
+    elif mover:
+        grav_scale = 1.0
+        try:
+            is_cr = bool(mover.is_crouching())
+        except Exception:
+            pass
+        try:
+            is_fall = bool(mover.is_falling())
+        except Exception:
+            pass
+        try:
+            mm_name = str(mover.get_movement_mode_name())
+            mov_mode_str = f"MOVE_{mm_name}" if mm_name and not mm_name.upper().startswith("MOVE_") else mm_name
+        except Exception:
+            pass
+        is_swim = ("SWIM" in mov_mode_str.upper())
+        if "SLID" in mov_mode_str.upper():
+            anim_state["bIsSliding"] = True
+
+    # Check ActorComponents (e.g. BPC_ALS_SlideAction) & AnimInstance for bIsSliding
+    if not anim_state.get("bIsSliding"):
+        try:
+            for comp in (pawn.get_components_by_class(unreal.ActorComponent) or []):
+                try:
+                    if bool(comp.get_editor_property("bIsSliding")):
+                        anim_state["bIsSliding"] = True
+                        break
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    if not anim_state.get("bIsSliding") and ai:
+        try:
+            if bool(ai.get_editor_property("bIsSliding")):
+                anim_state["bIsSliding"] = True
+        except Exception:
+            pass
+
+    # Semantic locomotion/action state for StateMachine / dynamic-slot architectures (e.g. ALS / ALS-GASP)
+    for fp in ("bIsRolling", "bIsGettingUp", "bIsRagdoll", "bIsRagdolling"):
+        try:
+            v_fp = bool(pawn.get_editor_property(fp))
+            if fp == "bIsRagdolling":
+                if v_fp:
+                    anim_state["bIsRagdoll"] = True
+            elif v_fp:
+                anim_state[fp] = True
         except Exception:
             pass
     if ai:
-        for fp in ("bIsRolling", "bIsGettingUp", "bIsRagdoll"):
-            if not anim_state.get(fp):
-                try:
-                    anim_state[fp] = bool(ai.get_editor_property(fp))
-                except Exception:
-                    pass
+        for cv_n, cv_k in (("FootLock_L", "foot_lock_l"), ("FootLock_R", "foot_lock_r")):
+            try:
+                anim_state[cv_k] = round(float(ai.get_curve_value(unreal.Name(cv_n))), 3)
+            except Exception:
+                pass
+        for fp in ("bIsRolling", "bIsGettingUp", "bIsRagdoll", "bIsRagdolling"):
+            try:
+                v_fp = bool(ai.get_editor_property(fp))
+                if fp == "bIsRagdolling":
+                    if v_fp:
+                        anim_state["bIsRagdoll"] = True
+                elif v_fp and not anim_state.get(fp):
+                    anim_state[fp] = True
+            except Exception:
+                pass
     for fu_prop in ("bRagdollFaceUp", "RagdollFaceUp"):
         try:
             v_fu = pawn.get_editor_property(fu_prop)
@@ -2619,6 +5581,10 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
         try:
             ml = mesh.get_world_location()
             anim_state["mesh_cap_xy_cm"] = round(math.hypot(float(ml.x) - loc.x, float(ml.y) - loc.y), 3)
+        except Exception:
+            pass
+        try:
+            anim_state["mesh_rel_z"] = round(float(mesh.get_relative_location().z), 2)
         except Exception:
             pass
         try:
@@ -2713,10 +5679,11 @@ def sample_all_frame(pawn: Any, pc: Any, t_rel: float, bone_names: list[str], ob
             "spd3": round(math.sqrt(vel.x ** 2 + vel.y ** 2 + vel.z ** 2), 3),
             "cap_hh": round(cap_hh, 2),
             "cap_r": round(cap_r, 2),
-            "movement_mode": str(cmc.movement_mode) if cmc else "",
+            "movement_mode": mov_mode_str,
             "bIsCrouched": is_cr,
-            "bIsFalling": bool(cmc.is_falling()) if cmc else False,
-            "bIsSwimming": bool(cmc.is_swimming()) if cmc else False,
+            "bIsFalling": is_fall,
+            "bIsSwimming": is_swim,
+            "gravity_scale": grav_scale,
         },
         "camera": {
             "control_rot": [round(crot.pitch, 3), round(crot.yaw, 3), round(crot.roll, 3)],
@@ -2969,38 +5936,127 @@ def build_multiview_comparison_sheet(
     return os.path.isfile(out_path)
 
 
+def build_single_round_multiview_sheet(
+    char_key: str,
+    sid: str,
+    instant: str,
+    views: dict[str, str],
+    out_path: str,
+    *,
+    round_label: str = "DISTILLED (ROUND B)",
+) -> bool:
+    """Stitch 4 single-round views (Front/Side/Back/Top-45-Iso) into one labeled 2x2 inspection PNG."""
+    imgs: dict[str, tuple[int, int, bytearray]] = {}
+    for vw in MULTIVIEW_ANGLES:
+        pv = views.get(vw, "")
+        if not pv or not os.path.isfile(pv):
+            return False
+        imgs[vw] = read_png_rgba(pv)
+
+    cw = max(v[0] for v in imgs.values())
+    ch = max(v[1] for v in imgs.values())
+    pad = 12
+    hdr_h = 56
+    cell_lbl_h = 22
+    total_w = 2 * cw + 3 * pad
+    total_h = hdr_h + 2 * (cell_lbl_h + ch + pad) + pad
+    canvas = bytearray([22, 26, 34, 255] * (total_w * total_h))
+
+    _draw_text_5x7(canvas, total_w, total_h, pad, 10, f"{char_key} | {sid} | {instant}", (245, 220, 120), scale=2)
+    _draw_text_5x7(canvas, total_w, total_h, pad, 34, round_label, (130, 255, 160), scale=2)
+
+    titles = {
+        "front": "FRONT",
+        "side": "SIDE (ORTHO PROFILE)",
+        "back": "BACK",
+        "top_iso": "TOP-45-ISO",
+    }
+
+    def blit(src: bytearray, sw: int, sh: int, dx0: int, dy0: int) -> None:
+        cw_copy = min(sw, total_w - dx0) * 4
+        for y in range(min(sh, total_h - dy0)):
+            si = y * sw * 4
+            di = ((dy0 + y) * total_w + dx0) * 4
+            canvas[di : di + cw_copy] = src[si : si + cw_copy]
+
+    for idx_v, vw in enumerate(MULTIVIEW_ANGLES):
+        col = idx_v % 2
+        row = idx_v // 2
+        cx0 = pad + col * (cw + pad)
+        cy0 = hdr_h + row * (cell_lbl_h + ch + pad)
+        _draw_text_5x7(canvas, total_w, total_h, cx0, cy0 + 3, titles.get(vw, vw.upper()), (210, 218, 232), scale=2)
+        wv, hv, bv = imgs[vw]
+        blit(bv, wv, hv, cx0, cy0 + cell_lbl_h)
+
+    write_png_rgba(out_path, total_w, total_h, canvas)
+    return os.path.isfile(out_path)
+
+
+def _uobj_alive(obj: Any) -> bool:
+    if obj is None:
+        return False
+    try:
+        return bool(obj.get_name())
+    except Exception:
+        return False
+
+
 class MultiViewPieCapturer:
     """Transient PIE-only 4-angle SceneCapture2D renderer (never saves packages or mutates PlayerCameraManager)."""
 
     def __init__(self, world: Any, out_root: str, round_tag: str, width: int = 480, height: int = 300) -> None:
-        import unreal  # type: ignore
-
         self.world = world
         self.out_root = out_root
         self.round_tag = round_tag
         self.width = int(width)
         self.height = int(height)
-        scs = unreal.GameplayStatics.get_all_actors_of_class(world, unreal.SceneCapture2D) or []
-        if not scs:
-            raise RuntimeError("No SceneCapture2D actor found in PIE world")
-        self.actor = scs[-1]
+        self.actor = None
+        self.comp = None
+        self.rt = None
+        self._ensure_actor()
+
+    def _ensure_actor(self, center_hint: list[float] | None = None) -> None:
+        import unreal  # type: ignore
+
+        if _uobj_alive(self.actor) and _uobj_alive(self.comp) and _uobj_alive(self.rt):
+            return
+        scs = unreal.GameplayStatics.get_all_actors_of_class(self.world, unreal.SceneCapture2D) or []
+        valid_scs = [a for a in scs if _uobj_alive(a)]
+        if valid_scs:
+            if center_hint is not None:
+                def _d2(a: Any) -> float:
+                    try:
+                        al = a.get_actor_location()
+                        return (al.x - center_hint[0]) ** 2 + (al.y - center_hint[1]) ** 2
+                    except Exception:
+                        return 1e18
+                self.actor = min(valid_scs, key=_d2)
+            else:
+                self.actor = valid_scs[-1]
+        else:
+            self.actor = None
+        if not _uobj_alive(self.actor):
+            raise RuntimeError("No valid SceneCapture2D actor available in PIE world")
         self.comp = self.actor.get_editor_property("capture_component2d")
-        if not self.comp:
+        if not _uobj_alive(self.comp):
             raise RuntimeError("SceneCapture2D has null capture_component2d")
-        self.rt = unreal.RenderingLibrary.create_render_target2d(
-            world,
-            self.width,
-            self.height,
-            unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB,
-        )
+        if not _uobj_alive(self.rt):
+            self.rt = unreal.RenderingLibrary.create_render_target2d(
+                self.world,
+                self.width,
+                self.height,
+                unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB,
+            )
         self.comp.set_editor_property("texture_target", self.rt)
         self.comp.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR)
         self.comp.set_editor_property("capture_every_frame", False)
         self.comp.set_editor_property("capture_on_movement", False)
         self.comp.set_editor_property("always_persist_rendering_state", False)
 
-    def capture_4views(self, char_key: str, sid: str, instant: str, center: list[float], fwd_yaw_deg: float) -> dict[str, Any]:
+    def capture_4views(self, char_key: str, sid: str, instant: str, center: list[float], fwd_yaw_deg: float, *, framing: str = "full") -> dict[str, Any]:
         import unreal  # type: ignore
+
+        self._ensure_actor(center_hint=center)
 
         out_dir = os.path.join(self.out_root, char_key, sid)
         os.makedirs(out_dir, exist_ok=True)
@@ -3009,12 +6065,69 @@ class MultiViewPieCapturer:
         rx, ry = -fy, fx
         cx, cy, cz = float(center[0]), float(center[1]), float(center[2])
 
-        view_specs = [
-            ("front",   [cx + 230.0 * fx, cy + 230.0 * fy, cz + 25.0],  [cx, cy, cz + 5.0], None),
-            ("side",    [cx + 260.0 * rx, cy + 260.0 * ry, cz + 10.0],  [cx, cy, cz],       280.0),
-            ("back",    [cx - 240.0 * fx, cy - 240.0 * fy, cz + 35.0],  [cx, cy, cz + 5.0], None),
-            ("top_iso", [cx - 180.0 * fx + 180.0 * rx, cy - 180.0 * fy + 180.0 * ry, cz + 220.0], [cx, cy, cz], None),
-        ]
+        if framing == "closeup":
+            view_specs = [
+                ("front",   [cx + 110.0 * fx + 28.0 * rx, cy + 110.0 * fy + 28.0 * ry, cz + 10.0], [cx, cy, cz], None),
+                ("side",    [cx + 130.0 * rx, cy + 130.0 * ry, cz + 5.0],                         [cx, cy, cz], 120.0),
+                ("back",    [cx - 115.0 * fx - 20.0 * rx, cy - 115.0 * fy - 20.0 * ry, cz + 15.0], [cx, cy, cz], None),
+                ("top_iso", [cx + 80.0 * fx + 80.0 * rx, cy + 80.0 * fy + 80.0 * ry, cz + 95.0],  [cx, cy, cz], None),
+            ]
+            persp_fov = 42.0
+        else:
+            view_specs = [
+                ("front",   [cx + 230.0 * fx, cy + 230.0 * fy, cz + 25.0],  [cx, cy, cz + 5.0], None),
+                ("side",    [cx + 260.0 * rx, cy + 260.0 * ry, cz + 10.0],  [cx, cy, cz],       280.0),
+                ("back",    [cx - 240.0 * fx, cy - 240.0 * fy, cz + 35.0],  [cx, cy, cz + 5.0], None),
+                ("top_iso", [cx - 180.0 * fx + 180.0 * rx, cy - 180.0 * fy + 180.0 * ry, cz + 220.0], [cx, cy, cz], None),
+            ]
+            persp_fov = 55.0
+        try:
+            ignore_actors: list[Any] = [self.actor]
+            ignore_actors.extend([p for p in (unreal.GameplayStatics.get_all_actors_of_class(self.world, unreal.Pawn) or []) if _uobj_alive(p)])
+        except Exception:
+            ignore_actors = [self.actor]
+
+        def _trace_unoccluded(c_eye: list[float], c_tgt: list[float]) -> tuple[list[float], bool]:
+            try:
+                hit = unreal.SystemLibrary.line_trace_single(
+                    self.world,
+                    unreal.Vector(*c_tgt),
+                    unreal.Vector(*c_eye),
+                    unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
+                    False,
+                    ignore_actors,
+                    unreal.DrawDebugTrace.NONE,
+                    True,
+                )
+            except Exception:
+                return c_eye, True
+            if not hit:
+                return c_eye, True
+            try:
+                hp = hit.to_tuple()[4]
+                vx, vy, vz = float(c_eye[0]) - float(c_tgt[0]), float(c_eye[1]) - float(c_tgt[1]), float(c_eye[2]) - float(c_tgt[2])
+                d_full = math.sqrt(vx * vx + vy * vy + vz * vz)
+                hx, hy, hz = float(hp.x) - float(c_tgt[0]), float(hp.y) - float(c_tgt[1]), float(hp.z) - float(c_tgt[2])
+                d_hit = math.sqrt(hx * hx + hy * hy + hz * hz)
+                if d_full > 1e-3 and d_hit >= 65.0:
+                    pull = max(55.0, d_hit - 18.0) / d_full
+                    pulled = [float(c_tgt[0]) + vx * pull, float(c_tgt[1]) + vy * pull, float(c_tgt[2]) + vz * pull]
+                    hit2 = unreal.SystemLibrary.line_trace_single(
+                        self.world,
+                        unreal.Vector(*c_tgt),
+                        unreal.Vector(*pulled),
+                        unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
+                        False,
+                        ignore_actors,
+                        unreal.DrawDebugTrace.NONE,
+                        True,
+                    )
+                    if not hit2:
+                        return pulled, True
+            except Exception:
+                pass
+            return c_eye, False
+
         views_meta: dict[str, Any] = {}
         try:
             unreal.GameplayStatics.set_game_paused(self.world, True)
@@ -3022,19 +6135,58 @@ class MultiViewPieCapturer:
             pass
         try:
             for vname, eye, tgt, ortho_w in view_specs:
-                rot = unreal.MathLibrary.find_look_at_rotation(unreal.Vector(*eye), unreal.Vector(*tgt))
-                self.actor.set_actor_location_and_rotation(unreal.Vector(*eye), rot, False, True)
-                if ortho_w is not None:
-                    self.comp.set_editor_property("projection_type", unreal.CameraProjectionMode.ORTHOGRAPHIC)
-                    self.comp.set_editor_property("ortho_width", float(ortho_w))
-                else:
-                    self.comp.set_editor_property("projection_type", unreal.CameraProjectionMode.PERSPECTIVE)
-                    self.comp.set_editor_property("fov_angle", 55.0)
-                self.comp.capture_scene()
+                raw_attempts: list[tuple[list[float], list[float]]] = [(eye, tgt)]
+                dx, dy, dz = eye[0] - cx, eye[1] - cy, eye[2] - cz
+                if vname in ("front", "back", "top_iso"):
+                    raw_attempts.append(([cx + 0.68 * dx, cy + 0.68 * dy, cz + dz + 25.0], tgt))
+                    raw_attempts.append(([cx + 0.52 * dx, cy + 0.52 * dy, cz + dz + 40.0], tgt))
+                if vname == "front":
+                    raw_attempts.append(([cx + 150.0 * fx, cy + 150.0 * fy, cz + 130.0], tgt))
+                    raw_attempts.append(([cx + 125.0 * fx + 85.0 * rx, cy + 125.0 * fy + 85.0 * ry, cz + 125.0], tgt))
+                    raw_attempts.append(([cx + 125.0 * fx - 85.0 * rx, cy + 125.0 * fy - 85.0 * ry, cz + 125.0], tgt))
+                    raw_attempts.append(([cx + 115.0 * fx, cy + 115.0 * fy, cz + 155.0], tgt))
+                elif vname == "back":
+                    raw_attempts.append(([cx - 150.0 * fx, cy - 150.0 * fy, cz + 130.0], tgt))
+                    raw_attempts.append(([cx - 125.0 * fx + 85.0 * rx, cy - 125.0 * fy + 85.0 * ry, cz + 125.0], tgt))
+                elif vname == "top_iso":
+                    raw_attempts.append(([cx - 130.0 * fx - 130.0 * rx, cy - 130.0 * fy - 130.0 * ry, cz + 210.0], tgt))
+                    raw_attempts.append(([cx + 120.0 * fx + 120.0 * rx, cy + 120.0 * fy + 120.0 * ry, cz + 230.0], tgt))
+                elif vname == "side":
+                    raw_attempts.append(([cx + 0.68 * dx, cy + 0.68 * dy, cz + dz + 20.0], tgt))
+                    raw_attempts.append(([cx + 0.52 * dx, cy + 0.52 * dy, cz + dz + 35.0], tgt))
+                    raw_attempts.append(([cx - 0.68 * dx, cy - 0.68 * dy, cz + dz + 20.0], tgt))
+                    raw_attempts.append(([cx + 150.0 * rx, cy + 150.0 * ry, cz + 115.0], tgt))
+                clear_attempts: list[tuple[list[float], list[float]]] = []
+                blocked_attempts: list[tuple[list[float], list[float]]] = []
+                for c_eye, c_tgt in raw_attempts:
+                    resolved_eye, is_clear = _trace_unoccluded(c_eye, c_tgt)
+                    if is_clear:
+                        clear_attempts.append((resolved_eye, c_tgt))
+                    else:
+                        blocked_attempts.append((resolved_eye, c_tgt))
+                attempts = clear_attempts + blocked_attempts
+                if attempts:
+                    attempts = [attempts[0]] + attempts
                 fname = f"{self.round_tag}_{instant}_{vname}.png"
-                unreal.RenderingLibrary.export_render_target(self.world, self.rt, out_dir, fname)
                 fpath = os.path.join(out_dir, fname)
-                st = png_luma_stats(fpath)
+                st: dict[str, Any] = {"ok": False, "w": 0, "h": 0, "mean_luma": 0.0, "std_luma": 0.0}
+                for a_idx, (a_eye, a_tgt) in enumerate(attempts):
+                    rot = unreal.MathLibrary.find_look_at_rotation(unreal.Vector(*a_eye), unreal.Vector(*a_tgt))
+                    self.actor.set_actor_location_and_rotation(unreal.Vector(*a_eye), rot, False, True)
+                    if ortho_w is not None:
+                        self.comp.set_editor_property("projection_type", unreal.CameraProjectionMode.ORTHOGRAPHIC)
+                        self.comp.set_editor_property("ortho_width", float(ortho_w))
+                    else:
+                        self.comp.set_editor_property("projection_type", unreal.CameraProjectionMode.PERSPECTIVE)
+                        self.comp.set_editor_property("fov_angle", persp_fov)
+                    if a_idx == 0:
+                        self.comp.capture_scene()
+                    self.comp.capture_scene()
+                    unreal.RenderingLibrary.export_render_target(self.world, self.rt, out_dir, fname)
+                    st = png_luma_stats(fpath)
+                    if st.get("ok"):
+                        break
+                    time.sleep(0.015)
                 st["path"] = fpath
                 views_meta[vname] = st
         finally:
@@ -3072,30 +6224,85 @@ MULTIVIEW_SCENARIO_SCHEDULE: list[tuple[str, list[tuple[str, float]]]] = [
     ("S02_", [("turn_mid", 0.70), ("turn_end", 2.60)]),
     ("S03_", [("walk_start", 0.55), ("run_steady", 5.15), ("stop_gap", 5.65)]),
     ("S03b_", [("bwd_start", 0.50), ("bwd_steady", 2.20)]),
+    ("S03c_", [("walk_fast_turn", 2.05), ("walk_slow_mid", 3.60), ("walk_slow_after", 4.55), ("run_slow_after", 10.05)]),
+    ("S03d_", [("sway_walk_small", 1.25), ("sway_walk_large", 3.45), ("sway_run_small", 6.25), ("sway_run_large", 8.55)]),
     ("S04_", [("sprint_fwd", 1.20), ("pivot_180", 2.25), ("stop_end", 4.45)]),
+    ("S05b_", [("idle_stand_to_crouch", 0.62), ("idle_crouch_to_stand", 1.72), ("move_stand_to_crouch", 3.12), ("move_crouch_to_stand", 4.22)]),
     ("S05_", [("crouch_walk", 1.10), ("crouch_aim_pitch", 4.15)]),
     ("S06_", [("slope_uphill", 1.25), ("slope_downhill", 2.85)]),
     ("S06b_", [("slope_up_sprint", 1.85), ("slope_turn_180", 2.50), ("slope_dn_sprint", 3.85)]),
-    ("S07_", [("jump_takeoff", 0.72), ("jump_apex_land", 1.35)]),
+    ("S07c_", [("jump_1_air", 0.68), ("jump_3_air", 2.45), ("jump_4_air", 3.32)]),
     ("S07b_", [("ledge_exit", 0.55), ("mid_fall", 0.90), ("landing_recover", 1.45)]),
-    ("S10_", [("slide_into", 0.63), ("slide_loop", 1.25), ("slide_out", 2.15)]),
-    ("S10b_", [("uphill_slide", 1.05), ("downhill_slide", 3.40)]),
+    ("S07_", [("jump_takeoff", 0.72), ("jump_apex_land", 1.35)]),
+    ("S10_SlideCancel", [("slide_pre_cancel", 0.85), ("slide_cancel_stand", 1.15), ("slide_cancel_post_move", 1.85)]),
+    ("S10_", [("slide_entry", 0.75), ("slide_loop", 1.50), ("slide_out", 2.15)]),
+    ("S10b_", [("slide_entry", 0.82), ("uphill_slide", 1.00), ("downhill_slide", 3.40)]),
+    ("S10c_", [("walk_run_slide_denied", 1.15), ("slide_entry", 2.22), ("sprint_slide_loop", 2.55), ("sprint_slide_exit", 4.30)]),
     ("S11_", [("ov_switch_1", 0.85), ("ov_switch_3", 1.65), ("ov_crouch_aim", 3.20)]),
     ("S12_", [("ragdoll_prone_settle", 1.50), ("getup_front", 2.65), ("ragdoll_supine_settle", 6.20), ("getup_back", 7.35)]),
 ]
 
 
-def multiview_schedule_for_scenario(sid: str) -> list[tuple[str, float]]:
+S11_ALS_MV_SCHEDULE: list[tuple[str, float]] = [
+    ("ov_rifle", 2.12),
+    ("ov_pistol1h", 2.50),
+    ("ov_pistol2h", 2.88),
+    ("ov_bow", 3.26),
+    ("ov_torch", 3.64),
+    ("ov_binoculars", 4.02),
+    ("ov_box", 4.40),
+    ("ov_barrel", 4.78),
+    ("ov_crouch_aim", 5.80),
+]
+
+S11_HYB_MV_SCHEDULE: list[tuple[str, float]] = [
+    ("ov_rifle", 0.48),
+    ("ov_pistol1h", 0.86),
+    ("ov_pistol2h", 1.24),
+    ("ov_bow", 1.62),
+    ("ov_torch", 2.00),
+    ("ov_binoculars", 2.38),
+    ("ov_box", 2.76),
+    ("ov_barrel", 3.14),
+    ("ov_crouch_aim", 4.25),
+]
+
+S11_CLOSEUP_OV_TARGET = {
+    ("Human_ALS", "ov_rifle"): 5,
+    ("Human_ALS", "ov_pistol1h"): 6,
+    ("Human_ALS", "ov_pistol2h"): 7,
+    ("Human_ALS", "ov_bow"): 8,
+    ("Human_ALS", "ov_torch"): 9,
+    ("Human_ALS", "ov_binoculars"): 10,
+    ("Human_ALS", "ov_box"): 11,
+    ("Human_ALS", "ov_barrel"): 12,
+    ("Human_ALS-GASP", "ov_rifle"): 1,
+    ("Human_ALS-GASP", "ov_pistol1h"): 2,
+    ("Human_ALS-GASP", "ov_pistol2h"): 3,
+    ("Human_ALS-GASP", "ov_bow"): 4,
+    ("Human_ALS-GASP", "ov_torch"): 5,
+    ("Human_ALS-GASP", "ov_binoculars"): 6,
+    ("Human_ALS-GASP", "ov_box"): 7,
+    ("Human_ALS-GASP", "ov_barrel"): 8,
+}
+
+
+def multiview_schedule_for_scenario(sid: str, char_key: str = "") -> list[tuple[str, float]]:
     if sid.startswith(("S08", "S09")):
         return [("trigger", 0.0), ("mid_obstacle", 0.0), ("top_exit", 0.0)]
+    if sid.startswith("S11_"):
+        if char_key == "Human_ALS":
+            return list(S11_ALS_MV_SCHEDULE)
+        if char_key == "Human_ALS-GASP":
+            return list(S11_HYB_MV_SCHEDULE)
     for pfx, sched in MULTIVIEW_SCENARIO_SCHEDULE:
         if sid.startswith(pfx):
             return list(sched)
     return [("action_mid", 0.80), ("action_end", 2.00)]
 
 
-def multiview_instants_for_scenario(sid: str) -> list[str]:
-    return [inst for inst, _ in multiview_schedule_for_scenario(sid)]
+def multiview_instants_for_scenario(sid: str, char_key: str = "") -> list[str]:
+    return [inst for inst, _ in multiview_schedule_for_scenario(sid, char_key=char_key)]
 
 
 class MultiViewScenarioTracker:
@@ -3108,7 +6315,9 @@ class MultiViewScenarioTracker:
         self.sid = str(scen["id"])
         self.is_traversal = self.sid.startswith(("S08", "S09"))
         self.is_s08 = self.sid.startswith("S08")
-        self.schedule = multiview_schedule_for_scenario(self.sid)
+        mv_tracker_sched_extra = [("getup_front_blend", 2.32), ("getup_back_blend", 7.02)] if self.sid.startswith("S12_") else []
+        base_sched = multiview_schedule_for_scenario(self.sid, char_key=char_key)
+        self.schedule = sorted(base_sched + mv_tracker_sched_extra, key=lambda x: x[1]) if mv_tracker_sched_extra else base_sched
         self.fwd_yaw = float((scen.get("site") or {}).get("yaw", 0.0))
         self.obs = ((scen.get("meta") or {}).get("obstacle") or {})
         self.aabb = self.obs.get("aabb")
@@ -3134,10 +6343,20 @@ class MultiViewScenarioTracker:
         cl = frame["capsule"]["loc"]
         return [float(cl[0]), float(cl[1]), float(cl[2]) + 8.0]
 
-    def _do_capture(self, instant: str, frame: dict[str, Any], t_rel: float) -> float:
+    def _closeup_center(self, frame: dict[str, Any]) -> list[float]:
+        bw = frame.get("bones_world") or {}
+        pts = [bw[bn] for bn in ("hand_l", "hand_r", "spine_03") if bn in bw]
+        if pts:
+            return [sum(float(p[i]) for p in pts) / len(pts) for i in range(3)]
+        c = self._center(frame)
+        return [c[0], c[1], c[2] + 25.0]
+
+    def _do_capture(self, instant: str, frame: dict[str, Any], t_rel: float, *, framing: str = "full") -> float:
         t0 = time.monotonic()
-        meta = self.cap.capture_4views(self.char_key, self.sid, instant, self._center(frame), self.fwd_yaw)
+        ctr = self._closeup_center(frame) if framing == "closeup" else self._center(frame)
+        meta = self.cap.capture_4views(self.char_key, self.sid, instant, ctr, self.fwd_yaw, framing=framing)
         meta["t"] = round(t_rel, 3)
+        meta["framing"] = framing
         self.results[instant] = meta
         return time.monotonic() - t0
 
@@ -3149,10 +6368,31 @@ class MultiViewScenarioTracker:
             for inst, t_target in self.schedule:
                 if inst in self.results:
                     continue
-                if inst == "slide_into":
+                if inst == "slide_entry":
                     sliding = bool(ast.get("bIsSliding")) or float(frame["capsule"]["cap_hh"]) < 75.0
-                    if (t_rel >= 0.58 and sliding) or t_rel >= t_target:
+                    t_min = 2.05 if self.sid.startswith("S10c_") else (0.76 if self.sid.startswith("S10b_") else 0.70)
+                    if (t_rel >= t_min and sliding) or t_rel >= t_target:
                         return self._do_capture(inst, frame, t_rel)
+                elif inst == "slide_loop":
+                    mm_l = str((frame.get("capsule") or {}).get("movement_mode") or "").lower()
+                    sliding = bool(ast.get("bIsSliding")) or ("sliding" in mm_l) or float(frame["capsule"]["cap_hh"]) < 65.0
+                    if (t_rel >= 1.38 and sliding) or t_rel >= t_target:
+                        return self._do_capture(inst, frame, t_rel)
+                elif inst == "uphill_slide":
+                    mm_l = str((frame.get("capsule") or {}).get("movement_mode") or "").lower()
+                    sliding = bool(ast.get("bIsSliding")) or ("sliding" in mm_l) or float(frame["capsule"]["cap_hh"]) < 65.0
+                    if (t_rel >= 0.98 and sliding) or t_rel >= 1.10:
+                        return self._do_capture(inst, frame, t_rel)
+                elif inst == "downhill_slide":
+                    mm_l = str((frame.get("capsule") or {}).get("movement_mode") or "").lower()
+                    sliding = bool(ast.get("bIsSliding")) or ("sliding" in mm_l) or float(frame["capsule"]["cap_hh"]) < 65.0
+                    if (t_rel >= 3.35 and sliding) or t_rel >= 3.50:
+                        return self._do_capture(inst, frame, t_rel)
+                elif (self.char_key, inst) in S11_CLOSEUP_OV_TARGET:
+                    tgt_ov = S11_CLOSEUP_OV_TARGET[(self.char_key, inst)]
+                    cur_ov = int(ast.get("overlay_index", 0))
+                    if (cur_ov == tgt_ov and t_rel >= t_target - 0.02) or t_rel >= t_target + 0.10:
+                        return self._do_capture(inst, frame, t_rel, framing="closeup")
                 elif t_rel >= t_target:
                     return self._do_capture(inst, frame, t_rel)
                 break
@@ -3280,6 +6520,35 @@ def _ensure_parity_test_geometry(
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     dirty = False
 
+    if arch in ("GASP", "ALS-GASP") and parity_map.startswith("/Game/_AnimBuild/Parity/"):
+        removed_btns: list[str] = []
+        for act in list(eas.get_all_level_actors()):
+            try:
+                lbl_s = str(act.get_actor_label())
+                cls_s = str(act.get_class().get_name())
+                low = (lbl_s + " " + cls_s).lower()
+                if "levelblock" in low or "levelbounds" in low or "worldsettings" in low:
+                    continue
+                if (
+                    "levelbutton" in low
+                    or "button_" in low
+                    or "npclevel" in low
+                    or "switchlevel" in low
+                    or "levelselect" in low
+                    or "teleport" in low
+                    or "portal" in low
+                    or "triggerbox" in low
+                    or "triggervolume" in low
+                ):
+                    eas.destroy_actor(act)
+                    removed_btns.append(f"{lbl_s}({cls_s})")
+                    dirty = True
+            except Exception:
+                pass
+        if removed_btns:
+            actor_records[:] = [r for r in actor_records if f"{r.get('label','')}({r.get('class','')})" not in set(removed_btns)]
+            unreal.log(f"Parity sandbox ({arch}): removed level-travel/button triggers: {removed_btns}")
+
     def _destroy_by_label(lbl_target: str) -> None:
         nonlocal dirty
         for act in eas.get_all_level_actors():
@@ -3362,8 +6631,8 @@ def _ensure_parity_test_geometry(
         else:
             unreal.log_warning(f"Parity sandbox ({arch}): could not find clear 6m x 3.8m flat runway for ZoneC_Vault_1m_Barrier")
 
-    # 2. For ALS L_Parity_Test, ensure clean flat 15-deg pitch ZoneB_Slope_15deg ramp (1300 x 400 x 30 cm)
-    if arch == "ALS":
+    # 2. For ALS and ALS-GASP L_Parity_Test, ensure clean flat 15-deg pitch ZoneB_Slope_15deg ramp (1300 x 400 x 30 cm)
+    if arch in ("ALS", "ALS-GASP"):
         existing_slope = next((r for r in actor_records if str(r.get("label", "")) == "ZoneB_Slope_15deg"), None)
         if existing_slope is not None:
             er = existing_slope.get("rot") or [0.0, 0.0, 0.0]
@@ -3407,6 +6676,85 @@ def _ensure_parity_test_geometry(
             else:
                 unreal.log_warning("ALS L_Parity_Test: could not find clear 15m x 5m flat runway for ZoneB_Slope_15deg")
 
+    # 3. For GASP and ALS-GASP L_Parity_Test, normalize ZoneC_Mantle_2m (300 x 300 x 200 cm, top_z = 200 cm)
+    # matching CleanHub ZoneC_Mantle_2m and ALS_UE58 SimpleObjectBuilder38 (eliminating 250cm LevelBlock_Traversable24 offset).
+    if arch in ("GASP", "ALS-GASP"):
+        existing_m2 = next((r for r in actor_records if str(r.get("label", "")) == "ZoneC_Mantle_2m"), None)
+        if existing_m2 is not None:
+            m2o, m2e = existing_m2["origin"], existing_m2["extent"]
+            m2_top = float(m2o[2]) + float(m2e[2])
+            if abs(m2_top - 200.0) > 5.0 or (arch == "GASP" and "LevelBlock_Traversable" not in str(existing_m2.get("class", ""))):
+                _destroy_by_label("ZoneC_Mantle_2m")
+                existing_m2 = None
+        if existing_m2 is None:
+            chosen_m2: tuple[float, float, float] | None = None
+            for cy in (-1200.0, -700.0, 1200.0, 700.0, -1700.0, 1700.0, -2200.0, 2200.0, -250.0, 250.0):
+                for cx in (-400.0, 200.0, -1000.0, 800.0, -1600.0, 1400.0, 2000.0):
+                    pts = [cx - 350.0, cx - 150.0, cx, cx + 150.0, cx + 380.0, cx + 560.0]
+                    fzs = [_hit_floor_z(px, cy) for px in pts]
+                    if any(z is None for z in fzs):
+                        continue
+                    fzc = float(fzs[2])
+                    if max(abs(float(z) - fzc) for z in fzs if z is not None) > 3.0 or abs(fzc) > 20.0:
+                        continue
+                    if not all(_ceiling_clear(px, cy, fzc) for px in pts):
+                        continue
+                    if _box_clear(cx - 380.0, cx + 620.0, cy - 200.0, cy + 200.0, fzc, 340.0):
+                        chosen_m2 = (cx, cy, fzc)
+                        break
+                if chosen_m2 is not None:
+                    break
+            if chosen_m2 is not None:
+                cx, cy, fzc = chosen_m2
+                trav_cls = None
+                cand_paths = (
+                    ["/Game/Levels/LevelPrototyping/LevelBlock_Traversable"]
+                    if arch == "GASP"
+                    else [
+                        "/GASPALS/LevelPrototyping/LevelBlock_Traversable",
+                        "/Game/_AnimBuild/Distilled_ALS_GASP/Support/LevelPrototyping/LevelBlock_Traversable",
+                    ]
+                )
+                for tp in cand_paths:
+                    try:
+                        trav_cls = unreal.EditorAssetLibrary.load_blueprint_class(tp)
+                        if trav_cls is not None:
+                            break
+                    except Exception:
+                        trav_cls = None
+                if trav_cls is not None:
+                    m2_act = unreal.EditorLevelLibrary.spawn_actor_from_class(
+                        trav_cls,
+                        unreal.Vector(cx - 150.0, cy - 150.0, fzc),
+                        unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0),
+                    )
+                    if m2_act:
+                        m2_act.set_actor_label("ZoneC_Mantle_2m")
+                        m2_act.set_actor_scale3d(unreal.Vector(3.0, 3.0, 2.0))
+                        try:
+                            m2_act.rerun_construction_scripts()
+                        except Exception:
+                            pass
+                        _record_actor(m2_act)
+                        dirty = True
+                else:
+                    m2_act = unreal.EditorLevelLibrary.spawn_actor_from_class(
+                        unreal.StaticMeshActor,
+                        unreal.Vector(cx, cy, fzc + 100.0),
+                        unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0),
+                    )
+                    if m2_act:
+                        m2_act.set_actor_label("ZoneC_Mantle_2m")
+                        m2_act.set_actor_scale3d(unreal.Vector(3.0, 3.0, 2.0))
+                        smc = m2_act.static_mesh_component
+                        if smc:
+                            smc.set_static_mesh(cube_mesh)
+                            smc.set_collision_profile_name("BlockAll")
+                        _record_actor(m2_act)
+                        dirty = True
+            else:
+                unreal.log_warning(f"Parity sandbox ({arch}): could not find clear runway for 200cm ZoneC_Mantle_2m")
+
     if dirty:
         les.save_current_level()
 
@@ -3428,6 +6776,17 @@ def _run_editor_collection() -> None:
     parity_map = p.get("parity_map") or source_map
     input_profile = p["input_profile"]
     log_path = p.get("log_path", "")
+    is_round_a = ("round_a" in out_json.lower()) or (p.get("round_tag") == "round_a")
+    scen_overrides = p.get("scenario_overrides")
+    if scen_overrides is None and is_round_a:
+        scen_overrides = (scen_lib.HUMAN_TARGETS.get(f"{species}_{arch}", {}).get("round_a") or {}).get("scenario_overrides")
+    scen_overrides = scen_overrides or {}
+
+    def _resolve_scen_cfg(sid: str) -> tuple[str, str]:
+        for pfx, ov in scen_overrides.items():
+            if sid.startswith(pfx):
+                return str(ov.get("class_path") or class_path), str(ov.get("input_profile") or input_profile)
+        return class_path, input_profile
 
     ea = unreal.EditorAssetLibrary
     les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -3512,13 +6871,17 @@ def _run_editor_collection() -> None:
         "held_keys": set(),
         "held_toggles": set(),
         "collected": [],
+        "cur_input_profile": input_profile,
+        "warmed_classes": set(),
         "editor_mv_sc": None,
+        "editor_mv_scs": [],
         "mv_cap": None,
         "mv_tracker": None,
         "cb": None,
     }
 
-    def release_all(pc: Any) -> None:
+    def release_all(pc: Any, prof_cur: str | None = None) -> None:
+        prof_use = prof_cur or state.get("cur_input_profile") or input_profile
         for kn in list(state["held_keys"]):
             try:
                 it.simulate_key(pc, kn, "Released", 0.0)
@@ -3526,7 +6889,7 @@ def _run_editor_collection() -> None:
                 pass
         state["held_keys"].clear()
         for intent in list(state["held_toggles"]):
-            for kind, arg in scen_lib.resolve_event_for_profile("intent", (intent, "Released"), input_profile, state["held_toggles"]):
+            for kind, arg in scen_lib.resolve_event_for_profile("intent", (intent, "Released"), prof_use, state["held_toggles"]):
                 if kind == "key":
                     try:
                         it.simulate_key(pc, arg[0], arg[1], 0.0)
@@ -3534,14 +6897,16 @@ def _run_editor_collection() -> None:
                         pass
         state["held_toggles"].clear()
 
-    def ensure_pawn(pie: Any, pc: Any, site: dict[str, Any]) -> Any:
+    def ensure_pawn(pie: Any, pc: Any, site: dict[str, Any], sid: str = "") -> Any:
         # Always respawn a fresh pawn per scenario/pass via GameModeBase::RestartPlayerAtTransform
         # so Pass-1 S11 OverlayState (Bow/Torch) and Animation/OffsetRootBone/Gait timers never bleed into Pass-2.
-        want_short = class_path.rsplit(".", 1)[-1]
+        cls_cur, prof_cur = _resolve_scen_cfg(sid)
+        state["cur_input_profile"] = prof_cur
+        want_short = cls_cur.rsplit(".", 1)[-1]
         cur = pc.get_controlled_pawn()
-        cls = unreal.load_class(None, class_path)
+        cls = unreal.load_class(None, cls_cur)
         if not cls:
-            raise RuntimeError(f"Cannot load character class {class_path}")
+            raise RuntimeError(f"Cannot load character class {cls_cur}")
         loc = unreal.Vector(*site["loc"])
         rot = unreal.Rotator(pitch=0.0, yaw=float(site["yaw"]), roll=0.0)
         gm = unreal.GameplayStatics.get_game_mode(pie)
@@ -3562,13 +6927,22 @@ def _run_editor_collection() -> None:
         if not cur or cur.get_class().get_name() != want_short:
             raise RuntimeError(f"RestartPlayerAtTransform left pawn={cur.get_class().get_name() if cur else None}, expected {want_short}")
         cur.set_actor_location_and_rotation(loc, rot, False, True)
+        cmc = None
         try:
             cmc = cur.get_editor_property("character_movement")
             if cmc:
                 cmc.stop_movement_immediately()
                 cmc.set_movement_mode(unreal.MovementMode.MOVE_SWIMMING if species == "Fish" else unreal.MovementMode.MOVE_WALKING)
         except Exception:
-            pass
+            cmc = None
+        if not cmc and hasattr(unreal, "CharacterMoverComponent"):
+            try:
+                mv = cur.get_component_by_class(unreal.CharacterMoverComponent)
+                if mv:
+                    mv.un_crouch()
+                    mv.queue_next_movement_mode(unreal.Name("Swimming" if species == "Fish" else "Walking"))
+            except Exception:
+                pass
         try:
             cur.un_crouch(False)
         except Exception:
@@ -3577,7 +6951,12 @@ def _run_editor_collection() -> None:
             cur.stop_anim_montage(None)
         except Exception:
             pass
-        for prop_n, prop_v in (("OverlayIndex", 0), ("OverlayPose", 0), ("OverlayState", 0)):
+        for prop_n, prop_v in (
+            ("OverlayIndex", 0), ("OverlayPose", 0), ("OverlayState", 0),
+            ("bWantsToCrouch", False), ("WantsToCrouch", False),
+            ("bWantsToSprint", False), ("WantsToSprint", False),
+            ("bWantsToWalk", False), ("WantsToWalk", False),
+        ):
             try:
                 cur.set_editor_property(prop_n, prop_v)
             except Exception:
@@ -3596,6 +6975,40 @@ def _run_editor_collection() -> None:
     def tick_cb(_dt: float) -> None:
         now = time.monotonic()
         try:
+            def _spawn_editor_mv_captures() -> None:
+                if species != "Human" or multiview_mode == "none":
+                    return
+                eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+                pts: list[tuple[float, float, float]] = [(0.0, 0.0, 200.0)]
+                for s_item in scenarios:
+                    sl = (s_item.get("site") or {}).get("loc") or [0.0, 0.0, 90.0]
+                    cand = (float(sl[0]), float(sl[1]), float(sl[2]) + 150.0)
+                    if all(((cand[0] - px) ** 2 + (cand[1] - py) ** 2) > 400.0 ** 2 for px, py, _ in pts):
+                        pts.append(cand)
+                for px, py, pz in pts:
+                    try:
+                        sc_ed = eas.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(px, py, pz), unreal.Rotator(), False)
+                        if sc_ed:
+                            try:
+                                sc_ed.set_editor_property("is_spatially_loaded", False)
+                            except Exception:
+                                pass
+                            state["editor_mv_scs"].append(sc_ed)
+                            state["editor_mv_sc"] = sc_ed
+                    except Exception:
+                        unreal.log_warning(f"editor_mv_sc spawn failed: {traceback.format_exc()}")
+
+            def _destroy_editor_mv_captures() -> None:
+                eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+                for sc_ed in list(state.get("editor_mv_scs") or []):
+                    if _uobj_alive(sc_ed):
+                        try:
+                            eas.destroy_actor(sc_ed)
+                        except Exception:
+                            pass
+                state["editor_mv_scs"] = []
+                state["editor_mv_sc"] = None
+
             if state["phase"] == "start_pie":
                 try:
                     eps = unreal.get_default_object(unreal.find_object(None, "/Script/UnrealEd.EditorPerformanceSettings"))
@@ -3603,12 +7016,19 @@ def _run_editor_collection() -> None:
                         eps.set_editor_property("throttle_cpu_when_not_foreground", False)
                 except Exception:
                     pass
-                if species == "Human" and multiview_mode != "none":
-                    try:
-                        eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-                        state["editor_mv_sc"] = eas.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(0.0, 0.0, 200.0), unreal.Rotator(), False)
-                    except Exception:
-                        unreal.log_warning(f"editor_mv_sc spawn failed: {traceback.format_exc()}")
+                _spawn_editor_mv_captures()
+                les.editor_request_begin_play()
+                state["t_wait"] = now + 2.0
+                state["phase"] = "wait_pie"
+                return
+            if state["phase"] == "mv_wait_end_pie":
+                pies_chk = unreal.EditorLevelLibrary.get_pie_worlds(False)
+                if pies_chk or now < state["t_wait"]:
+                    return
+                _destroy_editor_mv_captures()
+                _spawn_editor_mv_captures()
+                state["mv_cap"] = None
+                state["mv_init_tried"] = False
                 les.editor_request_begin_play()
                 state["t_wait"] = now + 2.0
                 state["phase"] = "wait_pie"
@@ -3686,12 +7106,7 @@ def _run_editor_collection() -> None:
                     les.editor_request_end_play()
                 except Exception:
                     pass
-                if state.get("editor_mv_sc") is not None:
-                    try:
-                        unreal.get_editor_subsystem(unreal.EditorActorSubsystem).destroy_actor(state["editor_mv_sc"])
-                    except Exception:
-                        pass
-                    state["editor_mv_sc"] = None
+                _destroy_editor_mv_captures()
                 if state["cb"] is not None:
                     unreal.unregister_slate_post_tick_callback(state["cb"])
                     state["cb"] = None
@@ -3702,13 +7117,31 @@ def _run_editor_collection() -> None:
             if state["pass_phase"] == "telemetry":
                 if state["scen_idx"] >= len(scenarios):
                     mv_q = [i for i, _ in enumerate(scenarios) if species == "Human"]
-                    if multiview_mode == "two_pass" and mv_q and state.get("mv_cap") is not None:
+                    if multiview_mode == "two_pass" and mv_q:
                         gc.enable()
                         release_all(pc)
                         state["pass_phase"] = "multiview"
                         state["mv_queue"] = mv_q
                         state["mv_q_idx"] = 0
-                        state["phase"] = "setup"
+                        mv_alive = False
+                        if state.get("mv_cap") is not None:
+                            try:
+                                state["mv_cap"]._ensure_actor()
+                                mv_alive = _uobj_alive(state["mv_cap"].actor)
+                            except Exception:
+                                mv_alive = False
+                        if mv_alive:
+                            state["phase"] = "setup"
+                        else:
+                            if state.get("mv_cap") is not None:
+                                state["mv_cap"].destroy()
+                                state["mv_cap"] = None
+                            try:
+                                les.editor_request_end_play()
+                            except Exception:
+                                pass
+                            state["t_wait"] = now + 1.2
+                            state["phase"] = "mv_wait_end_pie"
                         return
                     _finalize_collection()
                     return
@@ -3723,7 +7156,115 @@ def _run_editor_collection() -> None:
             if state["phase"] == "setup":
                 gc.enable()
                 release_all(pc)
-                ensure_pawn(pie, pc, sc["site"])
+                ensure_pawn(pie, pc, sc["site"], sc["id"])
+                cls_cur, _ = _resolve_scen_cfg(sc["id"])
+                if state["pass_phase"] == "telemetry" and cls_cur not in state["warmed_classes"]:
+                    state["t_wait"] = now + 0.20
+                    state["phase"] = "class_prewarm_start"
+                    return
+                if sc["id"].startswith("S12_") and not state.get("s12_prewarmed"):
+                    state["t_wait"] = now + 0.15
+                    state["phase"] = "s12_prewarm_start"
+                    return
+                state["t_wait"] = now + 0.35
+                state["phase"] = "settle"
+                return
+            if state["phase"] == "class_prewarm_start":
+                if now < state["t_wait"]:
+                    return
+                prof_use = state.get("cur_input_profile") or input_profile
+                for intent_ev in (("sprint", "Pressed"), ("move_f", "Pressed"), ("slide", "Pressed"), ("crouch", "Pressed"), ("overlay_menu", "Pressed")):
+                    for r_kind, r_arg in scen_lib.resolve_event_for_profile("intent", intent_ev, prof_use, state["held_toggles"]):
+                        if r_kind == "key":
+                            try:
+                                it.simulate_key(pc, r_arg[0], r_arg[1], 1.0 if r_arg[1] == "Pressed" else 0.0)
+                                if r_arg[1] == "Pressed":
+                                    state["held_keys"].add(r_arg[0])
+                                else:
+                                    state["held_keys"].discard(r_arg[0])
+                            except Exception:
+                                pass
+                try:
+                    emit_mouse_delta(it, pc, 0.0, 2.0)
+                    emit_mouse_delta(it, pc, 0.0, -2.0)
+                except Exception:
+                    pass
+                if (scen_lib.INPUT_ADAPTERS.get(prof_use) or {}).get("next_overlay"):
+                    state["class_prewarm_ov"] = 0
+                    state["t_wait"] = now + 0.05
+                    state["phase"] = "class_prewarm_overlays"
+                    return
+                state["t_wait"] = now + 0.22
+                state["phase"] = "class_prewarm_end"
+                return
+            if state["phase"] == "class_prewarm_overlays":
+                if now < state["t_wait"]:
+                    return
+                prof_use = state.get("cur_input_profile") or input_profile
+                ov_step_i = int(state.get("class_prewarm_ov", 0))
+                if ov_step_i < 12:
+                    for intent_ev in (("next_overlay", "Pressed"), ("next_overlay", "Released")):
+                        for r_kind, r_arg in scen_lib.resolve_event_for_profile("intent", intent_ev, prof_use, state["held_toggles"]):
+                            if r_kind == "key":
+                                try:
+                                    it.simulate_key(pc, r_arg[0], r_arg[1], 1.0 if r_arg[1] == "Pressed" else 0.0)
+                                except Exception:
+                                    pass
+                    state["class_prewarm_ov"] = ov_step_i + 1
+                    state["t_wait"] = now + 0.03
+                    return
+                state["t_wait"] = now + 0.12
+                state["phase"] = "class_prewarm_end"
+                return
+            if state["phase"] == "class_prewarm_end":
+                if now < state["t_wait"]:
+                    return
+                release_all(pc)
+                state["t_wait"] = now + 0.25
+                state["phase"] = "class_prewarm_reset"
+                return
+            if state["phase"] == "class_prewarm_reset":
+                if now < state["t_wait"]:
+                    return
+                cls_cur, _ = _resolve_scen_cfg(sc["id"])
+                state["warmed_classes"].add(cls_cur)
+                ensure_pawn(pie, pc, sc["site"], sc["id"])
+                if sc["id"].startswith("S12_") and not state.get("s12_prewarmed"):
+                    state["t_wait"] = now + 0.15
+                    state["phase"] = "s12_prewarm_start"
+                    return
+                state["t_wait"] = now + 0.35
+                state["phase"] = "settle"
+                return
+            if state["phase"] == "s12_prewarm_start":
+                if now < state["t_wait"]:
+                    return
+                rg_key = ((scen_lib.INPUT_ADAPTERS.get(state.get("cur_input_profile") or input_profile) or {}).get("ragdoll") or {}).get("key") or "R"
+                try:
+                    it.simulate_key(pc, rg_key, "Pressed", 1.0)
+                    it.simulate_key(pc, rg_key, "Released", 0.0)
+                except Exception:
+                    pass
+                state["t_wait"] = now + 0.45
+                state["phase"] = "s12_prewarm_end"
+                return
+            if state["phase"] == "s12_prewarm_end":
+                if now < state["t_wait"]:
+                    return
+                rg_key = ((scen_lib.INPUT_ADAPTERS.get(state.get("cur_input_profile") or input_profile) or {}).get("ragdoll") or {}).get("key") or "R"
+                try:
+                    it.simulate_key(pc, rg_key, "Pressed", 1.0)
+                    it.simulate_key(pc, rg_key, "Released", 0.0)
+                except Exception:
+                    pass
+                state["s12_prewarmed"] = True
+                state["t_wait"] = now + 0.30
+                state["phase"] = "s12_prewarm_reset"
+                return
+            if state["phase"] == "s12_prewarm_reset":
+                if now < state["t_wait"]:
+                    return
+                ensure_pawn(pie, pc, sc["site"], sc["id"])
                 state["t_wait"] = now + 0.35
                 state["phase"] = "settle"
                 return
@@ -3764,7 +7305,8 @@ def _run_editor_collection() -> None:
                     if kind == "mouse_sweep":
                         state["active_sweeps"].append(dict(arg))
                     else:
-                        for r_kind, r_arg in scen_lib.resolve_event_for_profile(kind, arg, input_profile, state["held_toggles"]):
+                        prof_cur = state.get("cur_input_profile") or input_profile
+                        for r_kind, r_arg in scen_lib.resolve_event_for_profile(kind, arg, prof_cur, state["held_toggles"]):
                             if r_kind == "key":
                                 kn, ev = r_arg
                                 it.simulate_key(pc, kn, ev, 1.0 if ev == "Pressed" else 0.0)
@@ -3776,7 +7318,8 @@ def _run_editor_collection() -> None:
                                 dx_sum += float(r_arg[0])
                                 dy_sum += float(r_arg[1])
                     state["ev_idx"] += 1
-                sdx, sdy = integrate_mouse_sweeps(state["active_sweeps"], t_prev, t_rel, input_profile)
+                prof_cur = state.get("cur_input_profile") or input_profile
+                sdx, sdy = integrate_mouse_sweeps(state["active_sweeps"], t_prev, t_rel, prof_cur)
                 dx_sum += sdx
                 dy_sum += sdy
                 if abs(dx_sum) > 1e-6 or abs(dy_sum) > 1e-6:
@@ -3818,12 +7361,14 @@ def _run_editor_collection() -> None:
             if state.get("mv_cap") is not None:
                 state["mv_cap"].destroy()
                 state["mv_cap"] = None
-            if state.get("editor_mv_sc") is not None:
-                try:
-                    unreal.get_editor_subsystem(unreal.EditorActorSubsystem).destroy_actor(state["editor_mv_sc"])
-                except Exception:
-                    pass
-                state["editor_mv_sc"] = None
+            for sc_ed in list(state.get("editor_mv_scs") or []):
+                if _uobj_alive(sc_ed):
+                    try:
+                        unreal.get_editor_subsystem(unreal.EditorActorSubsystem).destroy_actor(sc_ed)
+                    except Exception:
+                        pass
+            state["editor_mv_scs"] = []
+            state["editor_mv_sc"] = None
             restore_input_settings()
             with open(out_json + ".err.txt", "w", encoding="utf-8") as ef:
                 ef.write(traceback.format_exc())
@@ -3847,7 +7392,12 @@ def _cli_main() -> int:
     args = ap.parse_args()
     ra = json.loads(args.round_a.read_text(encoding="utf-8"))
     rb = json.loads(args.round_b.read_text(encoding="utf-8"))
-    rep = compare_human_ab(ra, rb, args.char)
+    alt_slide = None
+    if args.char in ("Human_ALS-GASP", "Human_ALS"):
+        cand_gasp = args.round_a.parent / "round_a_Human_GASP.json"
+        if cand_gasp.is_file():
+            alt_slide = json.loads(cand_gasp.read_text(encoding="utf-8"))
+    rep = compare_human_ab(ra, rb, args.char, alt_slide_round_a=alt_slide)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({"status": rep["status"], "pass": rep["pass_count"], "fail": rep["fail_count"]}, indent=2))

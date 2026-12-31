@@ -8,13 +8,13 @@
 # `pattern`, `min_count` and `any_of` per step; nothing consumed it
 # deterministically, so the model re-derived the same answers by opening files.
 #
-# EMITS OBSERVATIONS, NOT A VERDICT (per .claude/docs/context-management.md
+# EMITS OBSERVATIONS, NOT A VERDICT (per studio/docs/context-management.md
 # rule 2). It reports what is on disk; the CALLER applies the workflow tier,
 # the required/optional distinction, and any per-system override. In
 # particular this script never says PASS or FAIL, and never decides that an
 # ABSENT artifact is a blocker — at `minimal` most of them are not.
 #
-# Usage: bash .claude/scripts/artifact-check.sh [--phase <id> | --path <id>] [project-root]
+# Usage: bash scripts/studio/artifact-check.sh [--phase <id> | --path <id>] [project-root]
 #   --phase <id>  restrict output to one phase (concept, systems-design, ...)
 #   --path <id>   report one tier path instead of the phase ladder (`minimal`).
 #                 Paths live under the catalog's top-level `paths:` key with the
@@ -47,7 +47,7 @@
 #
 # Patterns are POSIX ERE and are matched with `grep -E`, never Python `re`
 # (the catalog uses classes like [[:space:]]) and never `grep -P` (unavailable
-# on Windows Git Bash — see .claude/docs/coding-standards notes).
+# on Windows Git Bash — see studio/docs/coding-standards notes).
 
 set -u
 
@@ -82,13 +82,13 @@ else
   ROOT="$(pwd -W 2>/dev/null || pwd)"
 fi
 
-CATALOG="$ROOT/.claude/docs/workflow-catalog.yaml"
+CATALOG="$ROOT/studio/docs/workflow-catalog.yaml"
 if [ ! -f "$CATALOG" ]; then
   echo "artifact-check: catalog not found at $CATALOG" >&2
   exit 1
 fi
 
-# Python fallback chain: python -> python3 -> py (matches yaml-helper.sh:65).
+# Python fallback chain: python -> python3 -> py.
 PYBIN=""
 for candidate in python python3 py; do
   if command -v "$candidate" >/dev/null 2>&1; then
@@ -133,8 +133,8 @@ def strip_val(v):
 
 
 # --- parse ---------------------------------------------------------------
-# Hand-rolled on purpose: PyYAML is not a guaranteed dependency (yaml-helper.sh
-# promises "no external deps beyond a Python 3 interpreter"). The catalog's
+# Hand-rolled on purpose: PyYAML is not a guaranteed dependency (zero external
+# deps beyond a Python 3 interpreter). The catalog's
 # shape is fixed and regular, so an indentation walk is sufficient and cannot
 # drag in an import that fails on a user's machine.
 with open(catalog_path, encoding="utf-8", errors="replace") as fh:

@@ -1,7 +1,7 @@
 {
   "name": "agy-ue-studio",
-  "version": "1.0.0",
-  "description": "Full Unreal Engine 5 game development studio plugin for Google Antigravity (AGY): 52 agents, 172 skills, 84 workflows, 13 rules, native lifecycle hooks, unified CLI, built-in stdio MCP server, 8 UE MCP channels, and 130 AnimLoco tools.",
+  "version": "1.1.0",
+  "description": "Full Unreal Engine 5 game development studio plugin for Google Antigravity (AGY): 52 agents, 172 skills, 87 workflows, 13 rules, native lifecycle hooks, unified CLI, built-in stdio MCP server (20 tools), 8 UE MCP channels, and 151 AnimLoco tool decorators (16 modules, 18 classes).",
   "license": "MIT",
   "type": "module",
   "engines": {

@@ -15,6 +15,7 @@ Creates strictly under PARAMS["target_root"] (must start with /Game/_AnimBuild/)
 
 import glob
 import json
+import math
 import os
 import re
 from collections import defaultdict
@@ -113,6 +114,7 @@ trav_struct = ensure_struct(
         {"name": "HasBackFloor", "type": "bool", "default": "false"},
         {"name": "bIsInAir", "type": "bool", "default": "false"},
         {"name": "bLeftFoot", "type": "bool", "default": "false"},
+        {"name": "bIsSprinting", "type": "bool", "default": "false"},
         {"name": "ObstacleHeight", "type": "float", "default": "0.0"},
         {"name": "ObstacleDepth", "type": "float", "default": "0.0"},
         {"name": "BackLedgeHeight", "type": "float", "default": "0.0"},
@@ -169,9 +171,14 @@ def make_schema(name, spec):
         for wb in WAVE_BONES[:4]:
             add_bone_ch(unreal.PoseSearchFeatureChannel_Position, wb, 1.0)
         add_bone_ch(unreal.PoseSearchFeatureChannel_Heading, BODY_BONE, 0.3, None, None, None)
+        curve_templates = []
     else:
+        curve_templates = []
         for tmpl in spec.get("channel_templates") or []:
             ctype = tmpl["type"]
+            if ctype == "curve":
+                curve_templates.append(tmpl)
+                continue
             w = float(tmpl.get("weight", 1.0))
             ng = tmpl.get("normalization_group")
             strip_map = {"StripZ": "STRIP_Z", "StripXY": "STRIP_XY"}
@@ -197,20 +204,41 @@ def make_schema(name, spec):
             elif ctype == "pose":
                 try:
                     pose_ch = unreal.new_object(unreal.PoseSearchFeatureChannel_Pose, outer=group)
+                    try:
+                        pose_ch.import_text(f'(Weight={w},SampledBones=((Reference=(BoneName="{BODY_BONE}"),Flags=6)),InputQueryPose=UseContinuingPose)')
+                    except Exception:
+                        pass
                     pose_ch.set_editor_property("weight", w)
                     pose_ch.set_editor_property("input_query_pose", unreal.InputQueryPose.USE_CONTINUING_POSE)
-                    subs.append(pose_ch)
+                    if BODY_BONE in pose_ch.export_text():
+                        subs.append(pose_ch)
+                    else:
+                        add_bone_ch(unreal.PoseSearchFeatureChannel_Position, BODY_BONE, w, None, None, None)
+                        add_bone_ch(unreal.PoseSearchFeatureChannel_Velocity, BODY_BONE, 0.5 * w, None, None, None)
                 except Exception:
-                    add_bone_ch(unreal.PoseSearchFeatureChannel_Heading, BODY_BONE, 0.3, None, None, "STRIP_Z")
+                    add_bone_ch(unreal.PoseSearchFeatureChannel_Position, BODY_BONE, w, None, None, None)
+                    add_bone_ch(unreal.PoseSearchFeatureChannel_Velocity, BODY_BONE, 0.5 * w, None, None, None)
 
     group.set_editor_property("sub_channels", subs)
-    schema.set_editor_property("channels", [traj, group])
+    schema.set_editor_property("channels", [traj, group] if subs else [traj])
+    for ct in curve_templates:
+        PS.add_schema_curve_channel(
+            schema,
+            unreal.Name(str(ct["curve_name"])),
+            float(ct.get("weight", 1.0)),
+            float(ct.get("sample_time_offset", 0.0)),
+            bool(ct.get("b_use_character_pose", False)),
+            unreal.Name(str(ct.get("normalization_group") or "None")),
+        )
     EA.save_asset(path, only_if_is_dirty=False)
     return path, schema
 
 
 schemas = {}
-for key, sname in [("default", "PSS_Default"), ("idle", "PSS_Idle"), ("stop", "PSS_Stop"), ("jump", "PSS_Jump")]:
+schema_keys = [("default", "PSS_Default"), ("idle", "PSS_Idle"), ("stop", "PSS_Stop"), ("jump", "PSS_Jump")]
+if MORPH == "biped" and "loops" in RECIPE.get("pose_search_schemas", {}):
+    schema_keys.append(("loops", "PSS_Loops"))
+for key, sname in schema_keys:
     schemas[key] = make_schema(sname, RECIPE["pose_search_schemas"][key])
 
 slide_ps = EXT["slide"]["pose_search_schema"]
@@ -266,21 +294,23 @@ for a in MANIFEST:
 
     if cap == "slide":
         low = base_name.lower()
-        if style != "Neutral":
+        if style != "Neutral" or "relaxed" in low:
             continue
         pose_key = "KneesOut" if "kneesout" in low else "FootOut"
         if "_out_" in low:
+            if pose_key != "FootOut":
+                continue
             gk_out = "Slide_Exit_Run" if "run" in low else ("Slide_Exit_Walk" if "walk" in low else ("Slide_Exit_Sprint" if "sprint" in low else "Slide_Exit_Idle"))
             grouped[gk_out].append(a["path"])
             alen_out = float(a["features"].get("length", 0) or 0.0)
             if alen_out > 1.35:
                 grouped_ranges[gk_out][a["path"]] = (0.0, 1.35)
-        elif "_into_" in low:
-            if "into_rfoot" in low and pose_key == "FootOut":
-                grouped["Slide_Into"] = [a["path"]]
+        elif "_into" in low:
+            if ("into_rfoot" in low or "into_lfoot" in low or "into_sprint" in low or low.endswith("_into")) and pose_key == "FootOut":
+                grouped.setdefault("Slide_Into", []).append(a["path"])
                 alen_into = float(a["features"].get("length", 0) or 0.0)
                 if alen_into > 1.35:
-                    grouped_ranges["Slide_Into"][a["path"]] = (0.63, 1.35)
+                    grouped_ranges["Slide_Into"][a["path"]] = (0.75, 2.20)
         elif "_loop" in low:
             gk = f"Slide_{pose_key}"
             grouped[gk].append(a["path"])
@@ -290,11 +320,36 @@ for a in MANIFEST:
         continue
 
     if cap == "jump":
+        if "across" in base_name.lower():
+            continue
         if role in ("jump_start", "jump", "fall_start", "fall_loop"):
-            if gait == "Sprint":
-                grouped["Jumps_Far"].append(a["path"])
-            else:
-                grouped["Jumps"].append(a["path"])
+            j_gk = "Jumps_Far" if gait == "Sprint" else "Jumps"
+            grouped[j_gk].append(a["path"])
+            low_j = base_name.lower()
+            if "loop_fall" not in low_j:
+                try:
+                    _jseq = unreal.load_asset(a["path"].split(".")[0])
+                    _jlen = float(unreal.AnimationLibrary.get_sequence_length(_jseq))
+                    _jopts = unreal.AnimPoseEvaluationOptions()
+                    _jopts.set_editor_property("extract_root_motion", False)
+                    _n_js = max(12, int(_jlen * 25) + 1)
+                    _fzs = []
+                    for _ji in range(_n_js):
+                        _jt = min(_jlen, _ji * _jlen / (_n_js - 1))
+                        _jp = unreal.AnimPoseExtensions.get_anim_pose_at_time(_jseq, _jt, _jopts)
+                        _flz = float(unreal.AnimPoseExtensions.get_bone_pose(_jp, "foot_l", unreal.AnimPoseSpaces.WORLD).translation.z)
+                        _frz = float(unreal.AnimPoseExtensions.get_bone_pose(_jp, "foot_r", unreal.AnimPoseSpaces.WORLD).translation.z)
+                        _fzs.append((_jt, min(_flz, _frz), max(_flz, _frz)))
+                    if "_off_" in low_j:
+                        _t_air = next((_t for _t, _mn, _mx in _fzs if _mn < 6.0), _jlen * 0.45)
+                        _j_lo = max(0.0, _t_air - 0.02)
+                    else:
+                        _t_air = next((_t for _t, _mn, _mx in _fzs if _mn > 18.0 or _mx > 30.0), 0.35 if ("_run" in low_j or "_sprint" in low_j or "_stand" in low_j) else 0.15)
+                        _j_lo = max(0.0, _t_air - 0.03)
+                    _j_hi = max(_j_lo + 0.15, _jlen)
+                    grouped_ranges[j_gk][a["path"]] = (round(_j_lo, 3), round(_j_hi, 3))
+                except Exception:
+                    pass
         elif role == "land":
             if "roll" in base_name.lower():
                 try:
@@ -312,17 +367,71 @@ for a in MANIFEST:
     if cap == "locomotion" and role in ROLE_GROUP:
         rg = ROLE_GROUP[role]
         low_b = base_name.lower()
-        # Exclude long idle breaks, additive breath clips, and transition clips from locomotion DBs
-        if "transition" in low_b or "additive" in low_b or (rg == "Idles" and "break" in low_b):
+        if "additive" in low_b or (rg == "Idles" and "break" in low_b):
             continue
-        if rg == "Loops" and any(k in low_b for k in ("diamond", "box", "hourglass", "_turn_", "_arc_")):
+        # Explicit transition clips (exact PSD_Dense_* DB mapping including Stand<->Crouch!)
+        if "transition_" in low_b:
+            if "_to_sprint" in low_b:
+                grouped["Stand_Sprint_Starts"].append(a["path"])
+            elif "_to_run" in low_b:
+                grouped["Stand_Run_Starts"].append(a["path"])
+            elif "_to_walk" in low_b:
+                pass
+            elif "stand_to_crouch" in low_b:
+                grouped["Crouch_Idles"].append(a["path"])
+                grouped_ranges["Crouch_Idles"][a["path"]] = (0.14, 0.66)
+            elif "crouch_to_stand" in low_b:
+                grouped["Stand_Idles"].append(a["path"])
+                grouped_ranges["Stand_Idles"][a["path"]] = (0.0, 0.25)
+            continue
+        if any(k in low_b for k in ("prism", "_spin_", "circle", "shuffle")):
+            continue
+        if "box" in low_b:
+            if stance == "Crouch":
+                grouped["Crouch_Walk_Pivots"].append(a["path"])
+            elif gait in ("Walk", "Run"):
+                grouped[f"Stand_{gait}_Pivots"].append(a["path"])
+            continue
+        if "diamond" in low_b:
+            if stance != "Crouch" and gait == "Sprint":
+                grouped["Stand_Sprint_Pivots"].append(a["path"])
+            continue
+        if rg == "Loops" and "_turn_" in low_b:
+            if stance != "Crouch" and gait in ("Walk", "Run", "Sprint"):
+                pk = f"Stand_{gait}_Pivots"
+                grouped[pk].append(a["path"])
+                try:
+                    _tseq = unreal.load_asset(a["path"].split(".")[0])
+                    _tlen = float(unreal.AnimationLibrary.get_sequence_length(_tseq))
+                    _topts = unreal.AnimPoseEvaluationOptions()
+                    _topts.set_editor_property("extract_root_motion", False)
+                    _n_ts = max(5, int(_tlen / 0.1) + 1)
+                    _ys = []
+                    for _ti in range(_n_ts):
+                        _tt = min(_tlen, _ti * _tlen / (_n_ts - 1))
+                        _tp = unreal.AnimPoseExtensions.get_anim_pose_at_time(_tseq, _tt, _topts)
+                        _yw = float(unreal.AnimPoseExtensions.get_bone_pose(_tp, "root", unreal.AnimPoseSpaces.WORLD).rotation.rotator().yaw)
+                        _ys.append((_tt, _yw))
+                    _y0, _y1 = _ys[0][1], _ys[-1][1]
+                    def _adiff(ya, yb):
+                        return abs(((ya - yb + 180.0) % 360.0) - 180.0)
+                    _t_lo = next((_t for _t, _y in _ys if _adiff(_y, _y0) >= 4.0), _tlen * 0.2)
+                    _t_hi = next((_t for _t, _y in reversed(_ys) if _adiff(_y, _y1) >= 4.0), _tlen * 0.6)
+                    _t_lo = round(max(0.0, _t_lo - 0.10), 3)
+                    _t_hi = round(min(_tlen, max(_t_lo + 0.35, _t_hi + 0.10)), 3)
+                    grouped_ranges[pk][a["path"]] = (_t_lo, _t_hi)
+                except Exception:
+                    pass
+            continue
+        if rg == "Loops" and any(k in low_b for k in ("hourglass", "_arc_", "_135_", "_180_")):
             continue
         if stance == "Crouch" and rg not in ("Idles", "TurnInPlace"):
             gait = "Walk"
         if rg in ("Idles", "TurnInPlace"):
             grouped[f"{stance}_{rg}"].append(a["path"])
         elif gait:
-            grouped[f"{stance}_{gait}_{rg}"].append(a["path"])
+            gk = f"{stance}_{gait}_{rg}"
+            grouped[gk].append(a["path"])
         elif stance == "Crouch" and rg == "Stops":
             grouped["Crouch_Walk_Stops"].append(a["path"])
 
@@ -351,6 +460,8 @@ for gid, anims in sorted(grouped.items()):
         s_key = "stop"
     elif gid.endswith("_Idles"):
         s_key = "idle"
+    elif MORPH == "biped" and gid.endswith("_Loops") and "loops" in schemas:
+        s_key = "loops"
     else:
         s_key = rspec.get("schema", "default")
     db_configs.append({
@@ -358,10 +469,10 @@ for gid, anims in sorted(grouped.items()):
         "schema_key": s_key,
         "anims": sorted(set(anims)),
         "ranges": grouped_ranges.get(gid, {}),
-        "continuing_pose_cost_bias": -10.0 if gid == "Slide_Into" else (-0.50 if (gid.startswith("Slide_") and not gid.startswith("Slide_Exit_")) else (-0.15 if "Jumps" in gid else float(rspec.get("continuing_pose_cost_bias", -0.01)))),
+        "continuing_pose_cost_bias": -10.0 if gid == "Slide_Into" else (-0.50 if gid.startswith("Slide_") else (-1.50 if "Jumps" in gid else float(rspec.get("continuing_pose_cost_bias", -0.01)))),
         "base_cost_bias": float(rspec.get("base_cost_bias", 0.0)),
         "looping_cost_bias": float(rspec.get("looping_cost_bias", -0.005)),
-        "disable_reselection": bool(rspec.get("disable_reselection", "Jumps" not in gid)),
+        "disable_reselection": bool(rspec.get("disable_reselection", True)),
         "tags": list(rspec.get("tags", ["TurnInPlace"] if "TurnInPlace" in gid else (["Stops"] if gid.endswith("_Stops") else (["Pivots"] if gid.endswith("_Pivots") else (["Loops"] if gid.endswith("_Loops") else []))))),
     })
 
@@ -413,36 +524,132 @@ def get_loco_anim_obj(ap, gid):
             if "roll" not in anim_name.lower() and not dup.get_editor_property("force_root_lock"):
                 dup.set_editor_property("force_root_lock", True)
                 changed = True
+            low_n = anim_name.lower()
+            target_rs = 1.13 if "stand_to_crouch" in low_n else (0.95 if "crouch_to_stand" in low_n else None)
+            if target_rs is not None and abs(float(dup.get_editor_property("rate_scale")) - target_rs) > 1e-3:
+                dup.set_editor_property("rate_scale", target_rs)
+                changed = True
         except Exception:
             pass
         is_unplanted = ("Jumps" in gid) or (gid.startswith("Slide_") and not gid.startswith("Slide_Exit_"))
         is_idle = gid.endswith("_Idles")
+        low_n = anim_name.lower()
         entry = TRACKS_BY_PKG.get(src_pkg)
+        root_max_dy = 0.0
+        if entry and entry.get("tracks") and entry["tracks"].get("root"):
+            _r_samples = entry["tracks"]["root"]
+            _yaws = [
+                math.degrees(math.atan2(2.0 * (r[6] * r[5] + r[3] * r[4]), 1.0 - 2.0 * (r[4] * r[4] + r[5] * r[5])))
+                for r in _r_samples if len(r) >= 7
+            ]
+            if _yaws:
+                _y0 = _yaws[0]
+                root_max_dy = max(abs((((_y - _y0) + 180.0) % 360.0) - 180.0) for _y in _yaws)
+        is_ow_off = (
+            any(k in low_n for k in ("turn", "reface", "pivot", "stop", "idle", "jump", "fall", "land", "slide", "transition_", "box", "diamond", "arc", "spin", "circle", "shuffle", "flail", "getup"))
+            or any(sfx in gid for sfx in ("_Idles", "_TurnInPlace", "_Stops", "_Pivots", "Jumps", "_Lands_", "Slide_"))
+            or (root_max_dy > 15.0)
+        )
+        ow_val = 0.0 if is_ow_off else 1.0
+        tip_st_val = 1.0 if (("TurnInPlace" in gid) or ("idle_turn" in low_n)) else 0.0
         if is_unplanted:
             times = [0.0, max(0.1, float(dup.get_play_length()))]
             fl_vals = [100.0, 100.0]
             fr_vals = [100.0, 100.0]
+            phase_vals = [0.0, 0.0]
         elif is_idle:
             times = [0.0, max(0.1, float(dup.get_play_length()))]
             fl_vals = [0.0, 0.0]
             fr_vals = [0.0, 0.0]
+            phase_vals = [0.0, 0.0]
         elif entry:
             st_hint = "crouch" if "crouch" in gid.lower() else "stand"
             baked = curve_baker.bake_curves_from_tracks(
                 {"times": entry["times"], "tracks": entry["tracks"]}, PROF, stance=st_hint
             )
             times = [float(t) for t in baked["times"]]
-            fl_vals = [round((1.0 - float(v)) * 100.0, 3) for v in baked["curves"].get("FootLock_L", [1.0] * len(times))]
-            fr_vals = [round((1.0 - float(v)) * 100.0, 3) for v in baked["curves"].get("FootLock_R", [1.0] * len(times))]
+            lock_l = [float(v) for v in baked["curves"].get("FootLock_L", [1.0] * len(times))]
+            lock_r = [float(v) for v in baked["curves"].get("FootLock_R", [1.0] * len(times))]
+            fl_vals = [round((1.0 - v) * 100.0, 3) for v in lock_l]
+            fr_vals = [round((1.0 - v) * 100.0, 3) for v in lock_r]
+            # UFSH2026 Phase curve: smooth [0..1..0] triangle wave synced to L=0.0, R=1.0 foot contacts
+            def _stance_centers(locks, spds):
+                segs = []
+                in_seg = False
+                s0 = 0
+                for idx, lv in enumerate(locks):
+                    if lv >= 0.5 and not in_seg:
+                        in_seg, s0 = True, idx
+                    elif lv < 0.5 and in_seg:
+                        segs.append((s0, idx - 1))
+                        in_seg = False
+                if in_seg:
+                    segs.append((s0, len(locks) - 1))
+                if segs:
+                    return [0.5 * (times[a0] + times[a1]) for a0, a1 in segs]
+                # Fallback to min footspeed if never locked >= 0.5 (e.g. sprint)
+                if spds:
+                    mi = min(range(len(spds)), key=lambda k: spds[k])
+                    return [times[mi]]
+                return []
+            c_l = _stance_centers(lock_l, fl_vals)
+            c_r = _stance_centers(lock_r, fr_vals)
+            anchors = sorted([(t, 0.0) for t in c_l] + [(t, 1.0) for t in c_r], key=lambda x: x[0])
+            # Deduplicate same-value adjacent anchors by averaging
+            merged = []
+            for at, av in anchors:
+                if merged and merged[-1][1] == av:
+                    merged[-1] = (0.5 * (merged[-1][0] + at), av)
+                else:
+                    merged.append((at, av))
+            span = max(0.2, times[-1] - times[0]) if len(times) >= 2 else 0.8
+            if len(merged) >= 2:
+                # Periodic wrap extension before t[0] and after t[-1]
+                ext = []
+                if merged[0][0] > times[0]:
+                    ext.append((merged[-1][0] - span, merged[-1][1]))
+                ext.extend(merged)
+                if merged[-1][0] < times[-1]:
+                    ext.append((merged[0][0] + span, merged[0][1]))
+                phase_vals = []
+                j = 0
+                for tt in times:
+                    while j + 1 < len(ext) - 1 and ext[j + 1][0] < tt:
+                        j += 1
+                    t0, v0 = ext[j]
+                    t1, v1 = ext[j + 1]
+                    alpha = 0.0 if abs(t1 - t0) < 1e-5 else max(0.0, min(1.0, (tt - t0) / (t1 - t0)))
+                    phase_vals.append(round(v0 + alpha * (v1 - v0), 4))
+            else:
+                # Single/no contact fallback: symmetric triangle over clip length
+                phase_vals = [round(1.0 - abs(2.0 * (((tt - times[0]) / span) % 1.0) - 1.0), 4) for tt in times]
         else:
             times = [0.0, max(0.1, float(dup.get_play_length()))]
             fl_vals = [0.0, 0.0]
             fr_vals = [0.0, 0.0]
-        for cname, vals in (("footspeed_l", fl_vals), ("footspeed_r", fr_vals)):
-            if AL.does_curve_exist(dup, cname, FLOAT_CURVE):
-                AL.remove_curve(dup, cname, False)
-            AL.add_curve(dup, cname, FLOAT_CURVE, False)
-            AL.add_float_curve_keys(dup, cname, times, vals)
+            phase_vals = [0.0, 0.0]
+        ow_vals = [ow_val] * len(times)
+        tip_st_vals = [tip_st_val] * len(times)
+        _ctrl = dup.get_editor_property("controller") if hasattr(dup, "get_editor_property") else None
+        _br_open = False
+        try:
+            if _ctrl and hasattr(_ctrl, "open_bracket"):
+                _ctrl.open_bracket("BakeCurves", False)
+                _br_open = True
+            for cname, vals in (
+                ("footspeed_l", fl_vals),
+                ("footspeed_r", fr_vals),
+                ("Phase", phase_vals),
+                ("Enable_OrientationWarping", ow_vals),
+                ("Enable_TurnInPlaceSteering", tip_st_vals),
+            ):
+                if AL.does_curve_exist(dup, cname, FLOAT_CURVE):
+                    AL.remove_curve(dup, cname, False)
+                AL.add_curve(dup, cname, FLOAT_CURVE, False)
+                AL.add_float_curve_keys(dup, cname, times, vals)
+        finally:
+            if _br_open:
+                _ctrl.close_bracket(False)
         changed = True
     if changed:
         EA.save_asset(dst_pkg, only_if_is_dirty=False)
@@ -689,6 +896,7 @@ else:
             raise RuntimeError(f"Missing traversal source clip for {mname} (patterns={pats})")
         length = max(0.6, float(clip["features"].get("length", 1.2)))
         is_catch_hurdle = "Catch_Hurdle" in mname
+        is_catch_mantle = "Catch_Mantle" in mname
         is_hurdle = "Hurdle" in mname
         is_vault = "Vault" in mname
         if is_catch_hurdle:
@@ -727,6 +935,35 @@ else:
                     "properties": {
                         "root_motion_modifier": {
                             "warp_target_name": "BackFloor",
+                            "b_warp_translation": True,
+                            "b_warp_rotation": False,
+                            "b_ignore_z_axis": False,
+                        }
+                    },
+                },
+            ]
+        elif is_catch_mantle:
+            notifies = [
+                {
+                    "type": "motion_warping",
+                    "start_time": round(length * 0.252, 3),
+                    "duration": round(length * 0.22, 3),
+                    "properties": {
+                        "root_motion_modifier": {
+                            "warp_target_name": "FrontLedge",
+                            "b_warp_translation": True,
+                            "b_warp_rotation": True,
+                            "b_ignore_z_axis": False,
+                        }
+                    },
+                },
+                {
+                    "type": "motion_warping",
+                    "start_time": round(length * 0.48, 3),
+                    "duration": round(length * 0.44, 3),
+                    "properties": {
+                        "root_motion_modifier": {
+                            "warp_target_name": "BackLedge",
                             "b_warp_translation": True,
                             "b_warp_rotation": False,
                             "b_ignore_z_axis": False,
@@ -825,6 +1062,7 @@ if cht_trav:
     CH.add_bool_column(cht_trav, resolved_trav_names["HasBackFloor"])
     CH.add_bool_column(cht_trav, resolved_trav_names["bIsInAir"])
     CH.add_bool_column(cht_trav, resolved_trav_names["bLeftFoot"])
+    CH.add_bool_column(cht_trav, resolved_trav_names["bIsSprinting"])
     CH.add_float_range_column(cht_trav, resolved_trav_names["ObstacleHeight"])
     CH.add_float_range_column(cht_trav, resolved_trav_names["ObstacleDepth"])
     CH.add_float_range_column(cht_trav, resolved_trav_names["BackLedgeHeight"])
@@ -833,14 +1071,22 @@ if cht_trav:
     def add_trow(mkey, cells):
         if mkey in created_montages:
             obj = unreal.load_asset(created_montages[mkey]["path"])
-            CH.add_chooser_row(cht_trav, obj, cells)
+            row_cells = list(cells)
+            if len(row_cells) == 9:
+                row_cells = row_cells[:5] + ["any"] + row_cells[5:]
+            CH.add_chooser_row(cht_trav, obj, row_cells)
 
     if use_biped_spec:
-        # Match GameAnimationSample's Catch_Hurdle_med_stand priority on thin barriers when standing or at walk/run >=188 (leaving 100..188 to Hurdle_1_0_walk_F_Lfoot!)
-        add_trow("AM_M_Neutral_Traversal_Catch_Hurdle_med_stand", ["true", "true", "true", "any", "any", "50,150", "0,60", "50,*", "0,100"])
-        add_trow("AM_M_Neutral_Traversal_Catch_Hurdle_med_stand", ["true", "true", "true", "any", "any", "50,150", "0,60", "50,*", "188,*"])
+        # Match GameAnimationSample S08/S08b/S08d/S08e baseline (Catch_Hurdle_med_stand when not Sprinting) while keeping S08c Sprint diversity (Hurdle_1_0_walk_F_V2 when bIsSprinting=true)!
+        add_trow("AM_M_Neutral_Traversal_Catch_Hurdle_med_stand", ["true", "true", "true", "any", "any", "false", "50,150", "0,60", "50,*", "0,545"])
+        add_trow("AM_M_Neutral_Traversal_Hurdle_1_0_walk_F_V2_Lfoot", ["true", "true", "true", "false", "true", "true", "50,150", "0,60", "50,*", "0,*"])
+        add_trow("AM_M_Neutral_Traversal_Hurdle_1_0_walk_F_V2_Rfoot", ["true", "true", "true", "false", "false", "true", "50,150", "0,60", "50,*", "0,*"])
+        add_trow("AM_M_Neutral_Traversal_Hurdle_1_0_stand_F_V2_Lfoot", ["true", "true", "true", "false", "true", "any", "50,150", "0,60", "50,*", "0,100"])
+        add_trow("AM_M_Neutral_Traversal_Hurdle_1_0_stand_F_V2_Rfoot", ["true", "true", "true", "false", "false", "any", "50,150", "0,60", "50,*", "0,100"])
+        add_trow("AM_M_Neutral_Traversal_Hurdle_1_0_run_F_V2_Lfoot", ["true", "true", "true", "false", "true", "any", "50,150", "0,60", "50,*", "545,*"])
+        add_trow("AM_M_Neutral_Traversal_Hurdle_1_0_run_F_V2_Rfoot", ["true", "true", "true", "false", "false", "any", "50,150", "0,60", "50,*", "545,*"])
         # Match GameAnimationSample S09a: Catch_Mantle_med_stand on deep 1m Mantle when moving >= 250 cm/s
-        add_trow("AM_M_Neutral_Traversal_Catch_Mantle_med_stand", ["true", "any", "any", "any", "any", "50,150", "60,*", "*,*", "250,*"])
+        add_trow("AM_M_Neutral_Traversal_Catch_Mantle_med_stand", ["true", "any", "any", "any", "any", "any", "50,150", "60,*", "*,*", "250,*"])
         for crow in bspec["chooser_rows"]:
             add_trow(crow["montage"], crow["cells"])
     else:

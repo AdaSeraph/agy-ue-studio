@@ -130,13 +130,8 @@ ABP_NAME = "ABP_DistilledGASP"
 ABP_PATH = f"{TARGET_ROOT}/{ABP_NAME}"
 BP_CHAR_PATH = f"{TARGET_ROOT}/BP_DistilledGASP"
 
-# Reuse & clear cleanly if already loaded, else create fresh ONLY under /Game/_AnimBuild/
-import gc as _gc
-if EA.does_asset_exist(ABP_PATH):
-    EA.delete_asset(ABP_PATH)
-    _gc.collect()
-    unreal.SystemLibrary.collect_garbage()
-abp = unreal.find_object(None, f"{ABP_PATH}.{ABP_NAME}")
+# Reuse & clear cleanly if already loaded, else purge zombie in-memory refs and create fresh ONLY under /Game/_AnimBuild/
+abp = unreal.load_asset(ABP_PATH) if EA.does_asset_exist(ABP_PATH) else None
 if abp:
     for _n in list(B.get_nodes_in_graph(ABP_PATH, "AnimGraph", 0, "", False) or []):
         if "AnimGraphNode_Root" not in str(_n.node_type):
@@ -146,6 +141,19 @@ if abp:
             if "FunctionEntry" not in str(_n.node_type) and "Event" not in str(_n.node_type):
                 B.delete_node(ABP_PATH, _g, str(_n.node_id))
 else:
+    _tr_pkg = unreal.find_object(None, "/Engine/Transient")
+    for _z in (unreal.find_object(None, f"{ABP_PATH}.{ABP_NAME}"), unreal.find_package(ABP_PATH)):
+        if _z:
+            try:
+                _z.rename(f"__zombie_{ABP_NAME}_{id(_z)}", _tr_pkg)
+            except Exception:
+                try:
+                    _z.rename(f"__zombie_{ABP_NAME}_{id(_z)}")
+                except Exception:
+                    pass
+    import gc as _gc
+    _gc.collect()
+    unreal.SystemLibrary.collect_garbage()
     abp_res = jcall(GC.create_blueprint_asset, {
         "package_path": TARGET_ROOT,
         "asset_name": ABP_NAME,
@@ -155,7 +163,7 @@ else:
         "target_path": ABP_PATH,
         "dry_run": False,
     })
-    abp = unreal.load_asset(ABP_PATH)
+    abp = unreal.find_object(None, f"{ABP_PATH}.{ABP_NAME}") or unreal.load_asset(ABP_PATH)
 if not abp:
     raise RuntimeError(f"Failed loading or creating {ABP_PATH}")
 
@@ -186,6 +194,7 @@ VARS = [
     {"name": "MMBlendTime", "type": "double", "default": "0.5"},
     {"name": "OffsetRootTranslationHalflife", "type": "double", "default": "0.3"},
     {"name": "bForceResetOffsetRoot", "type": "bool", "default": "true"},
+    {"name": "FootPlacementTeleportTimer", "type": "double", "default": "0.22"},
     {"name": "bHasPrevActorPose", "type": "bool", "default": "false"},
     {"name": "PrevActorLoc", "type": "vector"},
     {"name": "PrevActorYaw", "type": "double", "default": "0.0"},
@@ -200,17 +209,31 @@ VARS = [
     {"name": "bWasMovingLastFrame", "type": "bool", "default": "false"},
     {"name": "bIsStarting", "type": "bool", "default": "false"},
     {"name": "bIsPivoting", "type": "bool", "default": "false"},
+    {"name": "bWasPivotingLastFrame", "type": "bool", "default": "false"},
     {"name": "bIsInAir", "type": "bool", "default": "false"},
     {"name": "bWasInAirLastFrame", "type": "bool", "default": "false"},
     {"name": "bIsCrouching", "type": "bool", "default": "false"},
+    {"name": "bWasCrouchingLastFrame", "type": "bool", "default": "false"},
     {"name": "bJustLandedLight", "type": "bool", "default": "false"},
     {"name": "bJustLandedHeavy", "type": "bool", "default": "false"},
+    {"name": "bWasLandedLastFrame", "type": "bool", "default": "false"},
     {"name": "bIsSliding", "type": "bool", "default": "false"},
+    {"name": "bWasSlidingLastFrame", "type": "bool", "default": "false"},
     {"name": "SlideElapsed", "type": "double", "default": "0.0"},
+    {"name": "SlideRootTrans", "type": "vector"},
+    {"name": "SlideSlopeRot", "type": "rotator"},
     {"name": "bSlideEntry", "type": "bool", "default": "false"},
+    {"name": "bWasSlideEntryLastFrame", "type": "bool", "default": "false"},
     {"name": "bJustExitedSlide", "type": "bool", "default": "false"},
+    {"name": "bWasExitedSlideLastFrame", "type": "bool", "default": "false"},
     {"name": "bDoingTraversal", "type": "bool", "default": "false"},
+    {"name": "bHasValidMMResult", "type": "bool", "default": "false"},
+    {"name": "MMValidAlpha", "type": "double", "default": "0.01"},
+    {"name": "StopHoldTimer", "type": "double", "default": "0.0"},
+    {"name": "StanceBlendTimer", "type": "double", "default": "0.0"},
     {"name": "bIsTurnInPlace", "type": "bool", "default": "false"},
+    {"name": "bWasTurnInPlaceLastFrame", "type": "bool", "default": "false"},
+    {"name": "bMMForceInterrupt", "type": "bool", "default": "false"},
     {"name": "bSteeringEnabled", "type": "bool", "default": "false"},
     {"name": "bEnableWarping", "type": "bool", "default": "true"},
     {"name": "AimRotSpine", "type": "rotator"},
@@ -221,14 +244,24 @@ VARS = [
     {"name": "AimPitchAlpha", "type": "double", "default": "0.0"},
     {"name": "AimHeadAlpha", "type": "double", "default": "0.50"},
     {"name": "bIsAiming", "type": "bool", "default": "false"},
+    {"name": "bWantsToStrafe", "type": "bool", "default": "true"},
     {"name": "StrideWarpingAlpha", "type": "double", "default": "0.0"},
     {"name": "FootPlacementAlpha", "type": "double", "default": "1.0"},
     {"name": "ValidDatabases", "type": "/Script/PoseSearch.PoseSearchDatabase", "container": "array"},
     {"name": "CurrentSelectedDatabase", "type": "/Script/PoseSearch.PoseSearchDatabase"},
     {"name": "CurrentSelectedAnim", "type": "/Script/Engine.AnimationAsset"},
     {"name": "CurrentDatabaseTags", "type": "name", "container": "array"},
+    {"name": "DB_WalkStops", "type": "/Script/PoseSearch.PoseSearchDatabase"},
+    {"name": "DB_RunStops", "type": "/Script/PoseSearch.PoseSearchDatabase"},
+    {"name": "DB_SprintStops", "type": "/Script/PoseSearch.PoseSearchDatabase"},
+    {"name": "DB_CrouchStops", "type": "/Script/PoseSearch.PoseSearchDatabase"},
+    {"name": "DB_WalkStarts", "type": "/Script/PoseSearch.PoseSearchDatabase"},
+    {"name": "DB_RunStarts", "type": "/Script/PoseSearch.PoseSearchDatabase"},
+    {"name": "DB_SprintStarts", "type": "/Script/PoseSearch.PoseSearchDatabase"},
+    {"name": "DB_CrouchStarts", "type": "/Script/PoseSearch.PoseSearchDatabase"},
     {"name": "OffsetRootTranslationMode", "type": "/Script/AnimationWarpingRuntime.EOffsetRootBoneMode"},
     {"name": "OffsetRootRotationMode", "type": "/Script/AnimationWarpingRuntime.EOffsetRootBoneMode"},
+    {"name": "OrientationWarpingSpace", "type": "/Script/AnimationWarpingRuntime.EOrientationWarpingSpace", "default": "RootBoneTransform"},
     {"name": "OwnerCharacter", "type": "/Script/Engine.Character"},
     {"name": "ChooserTable_DB", "type": "/Script/Chooser.ChooserTable"},
 ]
@@ -261,6 +294,7 @@ cols = [
     ("float", "GaitIndex"),
     ("bool", "bIsTurnInPlace"),
     ("bool", "bSlideEntry"),
+    ("float", "FutureSpeed2D"),
 ]
 for ctype, prop in cols:
     (CH.add_float_range_column if ctype == "float" else CH.add_bool_column)(cht, prop)
@@ -287,29 +321,29 @@ ground_crouch = ["false", "true", "false", "false", "false", "false", "*,*"]
 
 rows_added = 0
 # Stand idle / TIP (disambiguated cleanly by bIsTurnInPlace!)
-rows_added += int(add_db_row("Stand_Idles", [idle_band, "false", "any", "any"] + ground_stand + ["*,*", "false"]))
-rows_added += int(add_db_row("Stand_TurnInPlace", [idle_band, "false", "any", "any"] + ground_stand + ["*,*", "true"]))
+rows_added += int(add_db_row("Stand_Idles", [idle_band, "false", "any", "any"] + ground_stand + ["*,*", "false", "any", "*,20"]))
+rows_added += int(add_db_row("Stand_TurnInPlace", [idle_band, "false", "any", "any"] + ground_stand + ["*,*", "true", "any", "*,20"]))
 # Stand gaits (Starts participate across acceleration window below steady loop speed)
 for g_idx, (gname, band, stop_band, acc_band) in enumerate([
-    ("Walk", walk_band, "10,265", "*,265"),
+    ("Walk", walk_band, "0.5,265", "*,265"),
     ("Run", run_band, run_band, "*,290"),
-    ("Sprint", sprint_band, sprint_band, "*,560"),
+    ("Sprint", sprint_band, "525,*", "*,560"),
 ]):
-    rows_added += int(add_db_row(f"Stand_{gname}_Stops", [stop_band, "false", "any", "any"] + ground_stand + ["*,*", "any"]))
+    rows_added += int(add_db_row(f"Stand_{gname}_Stops", [stop_band, "false", "any", "any"] + ground_stand + ["*,*", "any", "any", "*,20"]))
     rows_added += int(add_db_row(f"Stand_{gname}_Loops", ["*,*", "true", "any", "any"] + ground_stand + [f"{g_idx},{g_idx}", "any"]))
     starts_starting = "any" if gname == "Sprint" else "true"
-    rows_added += int(add_db_row(f"Stand_{gname}_Starts", [acc_band, starts_starting, "any", "any"] + ground_stand + [f"{g_idx},{g_idx}", "any"]))
+    rows_added += int(add_db_row(f"Stand_{gname}_Starts", [acc_band, "true", starts_starting, "any"] + ground_stand + [f"{g_idx},{g_idx}", "any"]))
     rows_added += int(add_db_row(f"Stand_{gname}_Pivots", ["*,*", "true", "any", "true"] + ground_stand + [f"{g_idx},{g_idx}", "any"]))
 # Crouch
-rows_added += int(add_db_row("Crouch_Idles", [idle_band, "false", "any", "any"] + ground_crouch + ["*,*", "false"]))
-rows_added += int(add_db_row("Crouch_TurnInPlace", [idle_band, "false", "any", "any"] + ground_crouch + ["*,*", "true"]))
-rows_added += int(add_db_row("Crouch_Walk_Stops", ["20,*", "false", "any", "any"] + ground_crouch + ["*,*", "any"]))
+rows_added += int(add_db_row("Crouch_Idles", [idle_band, "false", "any", "any"] + ground_crouch + ["*,*", "false", "any", "*,20"]))
+rows_added += int(add_db_row("Crouch_TurnInPlace", [idle_band, "false", "any", "any"] + ground_crouch + ["*,*", "true", "any", "*,20"]))
+rows_added += int(add_db_row("Crouch_Walk_Stops", ["20,*", "false", "any", "any"] + ground_crouch + ["*,*", "any", "any", "*,20"]))
 rows_added += int(add_db_row("Crouch_Walk_Loops", ["*,*", "true", "any", "any"] + ground_crouch + ["*,*", "any"]))
 rows_added += int(add_db_row("Crouch_Walk_Starts", ["*,*", "true", "true", "any"] + ground_crouch + ["*,*", "any"]))
 rows_added += int(add_db_row("Crouch_Walk_Pivots", ["*,*", "true", "any", "true"] + ground_crouch + ["*,*", "any"]))
 # Air & Land
-rows_added += int(add_db_row("Jumps", ["*,*", "any", "any", "any", "true", "any", "false", "false", "false", "false", "*,*", "*,*", "any"]))
-rows_added += int(add_db_row("Jumps_Far", [sprint_band, "any", "any", "any", "true", "any", "false", "false", "false", "false", "*,*", "*,*", "any"]))
+rows_added += int(add_db_row("Jumps", ["*,*", "any", "any", "any", "true", "any", "any", "any", "any", "any", "*,*", "*,*", "any"]))
+rows_added += int(add_db_row("Jumps_Far", [sprint_band, "any", "any", "any", "true", "any", "any", "any", "any", "any", "*,*", "*,*", "any"]))
 for wt, lc, hc in [("Light", "true", "false"), ("Heavy", "false", "true")]:
     rows_added += int(add_db_row(f"Stand_Idle_Lands_{wt}", [idle_band, "any", "any", "any", "false", "any", lc, hc, "false", "false", "*,*", "*,*", "any"]))
     for gname, band in [("Walk", walk_band), ("Run", run_band), ("Sprint", sprint_band)]:
@@ -329,7 +363,7 @@ EA.save_asset(cht_db_path, only_if_is_dirty=False)
 
 # --- 3. Initialize CDO trajectory & ChooserTable_DB defaults from recipe
 cdo = unreal.get_default_object(abp.generated_class())
-tr_cfg = RECIPE.get("trajectory", {})
+tr_cfg = RECIPE.get("trajectory_generation") or RECIPE.get("trajectory", {})
 id_cfg = tr_cfg.get("idle_data", {})
 mv_cfg = tr_cfg.get("moving_data", {})
 td_idle = unreal.PoseSearchTrajectoryData()
@@ -348,6 +382,20 @@ cdo.set_editor_property("TrajectoryData_Idle", td_idle)
 cdo.set_editor_property("TrajectoryData_Moving", td_mov)
 cdo.set_editor_property("CurrentTrajectoryData", td_idle)
 cdo.set_editor_property("ChooserTable_DB", cht)
+for _dbk, _dbv in [
+    ("Stand_Walk_Stops", "DB_WalkStops"),
+    ("Stand_Run_Stops", "DB_RunStops"),
+    ("Stand_Sprint_Stops", "DB_SprintStops"),
+    ("Crouch_Walk_Stops", "DB_CrouchStops"),
+    ("Stand_Walk_Starts", "DB_WalkStarts"),
+    ("Stand_Run_Starts", "DB_RunStarts"),
+    ("Stand_Sprint_Starts", "DB_SprintStarts"),
+    ("Crouch_Walk_Starts", "DB_CrouchStarts"),
+]:
+    if _dbk in db_map:
+        _dbo = unreal.load_asset(db_map[_dbk])
+        if _dbo:
+            cdo.set_editor_property(_dbv, _dbo)
 
 # --- 4. Author main AnimGraph (MotionMatching -> OffsetRootBone -> Slot -> RemapCurves -> L2C -> StrideWarping -> FootPlacement -> LegIK -> C2L -> PoseHistory -> OutputPose)
 # Create nodes via AnimLocoGaspCoreLibrary so PostPlacedNewNode() initializes BoundGraph on MotionMatching!
@@ -386,7 +434,7 @@ def make_ag(graph, short_cls, x, y):
     for mod in ("PoseSearchEditor", "BlendStackEditor", "AnimationWarpingEditor", "AnimGraph"):
         cls_obj = unreal.find_object(None, f"/Script/{mod}.{short_cls}")
         if cls_obj:
-            before = {n.get_name() for n in GL.list_graph_nodes(abp)}
+            before = {n.get_path_name() for n in GL.list_graph_nodes(abp)}
             jcall(GC.create_anim_graph_node, {
                 "blueprint": ABP_PATH,
                 "graph": graph,
@@ -394,7 +442,7 @@ def make_ag(graph, short_cls, x, y):
                 "target_path": ABP_PATH,
                 "dry_run": False,
             })
-            after = [n for n in GL.list_graph_nodes(abp) if n.get_name() not in before]
+            after = [n for n in GL.list_graph_nodes(abp) if n.get_path_name() not in before]
             if after:
                 return after[0].get_name()
     nid = B.create_node_by_key(ABP_PATH, graph, f"NODE {short_cls}", x, y)
@@ -402,7 +450,28 @@ def make_ag(graph, short_cls, x, y):
         raise RuntimeError(f"Could not create {short_cls} in {graph}")
     return nid
 
-mm_id = make_ag("AnimGraph", "AnimGraphNode_MotionMatching", -2200, 0)
+mm_id = make_ag("AnimGraph", "AnimGraphNode_MotionMatching", -2400, 0)
+_fb_idle_pkg = (STAGE1.get("aim_offset") or {}).get("stand", {}).get("base_seq") or next(
+    (a["path"].split(".")[0] for a in MANIFEST if a.get("skeleton") == SKEL_OBJ and "stand_idle_loop" in a["path"].lower()),
+    next((a["path"].split(".")[0] for a in MANIFEST if a.get("skeleton") == SKEL_OBJ and "idle" in a["path"].lower()), ""),
+)
+_fb_idle_seq = unreal.load_asset(_fb_idle_pkg) if _fb_idle_pkg else None
+mm_fb_sp = make_ag("AnimGraph", "AnimGraphNode_SequencePlayer", -2400, -220)
+_mm_fb_nd = GL.find_graph_node(abp, "AnimGraph", mm_fb_sp)
+if _mm_fb_nd and _fb_idle_seq:
+    _mm_fb_s = _mm_fb_nd.get_editor_property("node")
+    _mm_fb_s.set_editor_property("sequence", _fb_idle_seq)
+    _mm_fb_s.set_editor_property("loop_animation", True)
+    _mm_fb_s.set_editor_property("play_rate", 1.0)
+    _mm_fb_nd.set_editor_property("node", _mm_fb_s)
+    GL.reconstruct_node(_mm_fb_nd)
+mm_valid_bl = make_ag("AnimGraph", "AnimGraphNode_TwoWayBlend", -2180, -100)
+_mv_nd = GL.find_graph_node(abp, "AnimGraph", mm_valid_bl)
+if _mv_nd:
+    GL.reconstruct_node(_mv_nd)
+    GL.bind_pin_to_variable(_mv_nd, "Alpha", "MMValidAlpha")
+must_connect(ABP_PATH, "AnimGraph", mm_fb_sp, pose_pin(ABP_PATH, "AnimGraph", mm_fb_sp, False), mm_valid_bl, "A")
+must_connect(ABP_PATH, "AnimGraph", mm_id, pose_pin(ABP_PATH, "AnimGraph", mm_id, False), mm_valid_bl, "B")
 ao_meta = STAGE1.get("aim_offset") or {}
 use_real_ao = (PAIRING.get("morphology") == "biped" and "stand" in ao_meta and "crouch" in ao_meta)
 ao_apply_id = None
@@ -447,7 +516,7 @@ if use_real_ao:
     must_connect(ABP_PATH, "AnimGraph", _ao_s_id, pose_pin(ABP_PATH, "AnimGraph", _ao_s_id, False), _ao_bl_id, "BlendPose_1")
     ao_save_id = make_ag("AnimGraph", "AnimGraphNode_SaveCachedPose", -2020, 0)
     GL.set_cached_pose_name(GL.find_graph_node(abp, "AnimGraph", ao_save_id), "LocomotionRawPose")
-    must_connect(ABP_PATH, "AnimGraph", mm_id, pose_pin(ABP_PATH, "AnimGraph", mm_id, False), ao_save_id, "Pose")
+    must_connect(ABP_PATH, "AnimGraph", mm_valid_bl, pose_pin(ABP_PATH, "AnimGraph", mm_valid_bl, False), ao_save_id, "Pose")
     _ao_uc1 = str(AG.add_use_cached_pose(ABP_PATH, "AnimGraph", "LocomotionRawPose", -1920.0, 140.0))
     _ao_uc2 = str(AG.add_use_cached_pose(ABP_PATH, "AnimGraph", "LocomotionRawPose", -1760.0, -140.0))
     ao_apply_id = make_ag("AnimGraph", "AnimGraphNode_ApplyMeshSpaceAdditive", -1760, 80)
@@ -496,7 +565,7 @@ c2l_id = make_ag("AnimGraph", "AnimGraphNode_ComponentToLocalSpace", max(280, _c
 hist_id = make_ag("AnimGraph", "AnimGraphNode_PoseSearchHistoryCollector", max(520, _cb_x + 280), 0)
 
 chain = (
-    ([ao_apply_id] if ao_apply_id else [mm_id])
+    ([ao_apply_id] if ao_apply_id else [mm_valid_bl])
     + [slot_id]
     + ([remap_id] if remap_id else [])
     + [orb_id, l2c_id]
@@ -516,11 +585,30 @@ mm_node = GL.find_graph_node(abp, "AnimGraph", mm_id)
 default_idle_db = db_map.get("Stand_Idles") or next(iter(db_map.values()))
 mm_struct = mm_node.get_editor_property("node")
 mm_cfg = RECIPE["anim_graph_topology"]["motion_matching"]
+_is_biped = (PAIRING.get("morphology") == "biped")
+_mm_biped_ext = (
+    "bResetOnBecomingRelevant=True,PoseReselectHistory=0.30,MaxActiveBlends=4,"
+    "bStoreBlendedPose=True,NotifyRecencyTimeOut=0.20,"
+    "MaxBlendInTimeToOverrideAnimation=0.03,PlayerDepthBlendInTimeMultiplier=1.10,"
+) if _is_biped else ""
 mm_struct.import_text(
     f'(Database="/Script/PoseSearch.PoseSearchDatabase\'{default_idle_db}.{default_idle_db.rsplit("/",1)[-1]}\'",'
     f'BlendTime=0.5,BlendOption={mm_cfg["blend_option"]},'
-    f'bUseInertialBlend=False,PlayRate=(Min={mm_cfg["play_rate_range"][0]},Max={mm_cfg["play_rate_range"][1]}))'
+    f'bUseInertialBlend=False,{_mm_biped_ext}PlayRate=(Min={mm_cfg["play_rate_range"][0]},Max={mm_cfg["play_rate_range"][1]}))'
 )
+_default_db_obj = unreal.load_asset(default_idle_db)
+if _default_db_obj:
+    mm_struct.set_editor_property("database", _default_db_obj)
+    if _is_biped:
+        try:
+            cdo.set_editor_property("CurrentSelectedDatabase", _default_db_obj)
+        except Exception:
+            pass
+if _is_biped and _fb_idle_seq:
+    try:
+        cdo.set_editor_property("CurrentSelectedAnim", _fb_idle_seq)
+    except Exception:
+        pass
 mm_node.set_editor_property("node", mm_struct)
 # Also set Database pin default so it isn't empty on frame 0
 jcall(GC.set_anim_node_properties, {
@@ -531,18 +619,43 @@ jcall(GC.set_anim_node_properties, {
 
 # Author BoundGraph (BlendStackInput -> L2C -> OrientationWarping -> ResetRoot -> Steering x2 -> C2L -> Output)
 bound_info = jcall(GC.get_node_bound_graph_info, {"blueprint": ABP_PATH, "graph": "AnimGraph", "node_id": mm_id})
+bs_graph_path = bound_info.get("bound_graph_path") or bound_info["bound_graph_name"]
 bs_graph = bound_info["bound_graph_name"]
-bs_nodes = bound_info["nodes"]
+import uuid as _uuid_bs
+for _idx_stale in range(32):
+    _cand_name = f"{ABP_PATH}.{ABP_NAME}:AnimGraph.AnimGraphNode_MotionMatching_{_idx_stale}.{bs_graph}"
+    _cand_obj = unreal.find_object(None, _cand_name)
+    if _cand_obj and _cand_name != bs_graph_path:
+        _dead_nm = f"__dead_{_idx_stale}_{bs_graph}_{_uuid_bs.uuid4().hex[:8]}"
+        try:
+            _cand_obj.rename(_dead_nm)
+        except Exception:
+            pass
+bs_nodes = jcall(GC.get_node_bound_graph_info, {"blueprint": ABP_PATH, "graph": "AnimGraph", "node_id": mm_id})["nodes"]
 bs_input_id = next((n["id"] for n in bs_nodes if "BlendStackInput" in n["class"]), None)
 bs_root_id = next((n["id"] for n in bs_nodes if "BlendStackResult" in n["class"] or n["class"].endswith(".AnimGraphNode_Root")), None)
 if not bs_input_id or not bs_root_id:
     raise RuntimeError(f"BlendStack BoundGraph missing input/root: {bs_nodes}")
+for _bn in list(B.get_nodes_in_graph(ABP_PATH, bs_graph, 0, "", False) or []):
+    _bcls = str(_bn.node_type)
+    _bnid = str(_bn.node_id)
+    if "BlendStackInput" not in _bcls and "BlendStackResult" not in _bcls and _bcls != "AnimGraphNode_Root":
+        B.delete_node(ABP_PATH, bs_graph, _bnid)
+    else:
+        for _bp in list(B.get_node_pins(ABP_PATH, bs_graph, _bnid) or []):
+            B.disconnect_pin(ABP_PATH, bs_graph, _bnid, str(_bp.pin_name))
+
+def _bs_with_guid(fn):
+    _b = {str(n.node_id) for n in (B.get_nodes_in_graph(ABP_PATH, bs_graph, 0, "", False) or [])}
+    _nid = fn()
+    _a = [str(n.node_id) for n in (B.get_nodes_in_graph(ABP_PATH, bs_graph, 0, "", False) or []) if str(n.node_id) not in _b]
+    return _nid, (_a[0] if _a else _nid)
 
 bs_l2c = make_ag(bs_graph, "AnimGraphNode_LocalToComponentSpace", -900, 0)
 bs_ow = make_ag(bs_graph, "AnimGraphNode_OrientationWarping", -650, 0)
 bs_rr = make_ag(bs_graph, "AnimGraphNode_ResetRoot", -400, 0)
 bs_st_mov = make_ag(bs_graph, "AnimGraphNode_Steering", -150, 0)
-bs_st_tip = make_ag(bs_graph, "AnimGraphNode_Steering", 150, 0)
+bs_st_tip, bs_st_tip_guid = _bs_with_guid(lambda: make_ag(bs_graph, "AnimGraphNode_Steering", 150, 0))
 bs_c2l = make_ag(bs_graph, "AnimGraphNode_ComponentToLocalSpace", 450, 0)
 
 bs_chain = [bs_input_id, bs_l2c, bs_ow, bs_rr, bs_st_mov, bs_st_tip, bs_c2l, bs_root_id]
@@ -552,6 +665,7 @@ for a_id, b_id in zip(bs_chain, bs_chain[1:]):
 # Configure BlendStack Sample nodes from recipe + geometric rig!
 bs_cfg = RECIPE["anim_graph_topology"]["blend_stack_sample_graph"]
 ow_cfg = bs_cfg["orientation_warping"]
+ow_target_time = float(ow_cfg.get("target_time", 0.8))
 bone_ref = lambda b: f'(BoneName="{b}")'
 ow_node = GL.find_graph_node(abp, bs_graph, bs_ow)
 ow_s = ow_node.get_editor_property("node")
@@ -561,38 +675,78 @@ ow_s.import_text(
     f'IKFootBones=({",".join(bone_ref(f["ik"]) for f in WARP["feet"])}),'
     f'LocomotionAngleDeltaThreshold={ow_cfg["angle_delta_threshold"]},'
     f'RotationInterpSpeed={ow_cfg["rotation_interp_speed"]},'
-    f'WarpingSpace={ow_cfg["warping_space"]},TargetTime={ow_cfg["target_time"]})'
+    f'WarpingSpace={ow_cfg["warping_space"]},TargetTime={ow_target_time})'
 )
 ow_node.set_editor_property("node", ow_s)
 
 stm_cfg = bs_cfg["steering_moving"]
+stm_proc = float(stm_cfg.get("procedural_target_time", 0.2))
+stm_anim = float(stm_cfg.get("animated_target_time", bs_cfg.get("animated_target_time", 2.0)))
+stm_dis = float(stm_cfg.get("disable_steering_below_speed", stm_cfg.get("disable_below_speed", bs_cfg.get("disable_steering_below_speed", 10.0))))
+stm_bo = str(stm_cfg.get("blend_option", bs_cfg.get("blend_option", "Linear")))
 st1_node = GL.find_graph_node(abp, bs_graph, bs_st_mov)
 st1_s = st1_node.get_editor_property("node")
 st1_s.import_text(
-    f'(ProceduralTargetTime={stm_cfg["procedural_target_time"]},DisableSteeringBelowSpeed={stm_cfg["disable_below_speed"]},'
+    f'(ProceduralTargetTime={stm_proc},AnimatedTargetTime={stm_anim},DisableSteeringBelowSpeed={stm_dis},'
     f'AlphaInputType=Bool,bAlphaBoolEnabled=True,'
-    f'AlphaBoolBlend=(BlendInTime={stm_cfg["blend_in_time"]},BlendOutTime={stm_cfg["blend_out_time"]}))'
+    f'AlphaBoolBlend=(BlendInTime={stm_cfg["blend_in_time"]},BlendOutTime={stm_cfg["blend_out_time"]},BlendOption={stm_bo}))'
 )
 st1_node.set_editor_property("node", st1_s)
 
 stt_cfg = bs_cfg["steering_turn_in_place"]
+stt_proc = float(stt_cfg.get("procedural_target_time", 1000000.0))
+stt_anim = float(stt_cfg.get("animated_target_time", bs_cfg.get("animated_target_time", 2.0)))
+stt_dis = float(stt_cfg.get("disable_steering_below_speed", stt_cfg.get("disable_below_speed", -1.0)))
+stt_bo = str(stt_cfg.get("blend_option", bs_cfg.get("blend_option", "Linear")))
 st2_node = GL.find_graph_node(abp, bs_graph, bs_st_tip)
 st2_s = st2_node.get_editor_property("node")
 st2_s.import_text(
-    f'(ProceduralTargetTime={stt_cfg["procedural_target_time"]},DisableSteeringBelowSpeed={stt_cfg["disable_below_speed"]},'
+    f'(ProceduralTargetTime={stt_proc},AnimatedTargetTime={stt_anim},DisableSteeringBelowSpeed={stt_dis},'
     f'AlphaInputType=Bool,bAlphaBoolEnabled=False,'
-    f'AlphaBoolBlend=(BlendInTime={stt_cfg["blend_in_time"]},BlendOutTime={stt_cfg["blend_out_time"]}))'
+    f'AlphaBoolBlend=(BlendInTime={stt_cfg["blend_in_time"]},BlendOutTime={stt_cfg["blend_out_time"]},BlendOption={stt_bo}))'
 )
 st2_node.set_editor_property("node", st2_s)
+
+def _show_bs_pins(nd, pin_names):
+    if not nd:
+        return
+    props = list(nd.get_editor_property("show_pin_for_properties") or [])
+    wanted = set(pin_names)
+    changed_p = False
+    for p in props:
+        if str(p.get_editor_property("property_name")) in wanted:
+            p.set_editor_property("show_pin", True)
+            changed_p = True
+    if changed_p:
+        nd.set_editor_property("show_pin_for_properties", props)
+    GL.reconstruct_node(nd)
+
+_show_bs_pins(ow_node, ("Alpha", "CurrentAnimAsset", "CurrentAnimAssetTime", "WarpingSpace", "LocomotionDirection"))
+_show_bs_pins(st1_node, ("TargetOrientation", "CurrentAnimAsset", "CurrentAnimAssetTime", "AnimatedTargetTime", "bAlphaBoolEnabled"))
+_show_bs_pins(st2_node, ("TargetOrientation", "CurrentAnimAsset", "CurrentAnimAssetTime", "AnimatedTargetTime", "bAlphaBoolEnabled"))
+jcall(GC.set_anim_node_properties, {
+    "blueprint": ABP_PATH, "graph": bs_graph, "node_id": bs_ow,
+    "pin_defaults": {"TargetTime": str(ow_target_time)}, "target_path": ABP_PATH, "dry_run": False,
+})
+jcall(GC.set_anim_node_properties, {
+    "blueprint": ABP_PATH, "graph": bs_graph, "node_id": bs_st_mov,
+    "pin_defaults": {"ProceduralTargetTime": str(stm_proc), "AnimatedTargetTime": str(stm_anim), "bAlphaBoolEnabled": "true"}, "target_path": ABP_PATH, "dry_run": False,
+})
+jcall(GC.set_anim_node_properties, {
+    "blueprint": ABP_PATH, "graph": bs_graph, "node_id": bs_st_tip,
+    "pin_defaults": {"ProceduralTargetTime": str(stt_proc), "AnimatedTargetTime": str(stt_anim), "bAlphaBoolEnabled": "false"}, "target_path": ABP_PATH, "dry_run": False,
+})
 
 # --- 6. Configure OffsetRootBone, Slot, RemapCurves, StrideWarping, FootPlacement, LegIK, PoseHistory!
 orb_cfg = RECIPE["anim_graph_topology"]["offset_root_bone"]
 orb_node = GL.find_graph_node(abp, "AnimGraph", orb_id)
 orb_s = orb_node.get_editor_property("node")
+_orb_hl = orb_cfg.get("translation_half_life_moving", 0.1)
+_orb_err = orb_cfg.get("translation_radius_default", 15.0)
 orb_s.import_text(
     f'(EvaluationMode=Graph,TranslationMode=Interpolate,RotationMode=Accumulate,'
-    f'TranslationHalflife={orb_cfg.get("translation_half_life_moving", 0.1)},RotationHalfLife={orb_cfg["rotation_half_life"]},'
-    f'MaxTranslationError={orb_cfg.get("translation_radius_default", 15.0)},bOnGround=True)'
+    f'TranslationHalflife={_orb_hl},RotationHalfLife={orb_cfg["rotation_half_life"]},'
+    f'MaxTranslationError={_orb_err},bOnGround=True)'
 )
 orb_node.set_editor_property("node", orb_s)
 GL.reconstruct_node(orb_node)
@@ -636,25 +790,33 @@ ps_c = fp_cfg["plant_settings"]
 is_c = fp_cfg["interpolation_settings"]
 bs_c = fp_cfg["body_settings"]
 tr_c = fp_cfg["trace_settings"]
+_fp_spd_thr = 75.0 if _is_biped else 48.0
+_fp_unp_r = 40.0 if _is_biped else 22.0
+_fp_rep_r = 0.75 if _is_biped else 0.20
+_fp_rep_a = 0.40 if _is_biped else 0.20
+_fp_max_ext = 0.98
+_fp_unal_spd = 100.0 if _is_biped else 200.0
+_fp_unp_lstf = 250.0 if _is_biped else 200.0
+_fp_unp_astf = 450.0 if _is_biped else 179.0
 fp_s.import_text(
     f'(PlantSpeedMode={"Manual" if use_contact_curves else "Graph"},'
     f'IKFootRootBone={bone_ref(WARP["ik_root"])},PelvisBone={bone_ref(WARP["pelvis"])},'
     f'LegDefinitions=({legs_fp}),'
-    f'PlantSettings=(SpeedThreshold={60.0 if use_contact_curves else 135.0},DistanceToGround={10.0 if use_contact_curves else 16.0},LockType=PivotAroundBall,'
-    f'UnplantRadius=20.0,ReplantRadiusRatio=0.20,UnplantAngle=60.0,'
-    f'ReplantAngleRatio=0.20,MaxExtensionRatio=0.50,MinExtensionRatio=0.20,'
-    f'UnalignmentSpeedThreshold=200.0,AnkleTwistReduction=0.75),'
-    f'InterpolationSettings=(UnplantLinearStiffness=200.0,UnplantLinearDamping={is_c["unplant_linear_damping"]},'
-    f'UnplantAngularStiffness=179.0,UnplantAngularDamping={is_c["unplant_angular_damping"]},'
+    f'PlantSettings=(SpeedThreshold={_fp_spd_thr},DistanceToGround={6.8 if _is_biped else 10.0},LockType=PivotAroundBall,'
+    f'UnplantRadius={_fp_unp_r},ReplantRadiusRatio={_fp_rep_r},UnplantAngle=95.0,'
+    f'ReplantAngleRatio={_fp_rep_a},MaxExtensionRatio={_fp_max_ext},MinExtensionRatio=0.20,'
+    f'UnalignmentSpeedThreshold={_fp_unal_spd},AnkleTwistReduction=0.75,bAdjustHeelBeforePlanting=False),'
+    f'InterpolationSettings=(UnplantLinearStiffness={_fp_unp_lstf},UnplantLinearDamping={is_c["unplant_linear_damping"]},'
+    f'UnplantAngularStiffness={_fp_unp_astf},UnplantAngularDamping={is_c["unplant_angular_damping"]},'
     f'SeparationStiffness={is_c["separation_stiffness"]},SeparationDamping={is_c["separation_damping"]},'
-    f'FloorLinearStiffness={is_c["floor_linear_stiffness"]},FloorLinearDamping={is_c["floor_linear_damping"]},'
+    f'FloorLinearStiffness=1000.0,FloorLinearDamping={is_c["floor_linear_damping"]},'
     f'FloorAngularStiffness={is_c["floor_angular_stiffness"]},FloorAngularDamping={is_c["floor_angular_damping"]},'
     f'bEnableFloorInterpolation=True,bEnableSeparationInterpolation=True),'
-    f'PelvisSettings=(MaxOffset={bs_c["max_offset"]},LinearStiffness={bs_c["linear_stiffness"]},LinearDamping={bs_c["linear_damping"]},'
+    f'PelvisSettings=(MaxOffset={bs_c["max_offset"]},LinearStiffness=100.0,LinearDamping={bs_c["linear_damping"]},'
     f'HorizontalRebalancingWeight={bs_c["horizontal_rebalancing_weight"]},MaxOffsetHorizontal={bs_c["max_offset_horizontal"]},'
     f'HeelLiftRatio={bs_c["heel_lift_ratio"]},PelvisHeightMode={bs_c["height_mode"]},'
     f'ActorMovementCompensationMode={bs_c["actor_movement_compensation_mode"]},bEnableInterpolation=True,bDisablePelvisOffsetInAir=True),'
-    f'TraceSettings=(StartOffset={tr_c["start_offset"]},EndOffset={tr_c["end_offset"]},SweepRadius={tr_c["sweep_radius"]},MaxGroundPenetration={tr_c["max_ground_penetration"]}))'
+    f'TraceSettings=(StartOffset=-75.0,EndOffset=100.0,SweepRadius={tr_c["sweep_radius"]},MaxGroundPenetration={2.5 if _is_biped else 20.0}))'
 )
 fp_node.set_editor_property("node", fp_s)
 
@@ -725,12 +887,17 @@ for _src_b, _dst_b, _cb_id in copy_ik_nodes:
 ph_cfg = RECIPE["anim_graph_topology"]["pose_history"]
 hist_node = GL.find_graph_node(abp, "AnimGraph", hist_id)
 hist_s = hist_node.get_editor_property("node")
-collected = ",".join(bone_ref(b) for b in (LIMB_ENDS + LIMB_STARTS + [BODY_BONE]))
+_ph_bones = list(dict.fromkeys(LIMB_ENDS + LIMB_STARTS + ([_arm_l, _arm_r] if (_is_biped and _arm_l and _arm_r) else []) + [BODY_BONE]))
+collected = ",".join(bone_ref(b) for b in _ph_bones)
+_ph_cnt = 8 if _is_biped else ph_cfg["pose_count"]
+_ph_int = 0.016 if _is_biped else ph_cfg["sampling_interval"]
+_ph_curv = ',CollectedCurves=("Phase")' if _is_biped else ""
+_ph_rst = ",bResetOnBecomingRelevant=True" if _is_biped else ""
 hist_s.import_text(
-    f'(bGenerateTrajectory=False,PoseCount={ph_cfg["pose_count"]},SamplingInterval={ph_cfg["sampling_interval"]},'
-    f'CollectedBones=({collected}),RootBoneRecoveryTime={ph_cfg["root_bone_recovery_time"]},'
+    f'(bGenerateTrajectory=False,PoseCount={_ph_cnt},SamplingInterval={_ph_int},'
+    f'CollectedBones=({collected}){_ph_curv},RootBoneRecoveryTime={ph_cfg["root_bone_recovery_time"]},'
     f'RootBoneTranslationRecoveryRatio={ph_cfg["root_bone_translation_recovery_ratio"]},'
-    f'RootBoneRotationRecoveryRatio={ph_cfg["root_bone_rotation_recovery_ratio"]})'
+    f'RootBoneRotationRecoveryRatio={ph_cfg["root_bone_rotation_recovery_ratio"]}{_ph_rst})'
 )
 hist_node.set_editor_property("node", hist_s)
 hist_node.set_editor_property("tag", ph_cfg["tag"])
@@ -745,20 +912,94 @@ jcall(GC.bind_property_access_path, {"blueprint": ABP_PATH, "graph": "AnimGraph"
 jcall(GC.bind_property_access_path, {"blueprint": ABP_PATH, "graph": "AnimGraph", "node_id": orb_id, "property_name": "bClampToTranslationVelocity", "property_path": "bIsMoving", "target_path": ABP_PATH, "dry_run": False})
 jcall(GC.bind_property_access_path, {"blueprint": ABP_PATH, "graph": "AnimGraph", "node_id": orb_id, "property_name": "bResetEveryFrame", "property_path": "bForceResetOffsetRoot", "target_path": ABP_PATH, "dry_run": False})
 jcall(GC.bind_property_access_path, {"blueprint": ABP_PATH, "graph": "AnimGraph", "node_id": sw_id, "property_name": "LocomotionSpeed", "property_path": "LocomotionSpeed", "target_path": ABP_PATH, "dry_run": False})
-for gname, nid, pin, var in [
+_bs_bindings = [
     (bs_graph, bs_ow, "LocomotionDirection", "LastNonZeroVelocity"),
     (bs_graph, bs_st_mov, "TargetOrientation", "DesiredFacing"),
     (bs_graph, bs_st_mov, "bAlphaBoolEnabled", "bSteeringEnabled"),
     (bs_graph, bs_st_tip, "TargetOrientation", "DesiredFacing"),
-    (bs_graph, bs_st_tip, "bAlphaBoolEnabled", "bIsTurnInPlace"),
     ("AnimGraph", sw_id, "Alpha", "StrideWarpingAlpha"),
     ("AnimGraph", fp_id, "Alpha", "FootPlacementAlpha"),
-]:
+]
+if _is_biped:
+    _bs_bindings.append((bs_graph, bs_ow, "WarpingSpace", "OrientationWarpingSpace"))
+else:
+    _bs_bindings.append((bs_graph, bs_st_tip, "bAlphaBoolEnabled", "bIsTurnInPlace"))
+for gname, nid, pin, var in _bs_bindings:
     nd = GL.find_graph_node(abp, gname, nid)
     if nd:
         err = GL.bind_pin_to_variable(nd, pin, var)
         if err:
             print("WARN bind_pin_to_variable:", gname, nid, pin, var, err)
+
+if _is_biped:
+    jcall(GC.set_anim_node_tag, {
+        "blueprint": ABP_PATH, "graph": bs_graph, "node_id": bs_input_id,
+        "tag": "MMBlendStackInput", "target_path": ABP_PATH, "dry_run": False,
+    })
+    _bs_ref_cands = list(B.discover_nodes(ABP_PATH, "MMBlendStackInput", "", 40) or [])
+    _bs_ref_info = next(
+        (
+            n for n in _bs_ref_cands
+            if "AnimNodeReference" in str(getattr(n, "node_class", ""))
+            or "MMBlendStackInput" in str(getattr(n, "spawner_key", ""))
+            or "MMBlendStackInput" in str(getattr(n, "display_name", ""))
+        ),
+        None,
+    )
+    assert _bs_ref_info is not None, f"MMBlendStackInput AnimNodeReference not found: {[str(getattr(x, 'spawner_key', '')) for x in _bs_ref_cands]}"
+    bs_ref_nd = B.create_node_by_key(ABP_PATH, bs_graph, str(_bs_ref_info.spawner_key), -900, 260)
+    assert bs_ref_nd, f"Failed to spawn MMBlendStackInput AnimNodeReference: {getattr(_bs_ref_info, 'spawner_key', '')}"
+    bs_ref_out = next((pn for pn, is_in in get_pins(ABP_PATH, bs_graph, bs_ref_nd) if not is_in), "Value")
+
+    bs_anim_asset, bs_anim_asset_guid = _bs_with_guid(lambda: jcall(GC.add_k2_call_function_node, {
+        "blueprint": ABP_PATH, "graph": bs_graph, "class_path": "/Script/BlendStack.BlendStackAnimNodeLibrary",
+        "function_name": "GetCurrentBlendStackAnimAsset", "x": -680, "y": 220, "pin_defaults": {}, "target_path": ABP_PATH, "dry_run": False,
+    })["id"])
+    bs_anim_time = jcall(GC.add_k2_call_function_node, {
+        "blueprint": ABP_PATH, "graph": bs_graph, "class_path": "/Script/BlendStack.BlendStackAnimNodeLibrary",
+        "function_name": "GetCurrentBlendStackAnimAssetTime", "x": -680, "y": 340, "pin_defaults": {}, "target_path": ABP_PATH, "dry_run": False,
+    })["id"]
+    bs_cast_seq = B.create_node_by_key(ABP_PATH, bs_graph, "NODE K2Node_DynamicCast", -450, 220)
+    assert bs_cast_seq, "Failed to spawn K2Node_DynamicCast in BlendStack BoundGraph"
+    B.configure_node(ABP_PATH, bs_graph, bs_cast_seq, "TargetType", "/Script/Engine.AnimSequenceBase")
+    B.refresh_node(ABP_PATH, bs_graph, bs_cast_seq)
+    bs_cast_out = next((pn for pn, is_in in get_pins(ABP_PATH, bs_graph, bs_cast_seq) if not is_in and pn.startswith("As")), "")
+    assert bs_cast_out, f"Pure Cast To AnimSequenceBase missing As* output pin: {get_pins(ABP_PATH, bs_graph, bs_cast_seq)}"
+
+    bs_ow_curve, bs_ow_curve_guid = _bs_with_guid(lambda: jcall(GC.add_k2_call_function_node, {
+        "blueprint": ABP_PATH, "graph": bs_graph, "class_path": "/Script/AnimationWarpingRuntime.AnimationWarpingLibrary",
+        "function_name": "GetCurveValueFromAnimation", "x": -220, "y": 260,
+        "pin_defaults": {"CurveName": "Enable_OrientationWarping"}, "target_path": ABP_PATH, "dry_run": False,
+    })["id"])
+
+    must_connect(ABP_PATH, bs_graph, bs_ref_nd, bs_ref_out, bs_anim_asset, "Node")
+    must_connect(ABP_PATH, bs_graph, bs_ref_nd, bs_ref_out, bs_anim_time, "Node")
+    assert B.connect_nodes(ABP_PATH, bs_graph, bs_anim_asset_guid, "ReturnValue", bs_cast_seq, "Object")
+    assert B.connect_nodes(ABP_PATH, bs_graph, bs_cast_seq, bs_cast_out, bs_ow_curve_guid, "Animation")
+    must_connect(ABP_PATH, bs_graph, bs_anim_time, "ReturnValue", bs_ow_curve, "Time")
+    must_connect(ABP_PATH, bs_graph, bs_ow_curve, "OutValue", bs_ow, "Alpha")
+
+    for _tgt_id in (bs_st_mov, bs_st_tip, bs_ow):
+        try:
+            must_connect(ABP_PATH, bs_graph, bs_anim_asset, "ReturnValue", _tgt_id, "CurrentAnimAsset")
+        except Exception:
+            must_connect(ABP_PATH, bs_graph, bs_cast_seq, bs_cast_out, _tgt_id, "CurrentAnimAsset")
+        must_connect(ABP_PATH, bs_graph, bs_anim_time, "ReturnValue", _tgt_id, "CurrentAnimAssetTime")
+
+    bs_db_tags, bs_db_tags_guid = _bs_with_guid(lambda: jcall(GC.add_k2_variable_node, {
+        "blueprint": ABP_PATH, "graph": bs_graph, "variable": "CurrentDatabaseTags", "is_set": False,
+        "x": -280, "y": 440, "pin_defaults": {}, "target_path": ABP_PATH, "dry_run": False,
+    })["id"])
+    bs_lit_tip, bs_lit_tip_guid = _bs_with_guid(lambda: jcall(GC.add_k2_call_function_node, {
+        "blueprint": ABP_PATH, "graph": bs_graph, "class_path": "/Script/Engine.KismetSystemLibrary",
+        "function_name": "MakeLiteralName", "x": -280, "y": 520, "pin_defaults": {"Value": "TurnInPlace"},
+        "target_path": ABP_PATH, "dry_run": False,
+    })["id"])
+    bs_arr_tip = B.create_node_by_key(ABP_PATH, bs_graph, "FUNC KismetArrayLibrary::Array_Contains", -40, 460)
+    assert bs_arr_tip, "Failed to spawn FUNC KismetArrayLibrary::Array_Contains in BlendStack BoundGraph"
+    assert B.connect_nodes(ABP_PATH, bs_graph, bs_db_tags_guid, "CurrentDatabaseTags", bs_arr_tip, "TargetArray")
+    assert B.connect_nodes(ABP_PATH, bs_graph, bs_lit_tip_guid, "ReturnValue", bs_arr_tip, "ItemToFind")
+    assert B.connect_nodes(ABP_PATH, bs_graph, bs_arr_tip, "ReturnValue", bs_st_tip_guid, "bAlphaBoolEnabled")
 
 # --- 8. Create REAL K2 Update_MotionMatching & Update_MotionMatching_PostSelection & Update_Trajectory & EventGraph!
 def mk_func(fname, params=None):
@@ -783,8 +1024,46 @@ def add_var(graph, vname, is_set, x, y, pin_defaults=None):
     })
     return res["id"]
 
+# Insert AnimGraphNode_Inertialization between PoseHistory and Output Pose for smooth MM/Slide transitions
+_ag_nodes = B.get_nodes_in_graph(ABP_PATH, "AnimGraph", 0, "", False) or []
+_root_guid = next((str(n.node_id) for n in _ag_nodes if "Root" in str(n.node_type)), None)
+_hist_guid = next((str(n.node_id) for n in _ag_nodes if "PoseSearchHistoryCollector" in str(n.node_type)), None)
+if _root_guid and _hist_guid and not any("Inertialization" in str(n.node_type) for n in _ag_nodes):
+    inert_id = make_ag("AnimGraph", "AnimGraphNode_Inertialization", 2400, 0)
+    B.disconnect_pin(ABP_PATH, "AnimGraph", _root_guid, "Result")
+    jcall(GC.wire_anim_graph_pins, {
+        "blueprint": ABP_PATH, "graph": "AnimGraph",
+        "links": [
+            {"source_id": _hist_guid, "source_pin": "Pose", "target_id": inert_id, "target_pin": "Source"},
+            {"source_id": inert_id, "source_pin": "Pose", "target_id": _root_guid, "target_pin": "Result"},
+        ],
+        "target_path": ABP_PATH, "dry_run": False,
+    })
+
 # Compile once so generated skeleton class knows all vars
 unreal.BlueprintEditorLibrary.compile_blueprint(abp)
+# Insert ModifyBone(root, Additive ComponentSpace Translation=SlideRootTrans) directly before ComponentToLocal(c2l_id)
+_ag_conns2 = B.get_connections(ABP_PATH, "AnimGraph") or []
+_c2l_in = next((c for c in _ag_conns2 if "Component To Local" in str(c.target_node_title) and "Copy Bone" in str(c.source_node_title)), None)
+if _c2l_in:
+    _c2l_guid = str(_c2l_in.target_node_id)
+    _mb_srt = make_ag("AnimGraph", "AnimGraphNode_ModifyBone", 2150, 120)
+    _mb_srt_nd = GL.find_graph_node(abp, "AnimGraph", _mb_srt)
+    _mb_s = _mb_srt_nd.get_editor_property("node")
+    _mb_s.import_text('(BoneToModify=(BoneName="root"),TranslationMode=BMM_Additive,RotationMode=BMM_Additive,ScaleMode=BMM_Ignore,TranslationSpace=BCS_ComponentSpace,RotationSpace=BCS_ComponentSpace,AlphaInputType=Float,bAlphaBoolEnabled=True,Alpha=1.000000)')
+    _mb_srt_nd.set_editor_property("node", _mb_s)
+    GL.reconstruct_node(_mb_srt_nd)
+    GL.bind_pin_to_variable(_mb_srt_nd, "Translation", "SlideRootTrans")
+    GL.bind_pin_to_variable(_mb_srt_nd, "Rotation", "SlideSlopeRot")
+    B.disconnect_pin(ABP_PATH, "AnimGraph", _c2l_guid, "ComponentPose")
+    jcall(GC.wire_anim_graph_pins, {
+        "blueprint": ABP_PATH, "graph": "AnimGraph",
+        "links": [
+            {"source_id": str(_c2l_in.source_node_id), "source_pin": str(_c2l_in.source_pin_name), "target_id": _mb_srt, "target_pin": "ComponentPose"},
+            {"source_id": _mb_srt, "source_pin": "Pose", "target_id": _c2l_guid, "target_pin": "ComponentPose"},
+        ],
+        "target_path": ABP_PATH, "dry_run": False,
+    })
 
 # Update_MotionMatching(AnimUpdateContext Context, AnimNodeReference Node)
 mk_func("Update_MotionMatching", [

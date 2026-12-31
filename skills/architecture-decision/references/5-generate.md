@@ -154,7 +154,7 @@ Engine Compatibility says why).
    - Resolve the primary specialist: `unreal-specialist` when `engine.name` in `project.yaml` is `Unreal` (add the subsystem owner from `studio/docs/ue-skill-map.md` when the ADR is about GAS, animation, replication, UI or rendering); if `engine.name` is absent or empty, read the Primary line of the `## Engine Specialists` section in `studio/docs/technical-preferences.md`
    - If no engine is configured (neither source yields an engine), skip this step **Record ``Engine validation: NOT ASSESSED — no engine configured (`engine.name` unset in `project.yaml`)`` in this run's output.** A skipped check that says nothing is indistinguishable from a check that passed; the reader cannot tell engine guidance was never sought.
    - **Unreal knowledge skills**: match the ADR against the *Trigger* column of `studio/docs/ue-skill-map.md` (§ Selection rules — at most 3), pass the matching `/ue-*` skill paths to the specialist, spawn each selected skill's owner alongside it, and print `Knowledge skills: <list>` or `Knowledge skills: none matched`. An ADR proposing an engine-source change **must** select `/ue-engine-shader-modification` and route to `technical-director`.
-   - Spawn `subagent_type: [primary specialist]` with: the ADR's Engine Compatibility section, Decision section, Key Interfaces, and the engine reference docs path. Ask them to:
+   - Spawn `[primary specialist]` via `invoke_subagent` with: the ADR's Engine Compatibility section, Decision section, Key Interfaces, and the engine reference docs path. Ask them to:
      1. Confirm the proposed approach is idiomatic for the pinned engine version
      2. Flag any APIs or patterns that are deprecated or changed post-training-cutoff
      3. Identify engine-specific risks or gotchas not captured in the current ADR draft
@@ -239,11 +239,11 @@ Registry candidates from this ADR:
   EXISTING (referenced_by update only): player_health → already registered ✅
 ```
 
-**Registry append logic**: When writing to `docs/registry/architecture.yaml`, do NOT assume sections are empty. The file may already have entries from previous ADRs written in this session. Before each Edit call:
+**Registry append logic**: When writing to `docs/registry/architecture.yaml`, do NOT assume sections are empty. The file may already have entries from previous ADRs written in this session. Before each `replace_file_content` / `edit_file` call:
 1. Read the current state of `docs/registry/architecture.yaml`
 2. Find the correct section (state_ownership, interfaces, forbidden_patterns, api_decisions)
 3. If the section is still the empty list (`state_ownership: []`), replace `[]` with the first entry: the key alone on its line, the entry below it indented two spaces as in the file's commented example. An entry appended after `[]` makes the file invalid YAML. Otherwise append the new entry AFTER the last existing entry in that section
-4. If the section has entries already, use the closing content of the last entry as the `old_string` anchor, and append the new entry after it
+4. If the section has entries already, use the closing content of the last entry as the `TargetContent` anchor, and append the new entry after it
 
 **BLOCKING — do not write to `docs/registry/architecture.yaml` without explicit user approval.**
 

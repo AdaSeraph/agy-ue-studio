@@ -13,7 +13,7 @@ Write the analysis in your reply first, then ask with short option labels.
 1. The text typed after the skill name may hold a genre or theme hint (`roguelike`, `cozy
    farming`). `open` or nothing: start from scratch.
 2. If `design/gdd/game-concept.md` or `design/gdd/game-pillars.md` exists, read it by section (find
-   the headings with the Grep tool with pattern `^#` in content mode, then read those ranges)
+   the headings with `rg` / `grep_search` (pattern `^#`), then read those ranges with `view_file` (`StartLine`/`EndLine`))
    and resume or build on it instead of restarting.
 
 ## Phase 1: Creative discovery

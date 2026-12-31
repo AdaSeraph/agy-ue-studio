@@ -1,422 +1,1342 @@
 [
   {
     "skill": "ue-actor-component-architecture",
-    "owner": "Actor / Component lifecycle, composition, interfaces, spawning",
-    "raw": "`/ue-actor-component-architecture` | Actor / Component lifecycle, composition, interfaces, spawning | `unreal-specialist` | `lead-programmer`, `gameplay-programmer`, `engine-programmer`"
+    "domain": "Actor / Component lifecycle, composition, interfaces, spawning",
+    "owner": "unreal-specialist",
+    "consultedBy": [
+      "lead-programmer",
+      "gameplay-programmer",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "create-architecture",
+      "architecture-decision",
+      "dev-story",
+      "code-review"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-actor-component-architecture` | Actor / Component lifecycle, composition, interfaces, spawning | `unreal-specialist` | `lead-programmer`, `gameplay-programmer`, `engine-programmer` | `/create-architecture`, `/architecture-decision`, `/dev-story`, `/code-review` | universal | Actor, UActorComponent, USceneComponent, BeginPlay, Tick, EndPlay, SpawnActor, CreateDefaultSubobject, attachment, UINTERFACE, composition"
   },
   {
     "skill": "ue-cpp-foundations",
-    "owner": "UE C++ core — reflection macros, containers, delegates, GC, smart pointers, subsystems",
-    "raw": "`/ue-cpp-foundations` | UE C++ core — reflection macros, containers, delegates, GC, smart pointers, subsystems | `unreal-specialist` | `lead-programmer`, `gameplay-programmer`, `engine-programmer`, `ai-programmer`, `network-programmer`, `ui-programmer`, `tools-programmer`, every UE sub-specialist"
+    "domain": "UE C++ core — reflection macros, containers, delegates, GC, smart pointers, subsystems",
+    "owner": "unreal-specialist",
+    "consultedBy": [
+      "lead-programmer",
+      "gameplay-programmer",
+      "engine-programmer",
+      "ai-programmer",
+      "network-programmer",
+      "ui-programmer",
+      "tools-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "code-review",
+      "test-helpers"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-cpp-foundations` | UE C++ core — reflection macros, containers, delegates, GC, smart pointers, subsystems | `unreal-specialist` | `lead-programmer`, `gameplay-programmer`, `engine-programmer`, `ai-programmer`, `network-programmer`, `ui-programmer`, `tools-programmer`, every UE sub-specialist | `/dev-story`, `/code-review`, `/test-helpers` | universal | UPROPERTY, UFUNCTION, UCLASS, USTRUCT, UENUM, TArray, TMap, delegates, FString/FName/FText, TObjectPtr, TWeakObjectPtr, garbage collection, …"
   },
   {
     "skill": "ue-game-features",
-    "owner": "Game Feature plugins, GameFeatureActions, modular gameplay components, init states",
-    "raw": "`/ue-game-features` ★ | Game Feature plugins, GameFeatureActions, modular gameplay components, init states | `unreal-specialist` | `lead-programmer`, `gameplay-programmer`"
+    "domain": "Game Feature plugins, GameFeatureActions, modular gameplay components, init states",
+    "owner": "unreal-specialist",
+    "consultedBy": [
+      "lead-programmer",
+      "gameplay-programmer"
+    ],
+    "dispatchedBy": [
+      "create-architecture",
+      "architecture-decision",
+      "dev-story",
+      "lyra-bootstrap"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-game-features` ★ | Game Feature plugins, GameFeatureActions, modular gameplay components, init states | `unreal-specialist` | `lead-programmer`, `gameplay-programmer` | `/create-architecture`, `/architecture-decision`, `/dev-story`, `/lyra-bootstrap` | universal | GameFeatureAction, GameFeatureData, GameFrameworkComponentManager, init state, modular pawn/controller/state components, …"
   },
   {
     "skill": "ue-gameplay-cameras",
-    "owner": "Gameplay cameras — camera manager and view targets, spring arm, first person, modifiers, shakes, cine cameras, the Gameplay Camera System (the engine parts a Lyra camera mode is built from; upstream 5.8 text in `references/quodsoler-5.8/`)",
-    "raw": "`/ue-gameplay-cameras` | Gameplay cameras — camera manager and view targets, spring arm, first person, modifiers, shakes, cine cameras, the Gameplay Camera System (the engine parts a Lyra camera mode is built from; upstream 5.8 text in `references/quodsoler-5.8/`) | `unreal-specialist` | `gameplay-programmer`, `ue-animation-specialist`, `technical-artist`"
+    "domain": "Gameplay cameras — camera manager and view targets, spring arm, first person, modifiers, shakes, cine cameras, the Gameplay Camera System (the engine parts a Lyra camera mode is built from; upstream 5.8 text in `references/quodsoler-5.8/`)",
+    "owner": "unreal-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "ue-animation-specialist",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "code-review"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gameplay-cameras` | Gameplay cameras — camera manager and view targets, spring arm, first person, modifiers, shakes, cine cameras, the Gameplay Camera System (the engine parts a Lyra camera mode is built from; upstream 5.8 text in `references/quodsoler-5.8/`) | `unreal-specialist` | `gameplay-programmer`, `ue-animation-specialist`, `technical-artist` | `/dev-story`, `/code-review` | universal | APlayerCameraManager, USpringArmComponent, view target blend, CalcCamera, UCameraModifier, camera shake, cine camera, Gameplay Camera System, ShowDebug Camera"
   },
   {
     "skill": "ue-gameplay-framework",
-    "owner": "GameMode, GameState, PlayerController, PlayerState, Pawn, GameInstance — authority and presence; mechanic playbook — feel numbers, Blueprint vs C++, hard references, injected-input tests (`references/scenario-gameplay/`, read inside Lyra)",
-    "raw": "`/ue-gameplay-framework` | GameMode, GameState, PlayerController, PlayerState, Pawn, GameInstance — authority and presence; mechanic playbook — feel numbers, Blueprint vs C++, hard references, injected-input tests (`references/scenario-gameplay/`, read inside Lyra) | `unreal-specialist` | `lead-programmer`, `gameplay-programmer`, `network-programmer`"
+    "domain": "GameMode, GameState, PlayerController, PlayerState, Pawn, GameInstance — authority and presence; mechanic playbook — feel numbers, Blueprint vs C++, hard references, injected-input tests (`references/scenario-gameplay/`, read inside Lyra)",
+    "owner": "unreal-specialist",
+    "consultedBy": [
+      "lead-programmer",
+      "gameplay-programmer",
+      "network-programmer"
+    ],
+    "dispatchedBy": [
+      "create-architecture",
+      "architecture-decision",
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gameplay-framework` | GameMode, GameState, PlayerController, PlayerState, Pawn, GameInstance — authority and presence; mechanic playbook — feel numbers, Blueprint vs C++, hard references, injected-input tests (`references/scenario-gameplay/`, read inside Lyra) | `unreal-specialist` | `lead-programmer`, `gameplay-programmer`, `network-programmer` | `/create-architecture`, `/architecture-decision`, `/dev-story` | universal | GameMode, GameState, PlayerController, PlayerState, Pawn, Character, GameInstance, match flow, player spawning, game rules, Blueprint vs C++"
   },
   {
     "skill": "ue-lyra-experiences",
-    "owner": "Lyra experiences, PawnData, InitState, Teams, camera modes, GameplayMessage",
-    "raw": "`/ue-lyra-experiences` ★ | Lyra experiences, PawnData, InitState, Teams, camera modes, GameplayMessage | `unreal-specialist` | `ue-gas-specialist`, `gameplay-programmer`, `lead-programmer`"
+    "domain": "Lyra experiences, PawnData, InitState, Teams, camera modes, GameplayMessage",
+    "owner": "unreal-specialist",
+    "consultedBy": [
+      "ue-gas-specialist",
+      "gameplay-programmer",
+      "lead-programmer"
+    ],
+    "dispatchedBy": [
+      "create-architecture",
+      "architecture-decision",
+      "dev-story",
+      "lyra-bootstrap"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-lyra-experiences` ★ | Lyra experiences, PawnData, InitState, Teams, camera modes, GameplayMessage | `unreal-specialist` | `ue-gas-specialist`, `gameplay-programmer`, `lead-programmer` | `/create-architecture`, `/architecture-decision`, `/dev-story`, `/lyra-bootstrap` | universal | LyraExperienceDefinition, ExperienceManagerComponent, PawnExtensionComponent, HeroComponent, GameFeatureAction, pawn doesn't spawn"
   },
   {
     "skill": "ue-module-build-system",
-    "owner": "Build.cs / Target.cs, modules, plugins, link, include and UHT errors, CoreRedirects",
-    "raw": "`/ue-module-build-system` | Build.cs / Target.cs, modules, plugins, link, include and UHT errors, CoreRedirects | `ue-pipeline-plugin-specialist` | `unreal-specialist`, `engine-programmer`, `tools-programmer`, `devops-engineer`"
+    "domain": "Build.cs / Target.cs, modules, plugins, link, include and UHT errors, CoreRedirects",
+    "owner": "ue-pipeline-plugin-specialist",
+    "consultedBy": [
+      "unreal-specialist",
+      "engine-programmer",
+      "tools-programmer",
+      "devops-engineer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "code-review",
+      "lyra-bootstrap"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-module-build-system` | Build.cs / Target.cs, modules, plugins, link, include and UHT errors, CoreRedirects | `ue-pipeline-plugin-specialist` | `unreal-specialist`, `engine-programmer`, `tools-programmer`, `devops-engineer` | `/dev-story`, `/code-review`, `/lyra-bootstrap` | universal | Build.cs, Target.cs, module creation, plugin setup, IWYU, API export macros, dependencies, unresolved external symbol, LNK2005, UHT error, CoreRedirects, cannot open include file"
   },
   {
     "skill": "ue-project-context",
-    "owner": "Creates and updates the project context document other skills read first",
-    "raw": "`/ue-project-context` | Creates and updates the project context document other skills read first | `unreal-specialist` | `lead-programmer`, `technical-director`"
+    "domain": "Creates and updates the project context document other skills read first",
+    "owner": "unreal-specialist",
+    "consultedBy": [
+      "lead-programmer",
+      "technical-director"
+    ],
+    "dispatchedBy": [
+      "onboard"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-project-context` | Creates and updates the project context document other skills read first | `unreal-specialist` | `lead-programmer`, `technical-director` | `/onboard` | universal | Project context, set up context, UE context, configure project"
   },
   {
     "skill": "ue-rpg-fullstack-architecture",
-    "owner": "System composition — GAS + State Tree + Motion Matching + MVVM/CommonUI in one project",
-    "raw": "`/ue-rpg-fullstack-architecture` | System composition — GAS + State Tree + Motion Matching + MVVM/CommonUI in one project | `unreal-specialist` | `technical-director`, `lead-programmer`"
+    "domain": "System composition — GAS + State Tree + Motion Matching + MVVM/CommonUI in one project",
+    "owner": "unreal-specialist",
+    "consultedBy": [
+      "technical-director",
+      "lead-programmer"
+    ],
+    "dispatchedBy": [
+      "create-architecture",
+      "architecture-decision",
+      "architecture-review"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-rpg-fullstack-architecture` | System composition — GAS + State Tree + Motion Matching + MVVM/CommonUI in one project | `unreal-specialist` | `technical-director`, `lead-programmer` | `/create-architecture`, `/architecture-decision`, `/architecture-review` | universal | RPG architecture, GAS with State Trees, MVVM, ALS to Motion Matching migration, how the systems fit together"
   },
   {
     "skill": "ue-gameplay-abilities",
-    "owner": "Gameplay Ability System — abilities, effects, attributes, damage, cues, phases",
-    "raw": "`/ue-gameplay-abilities` ☆ | Gameplay Ability System — abilities, effects, attributes, damage, cues, phases | `ue-gas-specialist` | `gameplay-programmer`, `network-programmer`, `ai-programmer`, `qa-tester`"
+    "domain": "Gameplay Ability System — abilities, effects, attributes, damage, cues, phases",
+    "owner": "ue-gas-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "network-programmer",
+      "ai-programmer",
+      "qa-tester"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat",
+      "code-review",
+      "test-helpers",
+      "lyra-bootstrap"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gameplay-abilities` ☆ | Gameplay Ability System — abilities, effects, attributes, damage, cues, phases | `ue-gas-specialist` | `gameplay-programmer`, `network-programmer`, `ai-programmer`, `qa-tester` | `/dev-story`, `/team-combat`, `/code-review`, `/test-helpers`, `/lyra-bootstrap` | universal | GameplayAbility, AbilitySystemComponent, ASC, GameplayEffect, AttributeSet, ability tags, ability input, damage execution, gameplay cues, …"
   },
   {
     "skill": "ue-lyra-input",
-    "owner": "Enhanced Input in the Lyra stack — input configs and tags, rebinding, ability input binding",
-    "raw": "`/ue-lyra-input` ★ | Enhanced Input in the Lyra stack — input configs and tags, rebinding, ability input binding | `ue-gas-specialist` | `gameplay-programmer`, `ui-programmer`, `accessibility-specialist`"
+    "domain": "Enhanced Input in the Lyra stack — input configs and tags, rebinding, ability input binding",
+    "owner": "ue-gas-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "ui-programmer",
+      "accessibility-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-ui",
+      "ux-design",
+      "lyra-bootstrap"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-lyra-input` ★ | Enhanced Input in the Lyra stack — input configs and tags, rebinding, ability input binding | `ue-gas-specialist` | `gameplay-programmer`, `ui-programmer`, `accessibility-specialist` | `/dev-story`, `/team-ui`, `/ux-design`, `/lyra-bootstrap` | universal | LyraInputConfig, LyraInputComponent, InputTag, IMC, key rebinding, aim sensitivity, key press doesn't activate ability"
   },
   {
     "skill": "ue-lyra-interaction",
-    "owner": "Interaction — interactables, prompts, pickups, hold-to-interact through GAS",
-    "raw": "`/ue-lyra-interaction` ★ | Interaction — interactables, prompts, pickups, hold-to-interact through GAS | `ue-gas-specialist` | `gameplay-programmer`, `ui-programmer`, `level-designer`"
+    "domain": "Interaction — interactables, prompts, pickups, hold-to-interact through GAS",
+    "owner": "ue-gas-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "ui-programmer",
+      "level-designer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-level"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-lyra-interaction` ★ | Interaction — interactables, prompts, pickups, hold-to-interact through GAS | `ue-gas-specialist` | `gameplay-programmer`, `ui-programmer`, `level-designer` | `/dev-story`, `/team-level` | universal | IInteractableTarget, InteractionOption, GrantNearbyInteraction, interact prompt, press E to interact, pickups, doors, hold-to-interact"
   },
   {
     "skill": "ue-lyra-inventory-equipment",
-    "owner": "Inventory, equipment, items, weapons, ammo, quick bar",
-    "raw": "`/ue-lyra-inventory-equipment` ★ | Inventory, equipment, items, weapons, ammo, quick bar | `ue-gas-specialist` | `gameplay-programmer`, `ui-programmer`"
+    "domain": "Inventory, equipment, items, weapons, ammo, quick bar",
+    "owner": "ue-gas-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "ui-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-lyra-inventory-equipment` ★ | Inventory, equipment, items, weapons, ammo, quick bar | `ue-gas-specialist` | `gameplay-programmer`, `ui-programmer` | `/dev-story`, `/team-combat` | universal | Item definitions/fragments, InventoryManagerComponent, EquipmentDefinition/Instance, QuickBar, ammo, stat tags, weapon spread, FastArray inventory"
   },
   {
     "skill": "ue-lyra-ui",
-    "owner": "CommonUI / Lyra UI — layers, activatable widgets, UIExtension, HUD, indicators, settings",
-    "raw": "`/ue-lyra-ui` ★ | CommonUI / Lyra UI — layers, activatable widgets, UIExtension, HUD, indicators, settings | `ue-umg-specialist` | `ui-programmer`, `ux-designer`, `accessibility-specialist`"
+    "domain": "CommonUI / Lyra UI — layers, activatable widgets, UIExtension, HUD, indicators, settings",
+    "owner": "ue-umg-specialist",
+    "consultedBy": [
+      "ui-programmer",
+      "ux-designer",
+      "accessibility-specialist"
+    ],
+    "dispatchedBy": [
+      "team-ui",
+      "dev-story",
+      "ux-review",
+      "lyra-bootstrap"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-lyra-ui` ★ | CommonUI / Lyra UI — layers, activatable widgets, UIExtension, HUD, indicators, settings | `ue-umg-specialist` | `ui-programmer`, `ux-designer`, `accessibility-specialist` | `/team-ui`, `/dev-story`, `/ux-review`, `/lyra-bootstrap` | universal | CommonActivatableWidget, PrimaryGameLayout, UI layers, UIExtension, HUD layout, indicators, loading screen, gamepad focus, settings screens"
   },
   {
     "skill": "ue-ui-umg-slate",
-    "owner": "UMG and Slate fundamentals — UserWidget, Slate widgets, bindings, CommonUI basics, Widget Blueprint layout",
-    "raw": "`/ue-ui-umg-slate` | UMG and Slate fundamentals — UserWidget, Slate widgets, bindings, CommonUI basics, Widget Blueprint layout | `ue-umg-specialist` | `ui-programmer`, `tools-programmer`"
+    "domain": "UMG and Slate fundamentals — UserWidget, Slate widgets, bindings, CommonUI basics, Widget Blueprint layout",
+    "owner": "ue-umg-specialist",
+    "consultedBy": [
+      "ui-programmer",
+      "tools-programmer"
+    ],
+    "dispatchedBy": [
+      "team-ui",
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-ui-umg-slate` | UMG and Slate fundamentals — UserWidget, Slate widgets, bindings, CommonUI basics, Widget Blueprint layout | `ue-umg-specialist` | `ui-programmer`, `tools-programmer` | `/team-ui`, `/dev-story` | universal | UMG, UserWidget, widget, Widget Blueprint layout, anchors, Slate, BindWidget, Common UI, UMG binding, input modes, text not updating"
   },
   {
     "skill": "ue-umg-ui",
-    "owner": "UMG game UI in C++ — BindWidget, world-space widgets, damage numbers, HUD updates",
-    "raw": "`/ue-umg-ui` | UMG game UI in C++ — BindWidget, world-space widgets, damage numbers, HUD updates | `ue-umg-specialist` | `ui-programmer`, `ux-designer`"
+    "domain": "UMG game UI in C++ — BindWidget, world-space widgets, damage numbers, HUD updates",
+    "owner": "ue-umg-specialist",
+    "consultedBy": [
+      "ui-programmer",
+      "ux-designer"
+    ],
+    "dispatchedBy": [
+      "team-ui",
+      "dev-story",
+      "ux-review"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-umg-ui` | UMG game UI in C++ — BindWidget, world-space widgets, damage numbers, HUD updates | `ue-umg-specialist` | `ui-programmer`, `ux-designer` | `/team-ui`, `/dev-story`, `/ux-review` | universal | BindWidget, world-space health bars, floating damage numbers, buff icons, widget following an actor, GameplayMessage-driven UI updates"
   },
   {
     "skill": "ue-common-user-online",
-    "owner": "CommonUser / online — login, privileges, sessions, OSS/OSSv2, EOS, Steam",
-    "raw": "`/ue-common-user-online` ★ | CommonUser / online — login, privileges, sessions, OSS/OSSv2, EOS, Steam | `ue-replication-specialist` | `network-programmer`, `security-engineer`, `release-manager`"
+    "domain": "CommonUser / online — login, privileges, sessions, OSS/OSSv2, EOS, Steam",
+    "owner": "ue-replication-specialist",
+    "consultedBy": [
+      "network-programmer",
+      "security-engineer",
+      "release-manager"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "security-audit",
+      "team-release",
+      "lyra-bootstrap"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-common-user-online` ★ | CommonUser / online — login, privileges, sessions, OSS/OSSv2, EOS, Steam | `ue-replication-specialist` | `network-programmer`, `security-engineer`, `release-manager` | `/dev-story`, `/security-audit`, `/team-release`, `/lyra-bootstrap` | universal | CommonUserSubsystem, CommonSessionSubsystem, HostSession, JoinSession, QuickPlay, OSS, OSSv2, EOS, Steam, crossplay, dedicated server login"
   },
   {
     "skill": "ue-gasp-multiplayer-replication",
-    "owner": "Game Animation Sample in multiplayer — simulated proxies, traversal and montage replication",
-    "raw": "`/ue-gasp-multiplayer-replication` | Game Animation Sample in multiplayer — simulated proxies, traversal and montage replication | `ue-replication-specialist` | `ue-animation-specialist`, `network-programmer`"
+    "domain": "Game Animation Sample in multiplayer — simulated proxies, traversal and montage replication",
+    "owner": "ue-replication-specialist",
+    "consultedBy": [
+      "ue-animation-specialist",
+      "network-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gasp-multiplayer-replication` | Game Animation Sample in multiplayer — simulated proxies, traversal and montage replication | `ue-replication-specialist` | `ue-animation-specialist`, `network-programmer` | `/dev-story`, `/team-combat` | universal | Replicated motion matching, simulated proxy animation wrong, traversal not replicating, rubber-banding, aim offset wrong on clients, …"
   },
   {
     "skill": "ue-network-replication",
-    "owner": "Replicated properties, RepNotify, DOREPLIFETIME conditions, RPCs, authority checks",
-    "raw": "`/ue-network-replication` | Replicated properties, RepNotify, DOREPLIFETIME conditions, RPCs, authority checks | `ue-replication-specialist` | `network-programmer`, `gameplay-programmer`, `security-engineer`"
+    "domain": "Replicated properties, RepNotify, DOREPLIFETIME conditions, RPCs, authority checks",
+    "owner": "ue-replication-specialist",
+    "consultedBy": [
+      "network-programmer",
+      "gameplay-programmer",
+      "security-engineer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "code-review",
+      "team-combat"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-network-replication` | Replicated properties, RepNotify, DOREPLIFETIME conditions, RPCs, authority checks | `ue-replication-specialist` | `network-programmer`, `gameplay-programmer`, `security-engineer` | `/dev-story`, `/code-review`, `/team-combat` | universal | Replicated UPROPERTY, RepNotify/OnRep, DOREPLIFETIME conditions, Server/Client/Multicast RPCs, HasAuthority, net roles, sub-object replication, …"
   },
   {
     "skill": "ue-networking-replication",
-    "owner": "Multiplayer networking — net roles, server/client authority, prediction, relevancy",
-    "raw": "`/ue-networking-replication` | Multiplayer networking — net roles, server/client authority, prediction, relevancy | `ue-replication-specialist` | `network-programmer`, `gameplay-programmer`, `security-engineer`"
+    "domain": "Multiplayer networking — net roles, server/client authority, prediction, relevancy",
+    "owner": "ue-replication-specialist",
+    "consultedBy": [
+      "network-programmer",
+      "gameplay-programmer",
+      "security-engineer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "code-review"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-networking-replication` | Multiplayer networking — net roles, server/client authority, prediction, relevancy | `ue-replication-specialist` | `network-programmer`, `gameplay-programmer`, `security-engineer` | `/dev-story`, `/code-review` | universal | Replication, choosing an RPC type, net role, server/client authority, prediction, dedicated server, synchronizing game state"
   },
   {
     "skill": "ue-k2node-custom-nodes",
-    "owner": "Custom Blueprint nodes in C++ — UK2Node subclasses that expand at compile time",
-    "raw": "`/ue-k2node-custom-nodes` | Custom Blueprint nodes in C++ — UK2Node subclasses that expand at compile time | `ue-blueprint-specialist` | `tools-programmer`, `gameplay-programmer`"
+    "domain": "Custom Blueprint nodes in C++ — UK2Node subclasses that expand at compile time",
+    "owner": "ue-blueprint-specialist",
+    "consultedBy": [
+      "tools-programmer",
+      "gameplay-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-k2node-custom-nodes` | Custom Blueprint nodes in C++ — UK2Node subclasses that expand at compile time | `ue-blueprint-specialist` | `tools-programmer`, `gameplay-programmer` | `/dev-story` | universal | K2Node, ExpandNode, AllocateDefaultPins, GetMenuActions, wildcard/dynamic pins, multiple exec outputs, latent nodes, UBlueprintAsyncActionBase"
   },
   {
     "skill": "ue-unlua",
-    "owner": "UnLua scripting — moving Blueprint logic to Lua, hot reload, bindings",
-    "raw": "`/ue-unlua` | UnLua scripting — moving Blueprint logic to Lua, hot reload, bindings | `ue-blueprint-specialist` | `gameplay-programmer`, `tools-programmer`"
+    "domain": "UnLua scripting — moving Blueprint logic to Lua, hot reload, bindings",
+    "owner": "ue-blueprint-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "tools-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "prototype"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-unlua` | UnLua scripting — moving Blueprint logic to Lua, hot reload, bindings | `ue-blueprint-specialist` | `gameplay-programmer`, `tools-programmer` | `/dev-story`, `/prototype` | universal | UnLua, Lua scripting, hot reload, UnLuaInterface, UnLua.Class, self.Overridden, LuaPanda"
   },
   {
     "skill": "ue-animation-system",
-    "owner": "Animation — AnimInstance, montages, blend spaces, state machines, notifies, IK, linked layers, IK retargeting; technical-animation workflow (`references/scenario-animation/`) and ue-mcp IK/Control Rig edit sessions (`references/ue-mcp-control-rig.md`)",
-    "raw": "`/ue-animation-system` | Animation — AnimInstance, montages, blend spaces, state machines, notifies, IK, linked layers, IK retargeting; technical-animation workflow (`references/scenario-animation/`) and ue-mcp IK/Control Rig edit sessions (`references/ue-mcp-control-rig.md`) | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist`"
+    "domain": "Animation — AnimInstance, montages, blend spaces, state machines, notifies, IK, linked layers, IK retargeting; technical-animation workflow (`references/scenario-animation/`) and ue-mcp IK/Control Rig edit sessions (`references/ue-mcp-control-rig.md`)",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-animation-system` | Animation — AnimInstance, montages, blend spaces, state machines, notifies, IK, linked layers, IK retargeting; technical-animation workflow (`references/scenario-animation/`) and ue-mcp IK/Control Rig edit sessions (`references/ue-mcp-control-rig.md`) | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist` | `/dev-story`, `/team-combat`, `/team-polish` | universal | AnimInstance, AnimGraph, montage, blend space, anim state machine, anim notify, IK, IK Retargeter, retargeting, Control Rig, linked anim layers, skeletal mesh"
   },
   {
     "skill": "ue-als-blueprint-architecture",
-    "owner": "Native ALS state machines, curve baking, BlendSpaces, overlays, IK, and action extensions",
-    "raw": "`/ue-als-blueprint-architecture` | Native ALS state machines, curve baking, BlendSpaces, overlays, IK, and action extensions | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist`"
+    "domain": "Native ALS state machines, curve baking, BlendSpaces, overlays, IK, and action extensions",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-als-blueprint-architecture` | Native ALS state machines, curve baking, BlendSpaces, overlays, IK, and action extensions | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist` | `/dev-story`, `/team-polish` | universal | ALS, Slide, TurnInPlace, foot lock, curve bake, state machine"
   },
   {
     "skill": "ue-als-gasp-hybrid-architecture",
-    "owner": "Native ALS-GASP boundary between Motion Matching locomotion and linked overlay layers",
-    "raw": "`/ue-als-gasp-hybrid-architecture` | Native ALS-GASP boundary between Motion Matching locomotion and linked overlay layers | `ue-animation-specialist` | `ue-blueprint-specialist`, `technical-artist`"
+    "domain": "Native ALS-GASP boundary between Motion Matching locomotion and linked overlay layers",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "ue-blueprint-specialist",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-als-gasp-hybrid-architecture` | Native ALS-GASP boundary between Motion Matching locomotion and linked overlay layers | `ue-animation-specialist` | `ue-blueprint-specialist`, `technical-artist` | `/dev-story`, `/team-polish` | universal | ALS-GASP, linked layer, weapon overlay, leg isolation"
   },
   {
     "skill": "ue-anim-morphology-generalization",
-    "owner": "Geometry and motion based morphology and semantic rig slots across biped, multileg, and aquatic rigs",
-    "raw": "`/ue-anim-morphology-generalization` | Geometry and motion based morphology and semantic rig slots across biped, multileg, and aquatic rigs | `ue-animation-specialist` | `ue-asset-pipeline-specialist`, `technical-artist`"
+    "domain": "Geometry and motion based morphology and semantic rig slots across biped, multileg, and aquatic rigs",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "ue-asset-pipeline-specialist",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-anim-morphology-generalization` | Geometry and motion based morphology and semantic rig slots across biped, multileg, and aquatic rigs | `ue-animation-specialist` | `ue-asset-pipeline-specialist`, `technical-artist` | `/dev-story` | universal | morphology, biped, quadruped, fish, semantic bone, propulsion domain"
   },
   {
     "skill": "ue-anim-capability-extension",
-    "owner": "Native incremental animation capabilities, clip queries, curve/marker authoring, and graph extensions",
-    "raw": "`/ue-anim-capability-extension` | Native incremental animation capabilities, clip queries, curve/marker authoring, and graph extensions | `ue-animation-specialist` | `ue-blueprint-specialist`, `gameplay-programmer`"
+    "domain": "Native incremental animation capabilities, clip queries, curve/marker authoring, and graph extensions",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "ue-blueprint-specialist",
+      "gameplay-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-anim-capability-extension` | Native incremental animation capabilities, clip queries, curve/marker authoring, and graph extensions | `ue-animation-specialist` | `ue-blueprint-specialist`, `gameplay-programmer` | `/dev-story` | universal | Slide injection, animation extension, capability query, curve baking"
   },
   {
     "skill": "ue-animation-transition-math",
-    "owner": "Transition math — inertialization, dead blending, root motion vs code-driven displacement",
-    "raw": "`/ue-animation-transition-math` | Transition math — inertialization, dead blending, root motion vs code-driven displacement | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist`"
+    "domain": "Transition math — inertialization, dead blending, root motion vs code-driven displacement",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-animation-transition-math` | Transition math — inertialization, dead blending, root motion vs code-driven displacement | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist` | `/dev-story`, `/team-polish` | universal | FAnimNode_Inertialization, DeadBlending, blend profile, popping, PoseSearch, foot sliding, velocity mismatch"
   },
   {
     "skill": "ue-gasp-animgraph-warping",
-    "owner": "GASP AnimGraph topology and warping — stride/orientation warping, BlendStack, symptom table",
-    "raw": "`/ue-gasp-animgraph-warping` | GASP AnimGraph topology and warping — stride/orientation warping, BlendStack, symptom table | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist`"
+    "domain": "GASP AnimGraph topology and warping — stride/orientation warping, BlendStack, symptom table",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gasp-animgraph-warping` | GASP AnimGraph topology and warping — stride/orientation warping, BlendStack, symptom table | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist` | `/dev-story`, `/team-polish` | universal | OrientationWarping, StrideWarping, OffsetRootBone, Steering, Inertialization, DeadBlending, BlendStack, AnimModifier, foot sliding, animation pop"
   },
   {
     "skill": "ue-gasp-asset-migration",
-    "owner": "Migrating the GASP animation stack by dependency closure, with headless validation",
-    "raw": "`/ue-gasp-asset-migration` | Migrating the GASP animation stack by dependency closure, with headless validation | `ue-asset-pipeline-specialist` | `ue-animation-specialist`, `tools-programmer`, `technical-artist`"
+    "domain": "Migrating the GASP animation stack by dependency closure, with headless validation",
+    "owner": "ue-asset-pipeline-specialist",
+    "consultedBy": [
+      "ue-animation-specialist",
+      "tools-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "pipeline",
+    "raw": "`/ue-gasp-asset-migration` | Migrating the GASP animation stack by dependency closure, with headless validation | `ue-asset-pipeline-specialist` | `ue-animation-specialist`, `tools-programmer`, `technical-artist` | `/dev-story` | pipeline | Migrate GASP, dependency closure, missing references after migrate, SandboxCharacter_Mover_ABP, headless validation"
   },
   {
     "skill": "ue-gasp-cpp-performance",
-    "owner": "GASP thread-safe C++ animation update, game-thread cost",
-    "raw": "`/ue-gasp-cpp-performance` | GASP thread-safe C++ animation update, game-thread cost | `ue-animation-specialist` | `performance-analyst`, `engine-programmer`"
+    "domain": "GASP thread-safe C++ animation update, game-thread cost",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "performance-analyst",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "perf-profile",
+      "dev-story",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gasp-cpp-performance` | GASP thread-safe C++ animation update, game-thread cost | `ue-animation-specialist` | `performance-analyst`, `engine-programmer` | `/perf-profile`, `/dev-story`, `/team-polish` | universal | AnimGameThreadTime, NativeThreadSafeUpdateAnimation, Property Access, hitching with many GASP characters"
   },
   {
     "skill": "ue-gasp-data-contracts",
-    "owner": "GASP data contracts — the interface + structs that decouple animation from the movement backend",
-    "raw": "`/ue-gasp-data-contracts` | GASP data contracts — the interface + structs that decouple animation from the movement backend | `ue-animation-specialist` | `gameplay-programmer`, `lead-programmer`"
+    "domain": "GASP data contracts — the interface + structs that decouple animation from the movement backend",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "lead-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gasp-data-contracts` | GASP data contracts — the interface + structs that decouple animation from the movement backend | `ue-animation-specialist` | `gameplay-programmer`, `lead-programmer` | `/dev-story`, `/architecture-decision` | universal | Locomotion architecture, CMC to Mover, decouple animation from pawn"
   },
   {
     "skill": "ue-gasp-motion-matching-data",
-    "owner": "Motion Matching data — PoseSearch schemas, database splits, Chooser tables",
-    "raw": "`/ue-gasp-motion-matching-data` | Motion Matching data — PoseSearch schemas, database splits, Chooser tables | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist`"
+    "domain": "Motion Matching data — PoseSearch schemas, database splits, Chooser tables",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gasp-motion-matching-data` | Motion Matching data — PoseSearch schemas, database splits, Chooser tables | `ue-animation-specialist` | `gameplay-programmer`, `technical-artist` | `/dev-story` | universal | PoseSearchSchema, PoseSearchDatabase, Chooser table, PoseSearchColumn, MM picks the wrong animation"
   },
   {
     "skill": "ue-gasp-overlay-layering",
-    "owner": "GASP weapon/prop overlay layering over Motion Matching",
-    "raw": "`/ue-gasp-overlay-layering` | GASP weapon/prop overlay layering over Motion Matching | `ue-animation-specialist` | `ue-blueprint-specialist`, `technical-artist`"
+    "domain": "GASP weapon/prop overlay layering over Motion Matching",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "ue-blueprint-specialist",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gasp-overlay-layering` | GASP weapon/prop overlay layering over Motion Matching | `ue-animation-specialist` | `ue-blueprint-specialist`, `technical-artist` | `/dev-story` | universal | Overlay pose/state, upper-body override, rifle/pistol aiming overlays, Linked Anim Layer, layered blend per bone"
   },
   {
     "skill": "ue-gasp-rebuild",
-    "owner": "GASP build order — six staged, verifiable phases from assets to a playable locomotion character",
-    "raw": "`/ue-gasp-rebuild` | GASP build order — six staged, verifiable phases from assets to a playable locomotion character | `ue-animation-specialist` | `gameplay-programmer`, `lead-programmer`"
+    "domain": "GASP build order — six staged, verifiable phases from assets to a playable locomotion character",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "lead-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "prototype"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gasp-rebuild` | GASP build order — six staged, verifiable phases from assets to a playable locomotion character | `ue-animation-specialist` | `gameplay-programmer`, `lead-programmer` | `/dev-story`, `/prototype` | universal | Rebuild GASP, motion matching from scratch, build a Mover character, where do I start"
   },
   {
     "skill": "ue-procedural-terrain-animation",
-    "owner": "Runtime terrain-adaptive traversal geometry — spline bridges, ladders, ramps",
-    "raw": "`/ue-procedural-terrain-animation` | Runtime terrain-adaptive traversal geometry — spline bridges, ladders, ramps | `ue-animation-specialist` | `gameplay-programmer`, `ai-programmer`, `technical-artist`"
+    "domain": "Runtime terrain-adaptive traversal geometry — spline bridges, ladders, ramps",
+    "owner": "ue-animation-specialist",
+    "consultedBy": [
+      "gameplay-programmer",
+      "ai-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "prototype"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-procedural-terrain-animation` | Runtime terrain-adaptive traversal geometry — spline bridges, ladders, ramps | `ue-animation-specialist` | `gameplay-programmer`, `ai-programmer`, `technical-artist` | `/dev-story`, `/prototype` | universal | Terrain-adaptive traversal, spline bridge/ladder generation, auto-generate a bridge across a gap"
   },
   {
     "skill": "ue-action-system",
-    "owner": "Lightweight GAS-like action/buff system — actions, effects, attributes, tag gating",
-    "raw": "`/ue-action-system` ⊘ | Lightweight GAS-like action/buff system — actions, effects, attributes, tag gating | `gameplay-programmer` | `ue-gas-specialist`, `systems-designer`"
+    "domain": "Lightweight GAS-like action/buff system — actions, effects, attributes, tag gating",
+    "owner": "gameplay-programmer",
+    "consultedBy": [
+      "ue-gas-specialist",
+      "systems-designer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat",
+      "prototype"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-action-system` ⊘ | Lightweight GAS-like action/buff system — actions, effects, attributes, tag gating | `gameplay-programmer` | `ue-gas-specialist`, `systems-designer` | `/dev-story`, `/team-combat`, `/prototype` | universal | ActionComponent, Action, buff, debuff, DoT, ActionEffect, GrantsTags/BlockedTags"
   },
   {
     "skill": "ue-character-movement",
-    "owner": "CharacterMovementComponent — movement modes, custom movement, network prediction",
-    "raw": "`/ue-character-movement` | CharacterMovementComponent — movement modes, custom movement, network prediction | `gameplay-programmer` | `network-programmer`, `ue-animation-specialist`"
+    "domain": "CharacterMovementComponent — movement modes, custom movement, network prediction",
+    "owner": "gameplay-programmer",
+    "consultedBy": [
+      "network-programmer",
+      "ue-animation-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-character-movement` | CharacterMovementComponent — movement modes, custom movement, network prediction | `gameplay-programmer` | `network-programmer`, `ue-animation-specialist` | `/dev-story`, `/team-combat` | universal | CMC, movement modes, PhysWalking, PhysCustom, custom movement, FSavedMove, network prediction, root motion, floor detection, step-up, LaunchCharacter"
   },
   {
     "skill": "ue-cpp-shooter-framework",
-    "owner": "C++ third-person shooter — character, weapons, items, enemy BT AI (non-GAS)",
-    "raw": "`/ue-cpp-shooter-framework` ⊘ | C++ third-person shooter — character, weapons, items, enemy BT AI (non-GAS) | `gameplay-programmer` | `ai-programmer`, `unreal-specialist`, `prototyper`"
+    "domain": "C++ third-person shooter — character, weapons, items, enemy BT AI (non-GAS)",
+    "owner": "gameplay-programmer",
+    "consultedBy": [
+      "ai-programmer",
+      "unreal-specialist",
+      "prototyper"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat",
+      "prototype"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-cpp-shooter-framework` ⊘ | C++ third-person shooter — character, weapons, items, enemy BT AI (non-GAS) | `gameplay-programmer` | `ai-programmer`, `unreal-specialist`, `prototyper` | `/dev-story`, `/team-combat`, `/prototype` | universal | TPS, ADS, crosshair spread, weapon fire, recoil, weapon swap, ammo/reload"
   },
   {
     "skill": "ue-gasp-mover-pipeline",
-    "owner": "Mover simulation layer — movement modes, transitions, input/sync state, rollback",
-    "raw": "`/ue-gasp-mover-pipeline` | Mover simulation layer — movement modes, transitions, input/sync state, rollback | `gameplay-programmer` | `network-programmer`, `ue-animation-specialist`"
+    "domain": "Mover simulation layer — movement modes, transitions, input/sync state, rollback",
+    "owner": "gameplay-programmer",
+    "consultedBy": [
+      "network-programmer",
+      "ue-animation-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gasp-mover-pipeline` | Mover simulation layer — movement modes, transitions, input/sync state, rollback | `gameplay-programmer` | `network-programmer`, `ue-animation-specialist` | `/dev-story`, `/architecture-decision` | universal | MoverComponent, custom movement mode, ProduceInput, MoverSyncState, rollback, CMC to Mover"
   },
   {
     "skill": "ue-input-system",
-    "owner": "Enhanced Input — actions, mapping contexts, triggers, modifiers, player input setup",
-    "raw": "`/ue-input-system` | Enhanced Input — actions, mapping contexts, triggers, modifiers, player input setup | `gameplay-programmer` | `ue-gas-specialist`, `ui-programmer`, `accessibility-specialist`"
+    "domain": "Enhanced Input — actions, mapping contexts, triggers, modifiers, player input setup",
+    "owner": "gameplay-programmer",
+    "consultedBy": [
+      "ue-gas-specialist",
+      "ui-programmer",
+      "accessibility-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-ui",
+      "ux-design"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-input-system` | Enhanced Input — actions, mapping contexts, triggers, modifiers, player input setup | `gameplay-programmer` | `ue-gas-specialist`, `ui-programmer`, `accessibility-specialist` | `/dev-story`, `/team-ui`, `/ux-design` | universal | InputAction, InputMappingContext, key binding, input triggers (Hold, Tap, Combo), modifiers (DeadZone, Swizzle), ETriggerEvent, gamepad/keyboard, …"
   },
   {
     "skill": "ue-physics-collision",
-    "owner": "Collision, traces, physics simulation, physical interactions",
-    "raw": "`/ue-physics-collision` | Collision, traces, physics simulation, physical interactions | `gameplay-programmer` | `engine-programmer`, `technical-artist`"
+    "domain": "Collision, traces, physics simulation, physical interactions",
+    "owner": "gameplay-programmer",
+    "consultedBy": [
+      "engine-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "code-review"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-physics-collision` | Collision, traces, physics simulation, physical interactions | `gameplay-programmer` | `engine-programmer`, `technical-artist` | `/dev-story`, `/code-review` | universal | Collision channels, LineTrace, sweep, overlap, hit result, OnHit, OnBeginOverlap, physics body, Chaos, physics simulation"
   },
   {
     "skill": "ue-projectiles",
-    "owner": "Projectiles and ranged attacks — ProjectileMovement, collision, pooling",
-    "raw": "`/ue-projectiles` | Projectiles and ranged attacks — ProjectileMovement, collision, pooling | `gameplay-programmer` | `technical-artist`, `network-programmer`"
+    "domain": "Projectiles and ranged attacks — ProjectileMovement, collision, pooling",
+    "owner": "gameplay-programmer",
+    "consultedBy": [
+      "technical-artist",
+      "network-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-projectiles` | Projectiles and ranged attacks — ProjectileMovement, collision, pooling | `gameplay-programmer` | `technical-artist`, `network-programmer` | `/dev-story`, `/team-combat` | universal | Projectile actor, ProjectileMovementComponent, hit vs overlap, impact VFX, server-authoritative damage, homing, projectile pooling, …"
   },
   {
     "skill": "ue-spawning-gamemode",
-    "owner": "GameMode-driven spawning — spawn directors, weighted tables, data-driven content",
-    "raw": "`/ue-spawning-gamemode` | GameMode-driven spawning — spawn directors, weighted tables, data-driven content | `gameplay-programmer` | `ai-programmer`, `systems-designer`, `level-designer`"
+    "domain": "GameMode-driven spawning — spawn directors, weighted tables, data-driven content",
+    "owner": "gameplay-programmer",
+    "consultedBy": [
+      "ai-programmer",
+      "systems-designer",
+      "level-designer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-level"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-spawning-gamemode` | GameMode-driven spawning — spawn directors, weighted tables, data-driven content | `gameplay-programmer` | `ai-programmer`, `systems-designer`, `level-designer` | `/dev-story`, `/team-level` | universal | Spawn director, waves, weighted random from a DataTable, RandomStream, EQS spawn points, Asset Manager, PrimaryDataAsset, async load"
   },
   {
     "skill": "ue-ai-combat-behavior",
-    "owner": "Combat AI wired to an ability/action system — custom BT tasks/services/decorators, EQS contexts",
-    "raw": "`/ue-ai-combat-behavior` | Combat AI wired to an ability/action system — custom BT tasks/services/decorators, EQS contexts | `ai-programmer` | `gameplay-programmer`, `ue-gas-specialist`"
+    "domain": "Combat AI wired to an ability/action system — custom BT tasks/services/decorators, EQS contexts",
+    "owner": "ai-programmer",
+    "consultedBy": [
+      "gameplay-programmer",
+      "ue-gas-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-ai-combat-behavior` | Combat AI wired to an ability/action system — custom BT tasks/services/decorators, EQS contexts | `ai-programmer` | `gameplay-programmer`, `ue-gas-specialist` | `/dev-story`, `/team-combat` | universal | Enemy AI, minion, bot, BTTask/BTService/BTDecorator, EnvQueryContext, AIController perception, chase/attack/flee, MonsterData"
   },
   {
     "skill": "ue-ai-navigation",
-    "owner": "AI — AIController, Behavior Tree, Blackboard, perception, EQS, State Tree, Smart Objects, NavMesh",
-    "raw": "`/ue-ai-navigation` | AI — AIController, Behavior Tree, Blackboard, perception, EQS, State Tree, Smart Objects, NavMesh | `ai-programmer` | `unreal-specialist`, `gameplay-programmer`, `level-designer`"
+    "domain": "AI — AIController, Behavior Tree, Blackboard, perception, EQS, State Tree, Smart Objects, NavMesh",
+    "owner": "ai-programmer",
+    "consultedBy": [
+      "unreal-specialist",
+      "gameplay-programmer",
+      "level-designer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat",
+      "team-level"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-ai-navigation` | AI — AIController, Behavior Tree, Blackboard, perception, EQS, State Tree, Smart Objects, NavMesh | `ai-programmer` | `unreal-specialist`, `gameplay-programmer`, `level-designer` | `/dev-story`, `/team-combat`, `/team-level` | universal | AIController, behavior tree, blackboard, AI perception, NavMesh, EQS, pathfinding, State Tree, Smart Objects"
   },
   {
     "skill": "ue-state-trees",
-    "owner": "State Tree — tasks, conditions, evaluators, schemas, transitions",
-    "raw": "`/ue-state-trees` | State Tree — tasks, conditions, evaluators, schemas, transitions | `ai-programmer` | `gameplay-programmer`, `unreal-specialist`"
+    "domain": "State Tree — tasks, conditions, evaluators, schemas, transitions",
+    "owner": "ai-programmer",
+    "consultedBy": [
+      "gameplay-programmer",
+      "unreal-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-combat",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-state-trees` | State Tree — tasks, conditions, evaluators, schemas, transitions | `ai-programmer` | `gameplay-programmer`, `unreal-specialist` | `/dev-story`, `/team-combat`, `/architecture-decision` | universal | StateTree, StateTreeTask, StateTreeCondition, StateTreeEvaluator, schema, FStateTreeExecutionContext, AI State Tree, Mass StateTree, …"
   },
   {
     "skill": "ue-async-threading",
-    "owner": "Async and threading — Tasks, TaskGraph, ParallelFor, futures, locks, game-thread dispatch",
-    "raw": "`/ue-async-threading` | Async and threading — Tasks, TaskGraph, ParallelFor, futures, locks, game-thread dispatch | `engine-programmer` | `gameplay-programmer`, `network-programmer`, `performance-analyst`"
+    "domain": "Async and threading — Tasks, TaskGraph, ParallelFor, futures, locks, game-thread dispatch",
+    "owner": "engine-programmer",
+    "consultedBy": [
+      "gameplay-programmer",
+      "network-programmer",
+      "performance-analyst"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "code-review",
+      "perf-profile"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-async-threading` | Async and threading — Tasks, TaskGraph, ParallelFor, futures, locks, game-thread dispatch | `engine-programmer` | `gameplay-programmer`, `network-programmer`, `performance-analyst` | `/dev-story`, `/code-review`, `/perf-profile` | universal | FRunnable, FAsyncTask, TaskGraph, UE::Tasks, ParallelFor, TFuture/TPromise, Async(), FCriticalSection, FRWLock, thread safety, game-thread dispatch"
   },
   {
     "skill": "ue-controlflows",
-    "owner": "ControlFlows plugin — sequencing multi-step async work without callback nesting",
-    "raw": "`/ue-controlflows` | ControlFlows plugin — sequencing multi-step async work without callback nesting | `engine-programmer` | `gameplay-programmer`, `ui-programmer`, `network-programmer`"
+    "domain": "ControlFlows plugin — sequencing multi-step async work without callback nesting",
+    "owner": "engine-programmer",
+    "consultedBy": [
+      "gameplay-programmer",
+      "ui-programmer",
+      "network-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-controlflows` | ControlFlows plugin — sequencing multi-step async work without callback nesting | `engine-programmer` | `gameplay-programmer`, `ui-programmer`, `network-programmer` | `/dev-story` | universal | FControlFlow, QueueStep, QueueWait, QueueConcurrentFlows, ContinueFlow, loading/login/init pipelines"
   },
   {
     "skill": "ue-data-assets-tables",
-    "owner": "Data Assets, Data Tables, soft references, Asset Manager, async loading",
-    "raw": "`/ue-data-assets-tables` | Data Assets, Data Tables, soft references, Asset Manager, async loading | `engine-programmer` | `gameplay-programmer`, `systems-designer`"
+    "domain": "Data Assets, Data Tables, soft references, Asset Manager, async loading",
+    "owner": "engine-programmer",
+    "consultedBy": [
+      "gameplay-programmer",
+      "systems-designer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "code-review",
+      "lyra-bootstrap"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-data-assets-tables` | Data Assets, Data Tables, soft references, Asset Manager, async loading | `engine-programmer` | `gameplay-programmer`, `systems-designer` | `/dev-story`, `/code-review`, `/lyra-bootstrap` | universal | DataAsset, PrimaryDataAsset, DataTable, soft/hard references, TSoftObjectPtr, async loading, Asset Manager, StreamableManager"
   },
   {
     "skill": "ue-mass-entity",
-    "owner": "Mass Entity — fragments, processors, observers, crowds",
-    "raw": "`/ue-mass-entity` | Mass Entity — fragments, processors, observers, crowds | `engine-programmer` | `ai-programmer`, `performance-analyst`"
+    "domain": "Mass Entity — fragments, processors, observers, crowds",
+    "owner": "engine-programmer",
+    "consultedBy": [
+      "ai-programmer",
+      "performance-analyst"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "perf-profile",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-mass-entity` | Mass Entity — fragments, processors, observers, crowds | `engine-programmer` | `ai-programmer`, `performance-analyst` | `/dev-story`, `/perf-profile`, `/architecture-decision` | universal | MassEntity, MassProcessor, MassFragment, MassTag, MassObserver, MassSpawner, MassCrowd, FMassEntityQuery, ForEachEntityChunk, ISM crowds"
   },
   {
     "skill": "ue-memory-stack",
-    "owner": "FMemStack / FMemMark — per-thread scratch allocation for hot paths",
-    "raw": "`/ue-memory-stack` | FMemStack / FMemMark — per-thread scratch allocation for hot paths | `engine-programmer` | `performance-analyst`"
+    "domain": "FMemStack / FMemMark — per-thread scratch allocation for hot paths",
+    "owner": "engine-programmer",
+    "consultedBy": [
+      "performance-analyst"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "perf-profile"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-memory-stack` | FMemStack / FMemMark — per-thread scratch allocation for hot paths | `engine-programmer` | `performance-analyst` | `/dev-story`, `/perf-profile` | universal | FMemStack, FMemMark, TMemStackAllocator, scratch allocator, per-frame allocation, allocation churn in hot paths"
   },
   {
     "skill": "ue-save-game-system",
-    "owner": "Save/load of progress and world state — save subsystem, USaveGame, actor state",
-    "raw": "`/ue-save-game-system` | Save/load of progress and world state — save subsystem, USaveGame, actor state | `engine-programmer` | `gameplay-programmer`, `security-engineer`"
+    "domain": "Save/load of progress and world state — save subsystem, USaveGame, actor state",
+    "owner": "engine-programmer",
+    "consultedBy": [
+      "gameplay-programmer",
+      "security-engineer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "security-audit"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-save-game-system` | Save/load of progress and world state — save subsystem, USaveGame, actor state | `engine-programmer` | `gameplay-programmer`, `security-engineer` | `/dev-story`, `/security-audit` | universal | SaveGame subsystem, USaveGame, UPROPERTY(SaveGame), FMemoryWriter, SaveGameToSlot, persisting actors, checkpoint, saved variables not restoring"
   },
   {
     "skill": "ue-serialization-savegames",
-    "owner": "Serialization — FArchive, custom Serialize, versioning, save persistence",
-    "raw": "`/ue-serialization-savegames` | Serialization — FArchive, custom Serialize, versioning, save persistence | `engine-programmer` | `gameplay-programmer`, `security-engineer`"
+    "domain": "Serialization — FArchive, custom Serialize, versioning, save persistence",
+    "owner": "engine-programmer",
+    "consultedBy": [
+      "gameplay-programmer",
+      "security-engineer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "security-audit"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-serialization-savegames` | Serialization — FArchive, custom Serialize, versioning, save persistence | `engine-programmer` | `gameplay-programmer`, `security-engineer` | `/dev-story`, `/security-audit` | universal | FArchive, serialization, USaveGame, SaveGameToSlot, save slots, multi-user saves, persisting data, config"
   },
   {
     "skill": "ue-thirdparty-library",
-    "owner": "Prebuilt native libraries as plugins — external modules, runtime DLL staging",
-    "raw": "`/ue-thirdparty-library` | Prebuilt native libraries as plugins — external modules, runtime DLL staging | `ue-pipeline-plugin-specialist` | `engine-programmer`, `devops-engineer`, `security-engineer`"
+    "domain": "Prebuilt native libraries as plugins — external modules, runtime DLL staging",
+    "owner": "ue-pipeline-plugin-specialist",
+    "consultedBy": [
+      "engine-programmer",
+      "devops-engineer",
+      "security-engineer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-release"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-thirdparty-library` | Prebuilt native libraries as plugins — external modules, runtime DLL staging | `ue-pipeline-plugin-specialist` | `engine-programmer`, `devops-engineer`, `security-engineer` | `/dev-story`, `/team-release` | universal | ModuleType.External, PublicAdditionalLibraries, PublicDelayLoadDLLs, RuntimeDependencies, DLL copy, Windows.h conflicts, missing DLL after packaging"
   },
   {
     "skill": "ue-world-level-streaming",
-    "owner": "World Partition, level streaming, travel, data layers, level instances; level and open-world building — OFPA, landscape sizing, foliage, PCG, HLOD (`references/scenario-world-building/`)",
-    "raw": "`/ue-world-level-streaming` | World Partition, level streaming, travel, data layers, level instances; level and open-world building — OFPA, landscape sizing, foliage, PCG, HLOD (`references/scenario-world-building/`) | `engine-programmer` | `level-designer`, `network-programmer`"
+    "domain": "World Partition, level streaming, travel, data layers, level instances; level and open-world building — OFPA, landscape sizing, foliage, PCG, HLOD (`references/scenario-world-building/`)",
+    "owner": "engine-programmer",
+    "consultedBy": [
+      "level-designer",
+      "network-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-level",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-world-level-streaming` | World Partition, level streaming, travel, data layers, level instances; level and open-world building — OFPA, landscape sizing, foliage, PCG, HLOD (`references/scenario-world-building/`) | `engine-programmer` | `level-designer`, `network-programmer` | `/dev-story`, `/team-level`, `/architecture-decision` | universal | World Partition, OFPA, level streaming, OpenLevel, ServerTravel, seamless travel, data layers, level instances, sub-levels, open world, HLOD, landscape size, foliage"
   },
   {
     "skill": "ue-http-json",
-    "owner": "HTTP/REST, SSE streaming, uploads and JSON serialization for external services",
-    "raw": "`/ue-http-json` | HTTP/REST, SSE streaming, uploads and JSON serialization for external services | `network-programmer` | `tools-programmer`, `security-engineer`"
+    "domain": "HTTP/REST, SSE streaming, uploads and JSON serialization for external services",
+    "owner": "network-programmer",
+    "consultedBy": [
+      "tools-programmer",
+      "security-engineer"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-http-json` | HTTP/REST, SSE streaming, uploads and JSON serialization for external services | `network-programmer` | `tools-programmer`, `security-engineer` | `/dev-story` | universal | FHttpModule, IHttpRequest, SSE/LLM streaming, file upload, OnRequestProgress64, FJsonObjectConverter, TJsonReader/Writer, async Blueprint nodes"
   },
   {
     "skill": "ue-websocket-tcp",
-    "owner": "WebSocket clients/servers, raw TCP sockets, custom protocols, heartbeat and reconnect",
-    "raw": "`/ue-websocket-tcp` | WebSocket clients/servers, raw TCP sockets, custom protocols, heartbeat and reconnect | `network-programmer` | `security-engineer`"
+    "domain": "WebSocket clients/servers, raw TCP sockets, custom protocols, heartbeat and reconnect",
+    "owner": "network-programmer",
+    "consultedBy": [
+      "security-engineer"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-websocket-tcp` | WebSocket clients/servers, raw TCP sockets, custom protocols, heartbeat and reconnect | `network-programmer` | `security-engineer` | `/dev-story` | universal | IWebSocket, FWebSocketsModule, WebSocket server, FSocket, FTcpSocketBuilder, ISocketSubsystem, framing, heartbeat, reconnect, connection threads"
   },
   {
     "skill": "ue-engine-shader-modification",
-    "owner": "Engine shading source — custom shading models, G-buffer packing, engine forks (ADR first)",
-    "raw": "`/ue-engine-shader-modification` | Engine shading source — custom shading models, G-buffer packing, engine forks (ADR first) | `ue-render-pipeline-specialist` | `technical-artist`, `engine-programmer`, `technical-director`"
+    "domain": "Engine shading source — custom shading models, G-buffer packing, engine forks (ADR first)",
+    "owner": "ue-render-pipeline-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "engine-programmer",
+      "technical-director"
+    ],
+    "dispatchedBy": [
+      "architecture-decision",
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-engine-shader-modification` | Engine shading source — custom shading models, G-buffer packing, engine forks (ADR first) | `ue-render-pipeline-specialist` | `technical-artist`, `engine-programmer`, `technical-director` | `/architecture-decision` (required before any engine fork), `/dev-story` | universal | ShadingModels.ush, BRDF.ush, custom shading model, GBuffer CustomData, custom material output pins, toon/NPR in the deferred renderer, …"
   },
   {
     "skill": "ue-gaussian-splatting-renderer",
-    "owner": "Gaussian splatting and massive point datasets rendered inside UE",
-    "raw": "`/ue-gaussian-splatting-renderer` | Gaussian splatting and massive point datasets rendered inside UE | `ue-render-plugin-specialist` | `technical-artist`, `engine-programmer`"
+    "domain": "Gaussian splatting and massive point datasets rendered inside UE",
+    "owner": "ue-render-plugin-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gaussian-splatting-renderer` | Gaussian splatting and massive point datasets rendered inside UE | `ue-render-plugin-specialist` | `technical-artist`, `engine-programmer` | `/dev-story`, `/architecture-decision` | universal | 3DGS, 4DGS, splats, point cloud, FPrimitiveSceneProxy, GetDynamicMeshElements, volumetric video"
   },
   {
     "skill": "ue-gpu-driven-rendering",
-    "owner": "GPU-driven rendering — indirect draw, compute culling, bindless (the architecture under Nanite)",
-    "raw": "`/ue-gpu-driven-rendering` | GPU-driven rendering — indirect draw, compute culling, bindless (the architecture under Nanite) | `ue-render-plugin-specialist` | `technical-artist`, `engine-programmer`, `performance-analyst`"
+    "domain": "GPU-driven rendering — indirect draw, compute culling, bindless (the architecture under Nanite)",
+    "owner": "ue-render-plugin-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "engine-programmer",
+      "performance-analyst"
+    ],
+    "dispatchedBy": [
+      "perf-profile",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-gpu-driven-rendering` | GPU-driven rendering — indirect draw, compute culling, bindless (the architecture under Nanite) | `ue-render-plugin-specialist` | `technical-artist`, `engine-programmer`, `performance-analyst` | `/perf-profile`, `/architecture-decision` | universal | Indirect draw, ExecuteIndirect, GPU/compute culling, bindless, meshlet, cluster culling, Nanite internals, draw-call bottleneck, BVH build"
   },
   {
     "skill": "ue-materials-rendering",
-    "owner": "Materials, instances, MIDs, post-process materials, render targets, decals; material-asset authoring and Substrate; master-material kits, permutations, texture compression (`references/scenario-materials/`); lighting units, exposure, Lumen practice (`references/scenario-lighting-rendering/`)",
-    "raw": "`/ue-materials-rendering` | Materials, instances, MIDs, post-process materials, render targets, decals; material-asset authoring and Substrate; master-material kits, permutations, texture compression (`references/scenario-materials/`); lighting units, exposure, Lumen practice (`references/scenario-lighting-rendering/`) | `ue-materials-specialist` | `technical-artist`, `gameplay-programmer`, `art-director`"
+    "domain": "Materials, instances, MIDs, post-process materials, render targets, decals; material-asset authoring and Substrate; master-material kits, permutations, texture compression (`references/scenario-materials/`); lighting units, exposure, Lumen practice (`references/scenario-lighting-rendering/`)",
+    "owner": "ue-materials-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "gameplay-programmer",
+      "art-director"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-materials-rendering` | Materials, instances, MIDs, post-process materials, render targets, decals; material-asset authoring and Substrate; master-material kits, permutations, texture compression (`references/scenario-materials/`); lighting units, exposure, Lumen practice (`references/scenario-lighting-rendering/`) | `ue-materials-specialist` | `technical-artist`, `gameplay-programmer`, `art-director` | `/dev-story`, `/team-polish` | universal | Material, material instance, MID, material graph, material compile error, Substrate, Slab, texture compression, post-process, render target, decal, Nanite, Lumen, exposure"
   },
   {
     "skill": "ue-megalights",
-    "owner": "MegaLights — many shadow-casting lights, stochastic sampling, cost model",
-    "raw": "`/ue-megalights` | MegaLights — many shadow-casting lights, stochastic sampling, cost model | `ue-render-pipeline-specialist` | `technical-artist`, `performance-analyst`"
+    "domain": "MegaLights — many shadow-casting lights, stochastic sampling, cost model",
+    "owner": "ue-render-pipeline-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "performance-analyst"
+    ],
+    "dispatchedBy": [
+      "perf-profile",
+      "team-polish",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-megalights` | MegaLights — many shadow-casting lights, stochastic sampling, cost model | `ue-render-pipeline-specialist` | `technical-artist`, `performance-analyst` | `/perf-profile`, `/team-polish`, `/architecture-decision` | universal | MegaLights, r.MegaLights.*, many shadow-casting lights, light complexity, adding lights tanks framerate, MegaLights vs Lumen vs shadow maps"
   },
   {
     "skill": "ue-mobile-tbdr-perf",
-    "owner": "Tile-based (mobile/Quest) GPU reasoning and shader-level optimization",
-    "raw": "`/ue-mobile-tbdr-perf` | Tile-based (mobile/Quest) GPU reasoning and shader-level optimization | `ue-materials-specialist` | `technical-artist`, `performance-analyst`"
+    "domain": "Tile-based (mobile/Quest) GPU reasoning and shader-level optimization",
+    "owner": "ue-materials-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "performance-analyst"
+    ],
+    "dispatchedBy": [
+      "perf-profile",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-mobile-tbdr-perf` | Tile-based (mobile/Quest) GPU reasoning and shader-level optimization | `ue-materials-specialist` | `technical-artist`, `performance-analyst` | `/perf-profile`, `/team-polish` | universal | TBDR, bandwidth, load/store actions, MSAA on mobile, Early-Z, HSR, discard cost, occupancy, register pressure, shader ISA."
   },
   {
     "skill": "ue-niagara-compute-integration",
-    "owner": "Niagara consuming custom RDG compute buffers",
-    "raw": "`/ue-niagara-compute-integration` | Niagara consuming custom RDG compute buffers | `ue-niagara-specialist` | `technical-artist`, `engine-programmer`"
+    "domain": "Niagara consuming custom RDG compute buffers",
+    "owner": "ue-niagara-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-niagara-compute-integration` | Niagara consuming custom RDG compute buffers | `ue-niagara-specialist` | `technical-artist`, `engine-programmer` | `/dev-story` | universal | UNiagaraDataInterface, custom NDI, GetFunctionHLSL, FNiagaraDataInterfaceProxy, StructuredBuffer to Niagara, boids/SPH sims"
   },
   {
     "skill": "ue-niagara-effects",
-    "owner": "Niagara VFX from C++ — systems, components, parameters, pooling; effect design and critique, VFX budgets, Chaos destruction (`references/scenario-vfx/`); editor authoring through ue-mcp (`references/ue-mcp-niagara.md`)",
-    "raw": "`/ue-niagara-effects` | Niagara VFX from C++ — systems, components, parameters, pooling; effect design and critique, VFX budgets, Chaos destruction (`references/scenario-vfx/`); editor authoring through ue-mcp (`references/ue-mcp-niagara.md`) | `ue-niagara-specialist` | `technical-artist`, `gameplay-programmer`, `sound-designer`"
+    "domain": "Niagara VFX from C++ — systems, components, parameters, pooling; effect design and critique, VFX budgets, Chaos destruction (`references/scenario-vfx/`); editor authoring through ue-mcp (`references/ue-mcp-niagara.md`)",
+    "owner": "ue-niagara-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "gameplay-programmer",
+      "sound-designer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish",
+      "team-combat"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-niagara-effects` | Niagara VFX from C++ — systems, components, parameters, pooling; effect design and critique, VFX budgets, Chaos destruction (`references/scenario-vfx/`); editor authoring through ue-mcp (`references/ue-mcp-niagara.md`) | `ue-niagara-specialist` | `technical-artist`, `gameplay-programmer`, `sound-designer` | `/dev-story`, `/team-polish`, `/team-combat` | universal | Niagara system/emitter/component, spawning effects, Niagara parameters, module inputs, data interfaces, OnSystemFinished, VFX performance, Chaos destruction"
   },
   {
     "skill": "ue-procedural-generation",
-    "owner": "Procedural generation — PCG, procedural meshes, Geometry Script, instancing, splines, noise, landscapes and RVT",
-    "raw": "`/ue-procedural-generation` | Procedural generation — PCG, procedural meshes, Geometry Script, instancing, splines, noise, landscapes and RVT | `ue-pcg-specialist` | `technical-artist`, `level-designer`, `engine-programmer`"
+    "domain": "Procedural generation — PCG, procedural meshes, Geometry Script, instancing, splines, noise, landscapes and RVT",
+    "owner": "ue-pcg-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "level-designer",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-level",
+      "prototype"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-procedural-generation` | Procedural generation — PCG, procedural meshes, Geometry Script, instancing, splines, noise, landscapes and RVT | `ue-pcg-specialist` | `technical-artist`, `level-designer`, `engine-programmer` | `/dev-story`, `/team-level`, `/prototype` | universal | The PCG framework, PCG zero instances, ProceduralMesh, Geometry Script, mesh boolean, HISM, instanced meshes, splines, noise, landscape, heightmap, RVT, terrain or dungeon generation"
   },
   {
     "skill": "ue-rdg-compute-shaders",
-    "owner": "RDG compute / global shaders, parameter structs, GPU readback",
-    "raw": "`/ue-rdg-compute-shaders` | RDG compute / global shaders, parameter structs, GPU readback | `ue-render-plugin-specialist` | `technical-artist`, `engine-programmer`"
+    "domain": "RDG compute / global shaders, parameter structs, GPU readback",
+    "owner": "ue-render-plugin-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "perf-profile"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-rdg-compute-shaders` | RDG compute / global shaders, parameter structs, GPU readback | `ue-render-plugin-specialist` | `technical-artist`, `engine-programmer` | `/dev-story`, `/perf-profile` | universal | Compute shader, FGlobalShader, BEGIN_SHADER_PARAMETER_STRUCT, RDG buffer UAV/SRV, FComputeShaderUtils::AddPass, .usf dispatch, GPU readback"
   },
   {
     "skill": "ue-realtime-gi-landscape",
-    "owner": "Real-time GI strategy — where Lumen sits among GI techniques",
-    "raw": "`/ue-realtime-gi-landscape` | Real-time GI strategy — where Lumen sits among GI techniques | `ue-render-pipeline-specialist` | `technical-artist`, `technical-director`, `performance-analyst`"
+    "domain": "Real-time GI strategy — where Lumen sits among GI techniques",
+    "owner": "ue-render-pipeline-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "technical-director",
+      "performance-analyst"
+    ],
+    "dispatchedBy": [
+      "architecture-decision",
+      "perf-profile"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-realtime-gi-landscape` | Real-time GI strategy — where Lumen sits among GI techniques | `ue-render-pipeline-specialist` | `technical-artist`, `technical-director`, `performance-analyst` | `/architecture-decision`, `/perf-profile` | universal | Global illumination, Lumen, ReSTIR, Radiance Cascades, DDGI, probes, VXGI, SSGI, bake vs dynamic, denoiser"
   },
   {
     "skill": "ue-scene-view-extension",
-    "owner": "SceneViewExtension render passes — post-process, G-buffer reads, screen-space effects",
-    "raw": "`/ue-scene-view-extension` | SceneViewExtension render passes — post-process, G-buffer reads, screen-space effects | `ue-render-plugin-specialist` | `technical-artist`, `engine-programmer`"
+    "domain": "SceneViewExtension render passes — post-process, G-buffer reads, screen-space effects",
+    "owner": "ue-render-plugin-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish",
+      "perf-profile"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-scene-view-extension` | SceneViewExtension render passes — post-process, G-buffer reads, screen-space effects | `ue-render-plugin-specialist` | `technical-artist`, `engine-programmer` | `/dev-story`, `/team-polish`, `/perf-profile` | universal | FSceneViewExtensionBase, SubscribeToPostProcessingPass, custom post-process pass, reading the G-buffer, screen-space effects, SceneColor"
   },
   {
     "skill": "ue-sequencer-cinematics",
-    "owner": "Sequencer, cinematics, cameras, sequencer events, Movie Render Queue; editor-side camera moves, black-render triage, bindings; trailer and short-film production, Movie Render Graph, ACES/OCIO (`references/scenario-cinematics/`)",
-    "raw": "`/ue-sequencer-cinematics` | Sequencer, cinematics, cameras, sequencer events, Movie Render Queue; editor-side camera moves, black-render triage, bindings; trailer and short-film production, Movie Render Graph, ACES/OCIO (`references/scenario-cinematics/`) | `technical-artist` | `narrative-director`, `gameplay-programmer`, `level-designer`"
+    "domain": "Sequencer, cinematics, cameras, sequencer events, Movie Render Queue; editor-side camera moves, black-render triage, bindings; trailer and short-film production, Movie Render Graph, ACES/OCIO (`references/scenario-cinematics/`)",
+    "owner": "technical-artist",
+    "consultedBy": [
+      "narrative-director",
+      "gameplay-programmer",
+      "level-designer"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-narrative",
+      "team-level"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-sequencer-cinematics` | Sequencer, cinematics, cameras, sequencer events, Movie Render Queue; editor-side camera moves, black-render triage, bindings; trailer and short-film production, Movie Render Graph, ACES/OCIO (`references/scenario-cinematics/`) | `technical-artist` | `narrative-director`, `gameplay-programmer`, `level-designer` | `/dev-story`, `/team-narrative`, `/team-level` | universal | Sequencer, LevelSequence, cutscene, trailer, cinematic camera, camera move, Camera Cuts, broken binding, renders black, movie scene, sequencer events, Movie Render Queue/Graph"
   },
   {
     "skill": "ue-stylized-render-pipeline",
-    "owner": "Stylized / NPR render pipeline direction — the escalation ladder material → SVE → RDG → engine shading",
-    "raw": "`/ue-stylized-render-pipeline` | Stylized / NPR render pipeline direction — the escalation ladder material → SVE → RDG → engine shading | `ue-render-pipeline-specialist` | `technical-artist`, `lead-programmer`, `technical-director`"
+    "domain": "Stylized / NPR render pipeline direction — the escalation ladder material → SVE → RDG → engine shading",
+    "owner": "ue-render-pipeline-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "lead-programmer",
+      "technical-director"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish",
+      "architecture-decision"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-stylized-render-pipeline` | Stylized / NPR render pipeline direction — the escalation ladder material → SVE → RDG → engine shading | `ue-render-pipeline-specialist` | `technical-artist`, `lead-programmer`, `technical-director` | `/dev-story`, `/team-polish`, `/architecture-decision` | universal | NPR, toon/cel, outline, halftone, watercolor, art style"
   },
   {
     "skill": "ue-toon-character-shading",
-    "owner": "Character cel/toon shading craft — faces, silhouettes, anime read",
-    "raw": "`/ue-toon-character-shading` | Character cel/toon shading craft — faces, silhouettes, anime read | `ue-materials-specialist` | `technical-artist`, `art-director`"
+    "domain": "Character cel/toon shading craft — faces, silhouettes, anime read",
+    "owner": "ue-materials-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "art-director"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-toon-character-shading` | Character cel/toon shading craft — faces, silhouettes, anime read | `ue-materials-specialist` | `technical-artist`, `art-director` | `/dev-story`, `/team-polish` | universal | SDF face shadow, ramp/LUT lighting, inverted hull outline, line width, vertex normal editing, smoothed normals, hair shadow on face, Substrate Toon"
   },
   {
     "skill": "ue-virtual-shadow-maps",
-    "owner": "Virtual Shadow Maps internals and diagnosis",
-    "raw": "`/ue-virtual-shadow-maps` | Virtual Shadow Maps internals and diagnosis | `ue-render-pipeline-specialist` | `technical-artist`, `performance-analyst`, `engine-programmer`"
+    "domain": "Virtual Shadow Maps internals and diagnosis",
+    "owner": "ue-render-pipeline-specialist",
+    "consultedBy": [
+      "technical-artist",
+      "performance-analyst",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "perf-profile",
+      "team-polish"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-virtual-shadow-maps` | Virtual Shadow Maps internals and diagnosis | `ue-render-pipeline-specialist` | `technical-artist`, `performance-analyst`, `engine-programmer` | `/perf-profile`, `/team-polish` | universal | VSM, r.Shadow.Virtual.*, page pool, clipmap, cache invalidation, slow shadows when the sun rotates, page pool overflow, shadow flicker, VSM vs CSM."
   },
   {
     "skill": "ue-editor-tools",
-    "owner": "Editor extensions — utility widgets, detail customization, editor modes, UToolMenus; scripted import and content organisation; execution channels — Editor Python, headless jobs, Remote Control, UAT — (`references/scenario-expert/`) and bulk import, validators, BuildCookRun (`references/scenario-pipeline-automation/`); toolkit in `tools/scenario-unreal/",
-    "raw": "`/ue-editor-tools` | Editor extensions — utility widgets, detail customization, editor modes, UToolMenus; scripted import and content organisation; execution channels — Editor Python, headless jobs, Remote Control, UAT — (`references/scenario-expert/`) and bulk import, validators, BuildCookRun (`references/scenario-pipeline-automation/`); toolkit in `tools/scenario-unreal/` | `ue-asset-pipeline-specialist` | `tools-programmer`, `unreal-specialist`"
+    "domain": "Editor extensions — utility widgets, detail customization, editor modes, UToolMenus; scripted import and content organisation; execution channels — Editor Python, headless jobs, Remote Control, UAT — (`references/scenario-expert/`) and bulk import, validators, BuildCookRun (`references/scenario-pipeline-automation/`); toolkit in `tools/scenario-unreal/`",
+    "owner": "ue-asset-pipeline-specialist",
+    "consultedBy": [
+      "tools-programmer",
+      "unreal-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-editor-tools` | Editor extensions — utility widgets, detail customization, editor modes, UToolMenus; scripted import and content organisation; execution channels — Editor Python, headless jobs, Remote Control, UAT — (`references/scenario-expert/`) and bulk import, validators, BuildCookRun (`references/scenario-pipeline-automation/`); toolkit in `tools/scenario-unreal/` | `ue-asset-pipeline-specialist` | `tools-programmer`, `unreal-specialist` | `/dev-story` | universal | Editor utility widget, Blutility, detail customization, editor mode, UToolMenus, Editor Python, -run=pythonscript, asset import, batch rename, redirectors, migrate, BuildCookRun"
   },
   {
     "skill": "ue-mcp-skill-sync",
-    "owner": "Syncing local skills to and from editor AgentSkill assets over MCP, and authoring Agent Skills (UAsset or Python)",
-    "raw": "`/ue-mcp-skill-sync` | Syncing local skills to and from editor AgentSkill assets over MCP, and authoring Agent Skills (UAsset or Python) | `tools-programmer` | `unreal-specialist`"
+    "domain": "Syncing local skills to and from editor AgentSkill assets over MCP, and authoring Agent Skills (UAsset or Python)",
+    "owner": "tools-programmer",
+    "consultedBy": [
+      "unreal-specialist"
+    ],
+    "dispatchedBy": [],
+    "tier": "pipeline",
+    "raw": "`/ue-mcp-skill-sync` | Syncing local skills to and from editor AgentSkill assets over MCP, and authoring Agent Skills (UAsset or Python) | `tools-programmer` | `unreal-specialist` | direct only | pipeline | AgentSkillToolset, CreateSkill, UpdateSkill, push skills into UE, write an Agent Skill"
   },
   {
     "skill": "ue-slate-standalone-program",
-    "owner": "Standalone desktop programs on UE — Program targets and a hand-written Slate loop",
-    "raw": "`/ue-slate-standalone-program` | Standalone desktop programs on UE — Program targets and a hand-written Slate loop | `tools-programmer` | `unreal-specialist`"
+    "domain": "Standalone desktop programs on UE — Program targets and a hand-written Slate loop",
+    "owner": "tools-programmer",
+    "consultedBy": [
+      "unreal-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-slate-standalone-program` | Standalone desktop programs on UE — Program targets and a hand-written Slate loop | `tools-programmer` | `unreal-specialist` | `/dev-story` | universal | TargetType.Program, IMPLEMENT_APPLICATION, GEngineLoop.PreInit, Slate main loop, SCompoundWidget windows, FTabManager"
   },
   {
     "skill": "ue-toolset-authoring",
-    "owner": "MCP toolsets that build assets — AICallable UFUNCTIONs, Python tool registration, Epic's toolset conventions and tests",
-    "raw": "`/ue-toolset-authoring` | MCP toolsets that build assets — AICallable UFUNCTIONs, Python tool registration, Epic's toolset conventions and tests | `tools-programmer` | `unreal-specialist`"
+    "domain": "MCP toolsets that build assets — AICallable UFUNCTIONs, Python tool registration, Epic's toolset conventions and tests",
+    "owner": "tools-programmer",
+    "consultedBy": [
+      "unreal-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "pipeline",
+    "raw": "`/ue-toolset-authoring` | MCP toolsets that build assets — AICallable UFUNCTIONs, Python tool registration, Epic's toolset conventions and tests | `tools-programmer` | `unreal-specialist` | `/dev-story` | pipeline | MCP cannot create assets, add MCP tools, AICallable, ToolsetDefinition, ToolCallTestCase"
   },
   {
     "skill": "ue-uasset-forensics",
-    "owner": "Reading .uasset binaries without the editor — graphs, components, dependencies, tooltips",
-    "raw": "`/ue-uasset-forensics` | Reading .uasset binaries without the editor — graphs, components, dependencies, tooltips | `ue-asset-pipeline-specialist` | `tools-programmer`, `ue-animation-specialist`, `technical-artist`"
+    "domain": "Reading .uasset binaries without the editor — graphs, components, dependencies, tooltips",
+    "owner": "ue-asset-pipeline-specialist",
+    "consultedBy": [
+      "tools-programmer",
+      "ue-animation-specialist",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "reverse-document"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-uasset-forensics` | Reading .uasset binaries without the editor — graphs, components, dependencies, tooltips | `ue-asset-pipeline-specialist` | `tools-programmer`, `ue-animation-specialist`, `technical-artist` | `/dev-story`, `/reverse-document` | universal | Read uasset without the editor, inspect a blueprint offline, reverse-engineer an asset"
+  },
+  {
+    "skill": "ue5-mcp",
+    "domain": "Driving UE through MCP — Epic's call_tool dispatch and setup, the optional ue-mcp server (§0b, setup, workflow, Blueprint), gotchas, silent-fail edges, crash patterns, scene and Blueprint edits",
+    "owner": "tools-programmer",
+    "consultedBy": [
+      "unreal-specialist",
+      "ue-blueprint-specialist"
+    ],
+    "dispatchedBy": [
+      "dev-story"
+    ],
+    "tier": "pipeline",
+    "raw": "`/ue5-mcp` | Driving UE through MCP — Epic's call_tool dispatch and setup, the optional ue-mcp server (§0b, setup, workflow, Blueprint), gotchas, silent-fail edges, crash patterns, scene and Blueprint edits | `tools-programmer` | `unreal-specialist`, `ue-blueprint-specialist` | `/dev-story` | pipeline | When Unreal MCP tools are present (Epic's or ue-mcp's), on list_toolsets/call_tool, ue-mcp, .mcp.json, or editor automation; scene and Blueprint edits."
   },
   {
     "skill": "ue-performance-optimization",
-    "owner": "Runtime performance — bottleneck diagnosis and project audits, then Significance Manager, tick management, pooling; frame-rate rescue — honest captures, Insights, PSO stutter, scalability, before/after proof (`references/scenario-performance/`)",
-    "raw": "`/ue-performance-optimization` | Runtime performance — bottleneck diagnosis and project audits, then Significance Manager, tick management, pooling; frame-rate rescue — honest captures, Insights, PSO stutter, scalability, before/after proof (`references/scenario-performance/`) | `performance-analyst` | `gameplay-programmer`, `engine-programmer`"
+    "domain": "Runtime performance — bottleneck diagnosis and project audits, then Significance Manager, tick management, pooling; frame-rate rescue — honest captures, Insights, PSO stutter, scalability, before/after proof (`references/scenario-performance/`)",
+    "owner": "performance-analyst",
+    "consultedBy": [
+      "gameplay-programmer",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "perf-profile",
+      "team-polish",
+      "code-review"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-performance-optimization` | Runtime performance — bottleneck diagnosis and project audits, then Significance Manager, tick management, pooling; frame-rate rescue — honest captures, Insights, PSO stutter, scalability, before/after proof (`references/scenario-performance/`) | `performance-analyst` | `gameplay-programmer`, `engine-programmer` | `/perf-profile`, `/team-polish`, `/code-review` | universal | Which thread is the bottleneck, GPU-bound, stat unit, Insights, ShowFlag, PSO stutter, project audit, heavy assets, Significance Manager, actor pooling, spawn hitches, tick cost, frame spikes"
   },
   {
     "skill": "ue-testing-debugging",
-    "owner": "Automation, functional and spec tests, logging, debugging tools, crash reports and in-editor diagnostics",
-    "raw": "`/ue-testing-debugging` | Automation, functional and spec tests, logging, debugging tools, crash reports and in-editor diagnostics | `qa-tester` | `qa-lead`, `gameplay-programmer`, `engine-programmer`"
+    "domain": "Automation, functional and spec tests, logging, debugging tools, crash reports and in-editor diagnostics",
+    "owner": "qa-tester",
+    "consultedBy": [
+      "qa-lead",
+      "gameplay-programmer",
+      "engine-programmer"
+    ],
+    "dispatchedBy": [
+      "test-setup",
+      "test-helpers",
+      "dev-story",
+      "team-qa"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-testing-debugging` | Automation, functional and spec tests, logging, debugging tools, crash reports and in-editor diagnostics | `qa-tester` | `qa-lead`, `gameplay-programmer`, `engine-programmer` | `/test-setup`, `/test-helpers`, `/dev-story`, `/team-qa` | universal | Automation tests, functional tests, UE_LOG, log categories, check/ensure, DrawDebug, console commands, stat commands, Unreal Insights, profiling, crash report, ZenServer, editor Python"
   },
   {
     "skill": "ue-build",
-    "owner": "UBT compile + Automation test gate with error triage — the code-story verification loop",
-    "raw": "`/ue-build` | UBT compile + Automation test gate with error triage — the code-story verification loop | `devops-engineer` | `lead-programmer`, `gameplay-programmer`, `engine-programmer`, `ai-programmer`, `network-programmer`, `ui-programmer`, `tools-programmer`, `technical-artist`"
+    "domain": "UBT compile + Automation test gate with error triage — the code-story verification loop",
+    "owner": "devops-engineer",
+    "consultedBy": [
+      "lead-programmer",
+      "gameplay-programmer",
+      "engine-programmer",
+      "ai-programmer",
+      "network-programmer",
+      "ui-programmer",
+      "tools-programmer",
+      "technical-artist"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "smoke-check",
+      "team-qa",
+      "test-setup"
+    ],
+    "tier": "pipeline",
+    "raw": "`/ue-build` | UBT compile + Automation test gate with error triage — the code-story verification loop | `devops-engineer` | `lead-programmer`, `gameplay-programmer`, `engine-programmer`, `ai-programmer`, `network-programmer`, `ui-programmer`, `tools-programmer`, `technical-artist` | `/dev-story`, `/smoke-check`, `/team-qa`, `/test-setup` | pipeline | Build, compile, UBT, compile error, link error, run tests"
   },
   {
     "skill": "ue-anti-cheat-surface",
-    "owner": "UE attack surface and server-authority design constraints",
-    "raw": "`/ue-anti-cheat-surface` ⚠️ UNVERIFIED | UE attack surface and server-authority design constraints | `security-engineer` | `network-programmer`, `ue-replication-specialist`"
+    "domain": "UE attack surface and server-authority design constraints",
+    "owner": "security-engineer",
+    "consultedBy": [
+      "network-programmer",
+      "ue-replication-specialist"
+    ],
+    "dispatchedBy": [
+      "security-audit",
+      "team-release"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-anti-cheat-surface` ⚠️ UNVERIFIED | UE attack surface and server-authority design constraints | `security-engineer` | `network-programmer`, `ue-replication-specialist` | `/security-audit`, `/team-release` | universal | Anti-cheat, tamper, exploit, trust boundary, server authority, pak encryption, SDK dumper, UE4SS, save tampering, Shipping hardening"
   },
   {
     "skill": "ue-audio-system",
-    "owner": "Audio — UAudioComponent, SoundCue, MetaSound, attenuation, submix, concurrency",
-    "raw": "`/ue-audio-system` ⚠️ PARTIAL | Audio — UAudioComponent, SoundCue, MetaSound, attenuation, submix, concurrency | `sound-designer` | `gameplay-programmer`, `audio-director`"
+    "domain": "Audio — UAudioComponent, SoundCue, MetaSound, attenuation, submix, concurrency",
+    "owner": "sound-designer",
+    "consultedBy": [
+      "gameplay-programmer",
+      "audio-director"
+    ],
+    "dispatchedBy": [
+      "dev-story",
+      "team-audio"
+    ],
+    "tier": "universal",
+    "raw": "`/ue-audio-system` ⚠️ PARTIAL | Audio — UAudioComponent, SoundCue, MetaSound, attenuation, submix, concurrency | `sound-designer` | `gameplay-programmer`, `audio-director` | `/dev-story`, `/team-audio` | universal | UAudioComponent, PlaySoundAtLocation, SoundCue, MetaSound, attenuation, submix, concurrency, spatial audio, music system, SFX."
   }
 ]

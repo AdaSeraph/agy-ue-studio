@@ -56,7 +56,7 @@ does not say what it checked, so it counts for none of the three, as
 reading every ADR to trace the graph by hand — a manual trace across a dozen ADRs
 eventually misses an edge; the script cannot:
 ```
-Bash: bash scripts/studio/adr-dep-graph.sh
+Run: bash scripts/studio/adr-dep-graph.sh
 ```
 It prints `ADRS`, `EDGES` (one `adr-A -> adr-B` per Depends-On reference),
 `NO_DEPS_SECTION` (ADRs with no Depends On), `UNFILLED_DEPS` (a Depends On row

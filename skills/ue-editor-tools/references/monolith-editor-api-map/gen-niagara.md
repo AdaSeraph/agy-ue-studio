@@ -12,7 +12,7 @@
 > **In this template.** Read `README.md` in this folder first — it is the curated intent → API dictionary;
 > this file is the evidence behind it. Monolith is **not installed** by the studio (`/ue5-mcp`
 > `references/mcp-server-landscape.md`); the action names matter only if a project adopts it by ADR.
-> Find an action with Grep (`^\| \`name\``) and read that range.
+> Find an action with `rg` / `grep_search` (`^\| \`name\``) and read that range.
 
 
 128 actions. `?` = optional param; `tx` = the handler opens an undo transaction; `—` = the handler was read and matched no engine call (pure reflection reads or JSON shaping); **NOT EXTRACTED** = the handler was not found, so nothing is known about it.

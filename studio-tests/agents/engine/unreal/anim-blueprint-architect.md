@@ -5,13 +5,13 @@
 - **Domain**: AnimLoco architecture, generated Animation Blueprints, traversal Chooser wiring, linked overlays, and combat combo slots.
 - **Owns**: `/anim-architect`.
 - **Coordinates with**: `ue-animation-specialist`, `ue-blueprint-specialist`, gameplay/GAS, and replication owners.
-- **Model tier**: Sonnet.
+- **Complexity tier**: Standard.
 
 ## Static Assertions
 
-- [ ] `.claude/agents/anim-blueprint-architect.md` exists.
-- [ ] Its `tools:` line includes `Skill`.
-- [ ] Its `skills:` list includes `anim-architect`.
+- [ ] `agents/anim-blueprint-architect.md` exists.
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` (`run_command` for AnimLoco/build tooling; no `invoke_subagent`)
+- [ ] Its `Preloaded skills:` note includes `anim-architect`.
 - [ ] It lists `/anim-architect` as Owner in `## Studio Commands`.
 - [ ] It names the `animloco` MCP channel.
 - [ ] It reports compile, graph, and PIE evidence with `UNTESTED` states preserved.

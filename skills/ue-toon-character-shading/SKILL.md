@@ -3,7 +3,7 @@ name: ue-toon-character-shading
 description: "Character-level toon/cel shading craft. Triggers on SDF face shadow, ramp/LUT lighting, inverted hull outline, line width, vertex normal editing, smoothed normals, hair shadow on face, Substrate Toon. 中文触发：脸部阴影/卡通渲染/二次元渲染/背面外扩描边/法线编辑/刘海投影。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[toon shading question]` | Portability: `universal` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[toon shading question]` | Portability: `universal`
 
 # Toon character shading: faces, ramps, and lines
 

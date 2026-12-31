@@ -3,9 +3,9 @@ name: sprint-plan
 description: "New or updated sprint plan from the current milestone, completed work, and available capacity."
 ---
 
-> **AGY Skill Meta** — Arguments: `[new|update|status] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/sprint-plan/../../hooks/yaml-helper.sh" resolve_config *), Bash(ls production/sprints/*)`
+> **AGY Skill Meta** — Arguments: `[new | update | status] [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,story_granularity,workflow`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,story_granularity,workflow` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,story_granularity,workflow`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.
@@ -15,9 +15,11 @@ defaults in `studio/docs/config-resolution.md`.
 
 ## Existing Sprints
 
-!`ls production/sprints/ 2>/dev/null || echo "(no production/sprints/ directory yet)"`
+```bash
+ls production/sprints/ 2>/dev/null || echo "(no production/sprints/ directory yet)"
+```
 
-Resolved before this skill runs — use it to identify the previous sprint in
+Run the command above first and use its output to identify the previous sprint in
 Phase 1 rather than re-globbing.
 
 ---
@@ -77,7 +79,7 @@ smaller than the range is planned whole — never padded with invented stories.
    input this phase cannot do without:
    ```
    Glob production/epics/**/story-*.md
-   Grep pattern="^> \*\*Status\*\*" glob="production/epics/**/story-*.md" output_mode="content"
+   rg -g 'production/epics/**/story-*.md' '^> \*\*Status\*\*'
    ```
    Stories live at `production/epics/[epic-slug]/story-NNN-[slug].md` — that is
    where `/create-stories` writes them and where `/dev-story` looks for them. Plan
@@ -91,8 +93,7 @@ smaller than the range is planned whole — never padded with invented stories.
 
 4. **Scan design documents** in `design/gdd/` for additional context on the
    features those stories implement. Read each by section: find the headings you
-   need with the Grep tool (pattern `^#`, content mode) and Read those ranges
-   with offset and limit. At `workflow: minimal` there are no
+   need with `rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`). At `workflow: minimal` there are no
    per-system GDDs — use `design/game-brief.md` instead, and do not treat the
    absent GDDs as missing work. (Note: `/sprint-plan` is **optional** at
    `minimal` — the brief's Build order already is the plan.)
@@ -280,7 +281,7 @@ updated: "[YYYY-MM-DD]"
 stories:
   - id: "[epic-story, e.g. 1-1]"
     name: "[story name]"
-    file: "[production/epics/[epic-slug]/story-NNN-[slug].md]"   # the real path, verbatim from the Glob above
+    file: "[production/epics/[epic-slug]/story-NNN-[slug].md]"   # the real path, verbatim from the file search above
     priority: must-have        # must-have | should-have | nice-to-have
     status: ready-for-dev      # backlog | ready-for-dev | in-progress | review | done | blocked
     owner: ""
@@ -337,7 +338,7 @@ its end, so the file you approve already holds everything Phase 5 adds.
 
 Before closing the sprint plan, check whether a QA plan exists for this sprint.
 
-Use `Glob` for `production/qa/qa-plan-*.md` — `/qa-plan` writes `qa-plan-[sprint-slug]-[date].md` — and keep a file whose name or content references this sprint number.
+Use `find_by_name` (or `rg --files`) for `production/qa/qa-plan-*.md` — `/qa-plan` writes `qa-plan-[sprint-slug]-[date].md` — and keep a file whose name or content references this sprint number.
 
 **If a QA plan is found**: note it in the sprint plan output — "QA Plan: `[path]`" — and proceed.
 

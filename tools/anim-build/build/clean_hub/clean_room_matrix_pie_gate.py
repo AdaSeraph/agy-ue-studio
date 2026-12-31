@@ -18,9 +18,10 @@ import os
 import sys
 import time
 import traceback
+from pathlib import Path
 import unreal
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else r"D:\AnmationBP\Claude-Code-Game-Studios\tools\anim-build\build\clean_hub"
+SCRIPT_DIR = str(Path(__file__).resolve().parent) if "__file__" in globals() else os.environ.get("ANIM_BUILD_CLEAN_HUB_DIR", str(Path(os.environ.get("AGY_UE_STUDIO_ROOT", os.getcwd())) / "tools" / "anim-build" / "build" / "clean_hub"))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
@@ -66,7 +67,9 @@ CHARACTERS = [
     ("Fish",  "ALS-GASP", "/Game/_AnimBuild/Fish_ALSGASP/BP_Fish_ALSGASP.BP_Fish_ALSGASP_C",          scen_lib.FISH_BONES,  "clean_hub_fish",    42.0),
 ]
 
+ALL_CHARACTER_KEYS = [f"{c[0]}_{c[1]}" for c in CHARACTERS]
 ONLY = set(P.get("only_keys") or [])
+ONLY_SCENARIOS = [str(x) for x in (P.get("only_scenarios") or []) if str(x).strip()]
 if ONLY:
     CHARACTERS = [c for c in CHARACTERS if f"{c[0]}_{c[1]}" in ONLY]
 
@@ -111,6 +114,8 @@ state = {
     "frames": [],
     "char_runs": {},
     "results": {},
+    "warmed_classes": set(),
+    "ra_als_s09_cache": None,
     "editor_mv_sc": None,
     "mv_cap": None,
     "mv_tracker": None,
@@ -143,7 +148,25 @@ def spawn_and_possess(pc, species, arch, cls_path, loc, yaw):
     need_switch = True
     if cur_p:
         try:
-            if cur_p.get_class().get_name() == expected_cls:
+            in_rg = False
+            try:
+                msh0 = cur_p.get_editor_property("mesh")
+                if msh0 and msh0.is_simulating_physics(unreal.Name("pelvis")):
+                    in_rg = True
+            except Exception:
+                pass
+            for rp in ("bIsRagdoll", "bIsRagdolling"):
+                try:
+                    if bool(cur_p.get_editor_property(rp)):
+                        in_rg = True
+                except Exception:
+                    pass
+            if in_rg:
+                pc.un_possess()
+                cur_p.destroy_actor()
+                cur_p = None
+                need_switch = True
+            elif cur_p.get_class().get_name() == expected_cls:
                 need_switch = False
         except Exception:
             pass
@@ -181,13 +204,13 @@ def spawn_and_possess(pc, species, arch, cls_path, loc, yaw):
         if msh and msh.is_simulating_physics(unreal.Name("pelvis")):
             msh.set_all_bodies_simulate_physics(False)
             msh.set_collision_profile_name(unreal.Name("CharacterMesh"))
-            msh.set_relative_location_and_rotation(unreal.Vector(0.0, 0.0, -92.0), unreal.Rotator(pitch=0.0, yaw=-90.0, roll=0.0), False, None, True)
     except Exception:
         pass
     for prop, val in (
         ("bIsSliding", False), ("bDoingTraversal", False), ("bIsMantling", False),
         ("bIsRagdoll", False), ("bIsGettingUp", False), ("bIsRolling", False), ("bRagdollFaceUp", False),
         ("TraversalTimer", 0.0), ("bWantsToSprint", False), ("bWantsSprint", False),
+        ("bWantsToCrouch", False), ("WantsToCrouch", False),
         ("bWantsToWalk", False), ("bWantsWalk", False),
         ("bWantsToAim", False), ("bWantsAim", False),
         ("bMoveF", False), ("bMoveB", False), ("bMoveL", False), ("bMoveR", False),
@@ -266,6 +289,11 @@ def finish(ok_all):
 
     # Paired Human Round A vs Round B all-frame parity (if Round A telemetry files exist)
     human_ab = {}
+    alt_gasp_ra = None
+    gasp_ra_path = os.path.join(ROUND_A_DIR, "round_a_Human_GASP.json")
+    if os.path.isfile(gasp_ra_path):
+        with open(gasp_ra_path, "r", encoding="utf-8") as gaf:
+            alt_gasp_ra = json.load(gaf)
     for hkey in ("Human_GASP", "Human_ALS", "Human_ALS-GASP"):
         if hkey not in state["char_runs"]:
             continue
@@ -273,7 +301,13 @@ def finish(ok_all):
         if os.path.isfile(ra_path):
             with open(ra_path, "r", encoding="utf-8") as raf:
                 ra_data = json.load(raf)
-            human_ab[hkey] = ab_lib.compare_human_ab(ra_data, state["char_runs"][hkey], hkey, multiview_out_dir=MULTIVIEW_DIR)
+            human_ab[hkey] = ab_lib.compare_human_ab(
+                ra_data,
+                state["char_runs"][hkey],
+                hkey,
+                multiview_out_dir=MULTIVIEW_DIR,
+                alt_slide_round_a=(alt_gasp_ra if hkey in ("Human_ALS-GASP", "Human_ALS") else None),
+            )
 
     expected_humans = [f"{c[0]}_{c[1]}" for c in CHARACTERS if c[0] == "Human"]
     require_ab = bool(P.get("require_ab_parity") or human_ab or (expected_humans and os.path.isdir(ROUND_A_DIR)))
@@ -325,6 +359,9 @@ def finish(ok_all):
 
     report = {
         "ok": overall_ok,
+        "only_keys": sorted(ONLY),
+        "only_scenarios": list(ONLY_SCENARIOS),
+        "expected_characters": ALL_CHARACTER_KEYS,
         "pass_count": pass_n,
         "fail_count": fail_n,
         "unverified_count": 0,
@@ -449,7 +486,13 @@ def tick_cb(_dt):
             if not state["scens"]:
                 sites = scen_lib.discover_sites_from_records(ACTOR_RECORDS, cap_hh=cap_hh_est)
                 state["sites"] = sites
-                state["scens"] = scen_lib.build_s01_to_s11_scenarios(species, arch, sites, cap_hh=cap_hh_est)
+                built_scens = scen_lib.build_s01_to_s11_scenarios(species, arch, sites, cap_hh=cap_hh_est)
+                if ONLY_SCENARIOS:
+                    built_scens = [
+                        s for s in built_scens
+                        if any(str(s.get("id") or "").startswith(pfx) for pfx in ONLY_SCENARIOS)
+                    ]
+                state["scens"] = built_scens
                 state["results"][ckey] = {}
                 state["char_runs"][ckey] = {
                     "species": species,
@@ -458,6 +501,7 @@ def tick_cb(_dt):
                     "map": MAP_PATH,
                     "input_profile": input_profile,
                     "sites": sites,
+                    "only_scenarios": list(ONLY_SCENARIOS),
                     "scenarios": [],
                 }
                 state["scen_idx"] = 0
@@ -467,7 +511,7 @@ def tick_cb(_dt):
                 release_all(pc, input_profile)
                 if species == "Human" and arch in ("GASP", "ALS-GASP"):
                     s08_div = ab_lib.evaluate_s08_multi_variant_diversity(state["char_runs"][ckey]["scenarios"])
-                    t_sid = "S08d_Stand_Vault_1m_Barrier" if "S08d_Stand_Vault_1m_Barrier" in state["results"][ckey] else "S08c_Sprint_Vault_1m_Barrier"
+                    t_sid = next((c for c in ("S08e_Crouch_Vault_1m_Barrier", "S08d_Stand_Vault_1m_Barrier", "S08c_Sprint_Vault_1m_Barrier") if c in state["results"][ckey]), "")
                     if t_sid in state["results"][ckey]:
                         r_c = state["results"][ckey][t_sid]
                         r_c["checks"].append(s08_div)
@@ -489,6 +533,110 @@ def tick_cb(_dt):
         if state["phase"] == "setup":
             gc.enable()
             release_all(pc, input_profile)
+            spawn_and_possess(pc, species, arch, cls_path, sc["site"]["loc"], sc["site"]["yaw"])
+            if state["pass_phase"] == "telemetry" and cls_path not in state["warmed_classes"]:
+                state["t_wait"] = now + 0.20
+                state["phase"] = "class_prewarm_start"
+                return
+            if sc["id"].startswith("S12_") and not state.get("s12_prewarmed"):
+                state["t_wait"] = now + 0.15
+                state["phase"] = "s12_prewarm_start"
+                return
+            state["t_wait"] = now + 0.35
+            state["phase"] = "settle"
+            return
+        if state["phase"] == "class_prewarm_start":
+            if now < state["t_wait"]:
+                return
+            for intent_ev in (("sprint", "Pressed"), ("move_f", "Pressed"), ("slide", "Pressed"), ("crouch", "Pressed"), ("overlay_menu", "Pressed")):
+                for r_kind, r_arg in scen_lib.resolve_event_for_profile("intent", intent_ev, input_profile, state["held_toggles"]):
+                    if r_kind == "key":
+                        try:
+                            IT.simulate_key(pc, r_arg[0], r_arg[1], 1.0 if r_arg[1] == "Pressed" else 0.0)
+                            if r_arg[1] == "Pressed":
+                                state["held_keys"].add(r_arg[0])
+                            else:
+                                state["held_keys"].discard(r_arg[0])
+                        except Exception:
+                            pass
+            try:
+                ab_lib.emit_mouse_delta(IT, pc, 0.0, 2.0)
+                ab_lib.emit_mouse_delta(IT, pc, 0.0, -2.0)
+            except Exception:
+                pass
+            if (scen_lib.INPUT_ADAPTERS.get(input_profile) or {}).get("next_overlay"):
+                state["class_prewarm_ov"] = 0
+                state["t_wait"] = now + 0.05
+                state["phase"] = "class_prewarm_overlays"
+                return
+            state["t_wait"] = now + 0.22
+            state["phase"] = "class_prewarm_end"
+            return
+        if state["phase"] == "class_prewarm_overlays":
+            if now < state["t_wait"]:
+                return
+            ov_step_i = int(state.get("class_prewarm_ov", 0))
+            if ov_step_i < 12:
+                for intent_ev in (("next_overlay", "Pressed"), ("next_overlay", "Released")):
+                    for r_kind, r_arg in scen_lib.resolve_event_for_profile("intent", intent_ev, input_profile, state["held_toggles"]):
+                        if r_kind == "key":
+                            try:
+                                IT.simulate_key(pc, r_arg[0], r_arg[1], 1.0 if r_arg[1] == "Pressed" else 0.0)
+                            except Exception:
+                                pass
+                state["class_prewarm_ov"] = ov_step_i + 1
+                state["t_wait"] = now + 0.03
+                return
+            state["t_wait"] = now + 0.12
+            state["phase"] = "class_prewarm_end"
+            return
+        if state["phase"] == "class_prewarm_end":
+            if now < state["t_wait"]:
+                return
+            release_all(pc, input_profile)
+            state["t_wait"] = now + 0.25
+            state["phase"] = "class_prewarm_reset"
+            return
+        if state["phase"] == "class_prewarm_reset":
+            if now < state["t_wait"]:
+                return
+            state["warmed_classes"].add(cls_path)
+            spawn_and_possess(pc, species, arch, cls_path, sc["site"]["loc"], sc["site"]["yaw"])
+            if sc["id"].startswith("S12_") and not state.get("s12_prewarmed"):
+                state["t_wait"] = now + 0.15
+                state["phase"] = "s12_prewarm_start"
+                return
+            state["t_wait"] = now + 0.35
+            state["phase"] = "settle"
+            return
+        if state["phase"] == "s12_prewarm_start":
+            if now < state["t_wait"]:
+                return
+            rg_key = ((scen_lib.INPUT_ADAPTERS.get(input_profile) or {}).get("ragdoll") or {}).get("key") or "R"
+            try:
+                IT.simulate_key(pc, rg_key, "Pressed", 1.0)
+                IT.simulate_key(pc, rg_key, "Released", 0.0)
+            except Exception:
+                pass
+            state["t_wait"] = now + 0.45
+            state["phase"] = "s12_prewarm_end"
+            return
+        if state["phase"] == "s12_prewarm_end":
+            if now < state["t_wait"]:
+                return
+            rg_key = ((scen_lib.INPUT_ADAPTERS.get(input_profile) or {}).get("ragdoll") or {}).get("key") or "R"
+            try:
+                IT.simulate_key(pc, rg_key, "Pressed", 1.0)
+                IT.simulate_key(pc, rg_key, "Released", 0.0)
+            except Exception:
+                pass
+            state["s12_prewarmed"] = True
+            state["t_wait"] = now + 0.30
+            state["phase"] = "s12_prewarm_reset"
+            return
+        if state["phase"] == "s12_prewarm_reset":
+            if now < state["t_wait"]:
+                return
             spawn_and_possess(pc, species, arch, cls_path, sc["site"]["loc"], sc["site"]["yaw"])
             state["t_wait"] = now + 0.35
             state["phase"] = "settle"
@@ -567,7 +715,22 @@ def tick_cb(_dt):
                 release_all(pc, input_profile)
                 if state["pass_phase"] == "telemetry":
                     state["char_runs"][ckey]["scenarios"].append({"scenario": sc, "frames": state["frames"]})
-                    state["results"][ckey][sc["id"]] = ab_lib.evaluate_single_scenario(species, arch, sc, state["frames"])
+                    ra_s09_frames = None
+                    if species == "Human" and arch == "ALS" and sc["id"].startswith("S09"):
+                        if state["ra_als_s09_cache"] is None:
+                            state["ra_als_s09_cache"] = {}
+                            ra_als_path = os.path.join(ROUND_A_DIR, "round_a_Human_ALS.json")
+                            if os.path.isfile(ra_als_path):
+                                try:
+                                    with open(ra_als_path, "r", encoding="utf-8") as raf:
+                                        for rsc in (json.load(raf).get("scenarios") or []):
+                                            rsid = (rsc.get("scenario") or {}).get("id") or ""
+                                            if rsid.startswith("S09"):
+                                                state["ra_als_s09_cache"][rsid] = rsc.get("frames") or []
+                                except Exception:
+                                    pass
+                        ra_s09_frames = state["ra_als_s09_cache"].get(sc["id"])
+                    state["results"][ckey][sc["id"]] = ab_lib.evaluate_single_scenario(species, arch, sc, state["frames"], ra_frames=ra_s09_frames)
                     if species == "Human":
                         state["mv_tasks"].append((ckey, species, arch, cls_path, bones, input_profile, s_idx_out, sc))
                     state["scen_idx"] += 1

@@ -1,21 +1,21 @@
 ---
 name: ue-mcp-skill-sync
-description: "Sync local .claude/skills into the UE editor as AgentSkill assets and back, and author Agent Skills (UAsset or Python @agent_skill). Triggers on AgentSkillToolset, CreateSkill, UpdateSkill, push skills into UE, write an Agent Skill. 中文触发：把 skill 推进编辑器/AgentSkill 资产/skill 同步/写编辑器内 skill。"
+description: "Sync local skills/ into the UE editor as AgentSkill assets and back, and author Agent Skills (UAsset or Python @agent_skill). Triggers on AgentSkillToolset, CreateSkill, UpdateSkill, push skills into UE, write an Agent Skill. 中文触发：把 skill 推进编辑器/AgentSkill 资产/skill 同步/写编辑器内 skill。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[push | pull]` | Portability: `pipeline` | Source model hint: `sonnet` | Version: `1.1.0` | Risk: `caution` | Source tool scope: `Read, Glob, Grep, Bash`
+> **AGY Skill Meta** — Arguments: `[push | pull]` | Portability: `pipeline` | Version: `1.1.0` | Risk: `caution`
 
 # 本地 skill ↔ 编辑器 AgentSkill 同步
 
-`skills/` 里的知识只有 Claude Code 侧能用。UE 编辑器内的 agent
+`skills/` 里的知识只有 AGY 侧能用。UE 编辑器内的 agent
 （Epic 的 ModelContextProtocol 插件提供）读的是**工程里的 AgentSkill 资产**。
 本篇把两边打通，并保证换一个工程后同样能跑。
 
-**这是把 `.claude/` 整包移植到新工程后，恢复编辑器内能力的那一步。**
+**这是把 `skills/` 整包移植到新工程后，恢复编辑器内能力的那一步。**
 
 ## Activation / 何时用
 
-- Trigger —— 刚把 `.claude/` 移植到一个新的 UE 工程，要让编辑器内 agent 也具备同样知识
+- Trigger —— 刚把 `skills/`（或插件包）移植到一个新的 UE 工程，要让编辑器内 agent 也具备同样知识
 - Trigger —— 本地写了/改了 skill，要同步进编辑器
 - Trigger —— 想知道当前编辑器里已经有哪些 AgentSkill
 - Trigger —— 用户说「MCP 写回」「推进编辑器」
@@ -26,7 +26,7 @@ description: "Sync local .claude/skills into the UE editor as AgentSkill assets 
 也不适用于**要让 MCP 具备建资产能力**的场景——那是启用/编写 toolset 的事，见
 `ue-toolset-authoring`；本篇只管把知识推进编辑器。
 **运行时使用**编辑器里已有的 Agent Skill（`ListSkills` → `GetSkills` → 照做）见 `ue5-mcp` §0.4；
-编辑 Claude Code 自己的 `skills/` 也不是本篇的事（本篇只在 §5 拉回时补本地格式）。
+编辑 AGY 自己的 `skills/` 也不是本篇的事（本篇只在 §5 拉回时补本地格式）。
 
 ## 0. 前置：本操作会在工程里新建 `.uasset`
 
@@ -72,7 +72,7 @@ UpdateSkill(skillPath, description, details{instructions})            -> bool
 
 ### 内容取舍
 
-编辑器内 agent 的上下文比 Claude Code 侧紧张，且 AgentSkill 只有一个
+编辑器内 agent 的上下文比 AGY 侧紧张，且 AgentSkill 只有一个
 `instructions` 纯文本字段——没有分节、没有 frontmatter、没有附件。所以：
 
 - 只搬**结论与规则**，不搬本地 skill 的 frontmatter、Activation 节、Related 节
@@ -120,7 +120,7 @@ ListSkills() → 挑出要拉的 → GetSkills([paths]) → 写成 skills/<name>
 
 ## 6. 移植到新工程的完整步骤
 
-### 只搬 `.claude/`，**不要**搬 `Content/Skills/`
+### 只搬 `skills/`，**不要**搬 `Content/Skills/`
 
 ```
 源（唯一真相）              生成物（不搬）
@@ -131,7 +131,7 @@ skills/ue-mcp-skill-sync/sync-manifest.txt
 `Content/Skills/` 里的 `.uasset` 是**本 skill 的输出**，不是输入。三条理由：
 
 1. **会漂移**。`.uasset` 是某一时刻的快照，本地 SKILL.md 改了它不会跟着变。
-   搬过去等于把过期副本带进新工程，而新工程又从 `.claude/` 重新生成一份——
+   搬过去等于把过期副本带进新工程，而新工程又从 `skills/` 重新生成一份——
    两份内容不一致，且没有任何机制提示你哪份是新的。
 2. **内容要裁剪**。编辑器内 AgentSkill 只有一个纯文本 `instructions` 字段，
    本地 SKILL.md 的 frontmatter / Activation / Related 都要按 §2 剪掉。
@@ -139,16 +139,16 @@ skills/ue-mcp-skill-sync/sync-manifest.txt
 3. **是引擎版本相关的二进制**。跨引擎版本拷贝 `.uasset` 有兼容风险，
    而重新生成没有——`CreateSkill` 由当前编辑器自己写盘。
 
-**正确姿势：`.claude/` 是源，`Content/Skills/` 每个工程各自生成一份。**
+**正确姿势：`skills/` 是源，`Content/Skills/` 每个工程各自生成一份。**
 
-### 复制清单 —— `.claude/` 不是全部
+### 复制清单 —— `skills/` 不是全部
 
-**`.mcp.json` 在项目根，不在 `.claude/` 里。** 只搬 `.claude/` 会导致 MCP 完全连不上，
+**`.mcp.json` / `mcp_config.json` 在项目或插件根，不在 `skills/` 里。** 只搬 `skills/` 会导致 MCP 完全连不上，
 这是实测确认过的头号失败点。
 
 | 最小可用（只要引擎知识 + MCP 同步能力） | |
 |---|---|
-| `.claude/` | skill 库本体 |
+| `skills/` | skill 库本体 |
 | `.mcp.json` | **必须**——没有它 MCP 连不上，本 skill 也就无从谈起 |
 
 | 完整（另含核实记录与长文档） | 不带的后果 |
@@ -161,11 +161,11 @@ skills/ue-mcp-skill-sync/sync-manifest.txt
 
 ```
 universal  只依赖 <PROJECT> / <UPROJECT> / Config/*.ini / Source/**/*.Build.cs
-           → 只搬 .claude/ 即完全可用
+           → 只搬 `skills/` 即完全可用
 pipeline   还需要引擎源码路径 / 运行中的编辑器 / MCP 端点
-           → 搬 .claude/ + .mcp.json，并在新工程现场解析引擎路径
+           → 搬 `skills/` + `.mcp.json`，并在新工程现场解析引擎路径
 studio     依赖工作室文档树（design/ production/ docs/）
-           → 那些不在 .claude/ 里，只搬 .claude/ 会降级
+           → 那些不在 `skills/` 里，只搬 `skills/` 会降级
 ```
 
 > ⚠️ Windows 文件系统大小写不敏感：`docs/` 与 `Docs/` 是**同一个目录**。
@@ -174,8 +174,8 @@ studio     依赖工作室文档树（design/ production/ docs/）
 ### 步骤
 
 ```
-1. 复制 .claude/ 与 .mcp.json 到新工程根目录（按上表决定要不要带 docs/）
-2. 按 .claude/agent-memory/README.md 清理 agent-memory/（记忆天然有主，不跟着搬）
+1. 复制 `skills/`、`studio/`、`agents/` 与 `.mcp.json` 到新工程根目录（按上表决定要不要带 `docs/`）
+2. 如有本地 agent memory 目录则先清理（记忆天然有主，不跟着搬）
 3. 删掉 docs/engine-reference/unreal/engine-path.local（若带了 docs/）——那是本机路径，
    新机器上应由 /learn-engine-api doctor 重新生成
 4. 确认新工程启用了 MCP 插件（.uproject 的 Plugins 里有 ModelContextProtocol），
@@ -233,7 +233,7 @@ Python 类路径对本篇的同步场景也有价值：它让「源 → 编辑�
 - [ ] **已提醒用户在编辑器里 Save All**（MCP 存不了盘）
 - [ ] 从编辑器拉回本地的 skill 补齐了 frontmatter 与必需小节
 - [ ] 新增/重命名 skill 后重跑了 `gen-index.sh`
-- [ ] 移植时**带上了 `.mcp.json`**（它在项目根，不在 `.claude/` 里；漏了 MCP 直接连不上）
+- [ ] 移植时**带上了 `.mcp.json`**（它在项目根，不在 `skills/` 里；漏了 MCP 直接连不上）
 - [ ] 移植时**没有**搬 `Content/Skills/`（那是生成物，由新工程的编辑器重新生成）
 - [ ] 若带了 `docs/engine-reference/`，已删掉 `engine-path.local` 并在新机器重跑 doctor
 

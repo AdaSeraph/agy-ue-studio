@@ -24,13 +24,13 @@ ARCHITECTURE   /architecture-decision → ADR (technical-director + lead-program
                TD owns strategy; lead owns "can we actually code this"
                UE candidate rule; HIGH-risk APIs source-verified BEFORE Accepted
                     |
-PLANNING       /dev-story Phase 3.5 → Implementation Plan (lead-programmer, Opus)
+PLANNING       /dev-story Phase 3.5 → Implementation Plan (lead-programmer, Director/Lead tier)
                production/epics/[slug]/[story-id].plan.md
                files + contracts + Build.cs deps + GAS surface
                + API verification list + skill references + test plan + scope guard
                §5 gap → /skill-hunt resolve (查询不落盘) → 候选写进 plan
                     |
-               ═══ ONE APPROVAL (AskUserQuestion) ═══   ← the only approval gate
+               ═══ ONE APPROVAL (ask_question) ═══   ← the only approval gate
                (计划 + skill 吸收同一轮决定；approval 记入 run journal)
                     |
 DISPATCH       lead-programmer routes to the senior tier (下发)
@@ -95,14 +95,14 @@ INFEASIBLE overrules, commits/pushes.
 
 | Agent | Tier | Model | Owns |
 |---|---|---|---|
-| `technical-director` | Architecture | opus | ADR strategy, UE-native option sourcing, risk gates |
-| `lead-programmer` | Code chief (统筹) | opus | Inception feasibility verdicts, Tech Route, Implementation Plans, dispatch, integration & code review |
-| `gameplay/engine/ai/network/ui/tools-programmer` | **Senior programmers** | sonnet | Writing the code: skill-integrated, plan-scoped, build-verified |
-| `unreal-specialist` (+ `ue-gas/blueprint/replication/umg/animation-specialist`) | Verification | sonnet | Source Verification Protocol — headers are evidence |
-| `game-designer` / `systems-designer` | Design (code-aware) | sonnet | Specs in implementable terms; GDDs carry a `Code-Feasibility:` verdict before review |
-| `technical-artist` | Rendering / stylization | opus | Leads the render pipeline: decides the ladder rung, plans it and dispatches implementation to its sub-specialists up the ladder material → SVE → RDG → engine shading; holds **full authority to modify engine shading source** when plugin-level can't express the style (records an ADR + Lumen/VSM/RT compatibility check, runs `/ue-build`) |
-| `ue-materials/render-plugin/render-pipeline/niagara/pcg-specialist` | **Render sub-specialists** (under `technical-artist`) | sonnet | Implement their domain inside the TA's plan — materials and toon shading (rung 2), SVE and RDG plugin passes (rungs 3–4), engine shading by ADR plus GI/VSM/MegaLights (rung 5), Niagara VFX, PCG; own those knowledge skills; hand a rung they cannot express back to `technical-artist` |
-| `ue-asset-pipeline/pipeline-plugin-specialist` | **Pipeline sub-specialists** (under `technical-director`) | sonnet | Implement inside the plan: the asset pipeline (scripted import, migration by dependency closure, redirectors, cook steps, offline `.uasset` reading) and the module/plugin structure (Build.cs, link/UHT errors, CoreRedirects, third-party libraries as plugins); own those knowledge skills; never adopt a tool, plugin or library — that is `technical-director`'s sign-off |
+| `technical-director` | Architecture | director | ADR strategy, UE-native option sourcing, risk gates |
+| `lead-programmer` | Code chief (统筹) | director | Inception feasibility verdicts, Tech Route, Implementation Plans, dispatch, integration & code review |
+| `gameplay/engine/ai/network/ui/tools-programmer` | **Senior programmers** | standard | Writing the code: skill-integrated, plan-scoped, build-verified |
+| `unreal-specialist` (+ `ue-gas/blueprint/replication/umg/animation-specialist`) | Verification | standard | Source Verification Protocol — headers are evidence |
+| `game-designer` / `systems-designer` | Design (code-aware) | standard | Specs in implementable terms; GDDs carry a `Code-Feasibility:` verdict before review |
+| `technical-artist` | Rendering / stylization | director | Leads the render pipeline: decides the ladder rung, plans it and dispatches implementation to its sub-specialists up the ladder material → SVE → RDG → engine shading; holds **full authority to modify engine shading source** when plugin-level can't express the style (records an ADR + Lumen/VSM/RT compatibility check, runs `/ue-build`) |
+| `ue-materials/render-plugin/render-pipeline/niagara/pcg-specialist` | **Render sub-specialists** (under `technical-artist`) | standard | Implement their domain inside the TA's plan — materials and toon shading (rung 2), SVE and RDG plugin passes (rungs 3–4), engine shading by ADR plus GI/VSM/MegaLights (rung 5), Niagara VFX, PCG; own those knowledge skills; hand a rung they cannot express back to `technical-artist` |
+| `ue-asset-pipeline/pipeline-plugin-specialist` | **Pipeline sub-specialists** (under `technical-director`) | standard | Implement inside the plan: the asset pipeline (scripted import, migration by dependency closure, redirectors, cook steps, offline `.uasset` reading) and the module/plugin structure (Build.cs, link/UHT errors, CoreRedirects, third-party libraries as plugins); own those knowledge skills; never adopt a tool, plugin or library — that is `technical-director`'s sign-off |
 
 ## Lyra baseline (Lyra 基座)
 

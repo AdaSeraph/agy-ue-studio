@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # session-state.sh — read and write production/session-state/active.md in the
-# layout .claude/docs/templates/session-state.md defines, so a skill hands
+# layout studio/docs/templates/session-state.md defines, so a skill hands
 # over the words and this script places them.
 #
 # Replaces the hand-run checkpoint steps in /story-done and /dev-story.
@@ -11,7 +11,7 @@
 # the same words inside a sentence, as in the template's own HOW comment, are
 # not a marker.
 #
-# Usage: bash .claude/scripts/session-state.sh <command> [--root DIR]
+# Usage: bash scripts/studio/session-state.sh <command> [--root DIR]
 #   show        print the STATUS block (when there is one) through the end of
 #               the CHECKPOINT block
 #   checkpoint  replace what is between the CHECKPOINT markers with stdin.
@@ -49,9 +49,9 @@ LC_ALL=C
 export LC_ALL
 
 STATE="production/session-state/active.md"
-TEMPLATE=".claude/docs/templates/session-state.md"
-# The template asks for a checkpoint under ~25 lines because session-start.sh
-# shows it whole in every new session; longer is allowed but warned about.
+TEMPLATE="studio/docs/templates/session-state.md"
+# The template asks for a checkpoint under ~25 lines because the SessionStart
+# hook (hooks/lib/guards.mjs) previews it in every new session; longer is allowed but warned about.
 MAX_LINES=25
 
 CMD=""
@@ -109,8 +109,8 @@ fi
 # --- checkpoint / append: read stdin -----------------------------------------
 STATE_DIR=$(dirname "$STATE")
 mkdir -p "$STATE_DIR" 2>/dev/null || { echo "session-state: cannot create $STATE_DIR" >&2; exit 1; }
-BODY=$(mktemp "$STATE_DIR/.ccgs-body-XXXXXX" 2>/dev/null) || { echo "session-state: cannot create a temporary file in $STATE_DIR" >&2; exit 1; }
-NEW=$(mktemp "$STATE_DIR/.ccgs-state-XXXXXX" 2>/dev/null) || { rm -f "$BODY"; echo "session-state: cannot create a temporary file in $STATE_DIR" >&2; exit 1; }
+BODY=$(mktemp "$STATE_DIR/.agy-body-XXXXXX" 2>/dev/null) || { echo "session-state: cannot create a temporary file in $STATE_DIR" >&2; exit 1; }
+NEW=$(mktemp "$STATE_DIR/.agy-state-XXXXXX" 2>/dev/null) || { rm -f "$BODY"; echo "session-state: cannot create a temporary file in $STATE_DIR" >&2; exit 1; }
 trap 'rm -f "$BODY" "$NEW"' EXIT
 # CR off, marker lines out, blank lines at both ends dropped.
 awk '
@@ -172,7 +172,7 @@ if [ "$CMD" = "checkpoint" ]; then
     echo "  Fix the markers by hand (layout: $TEMPLATE); guessing where the block ends could swallow the narrative." >&2
     exit 3
   fi
-  [ "$NBODY" -gt "$MAX_LINES" ] && echo "session-state: the checkpoint is $NBODY lines; the template asks for under ~$MAX_LINES, because session-start.sh shows it whole in every new session" >&2
+  [ "$NBODY" -gt "$MAX_LINES" ] && echo "session-state: the checkpoint is $NBODY lines; the template asks for under ~$MAX_LINES, because the SessionStart hook previews it in every new session" >&2
 else
   # append: skip when the file already ends with exactly these lines.
   if [ "$ACTION" != "created" ] && awk '

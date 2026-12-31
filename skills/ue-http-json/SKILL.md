@@ -3,7 +3,7 @@ name: ue-http-json
 description: "HTTP/REST and JSON in UE C++. Triggers on FHttpModule, IHttpRequest, SSE/LLM streaming, file upload, OnRequestProgress64, FJsonObjectConverter, TJsonReader/Writer, async Blueprint nodes. 中文触发：HTTP 请求/REST/接口调用/流式返回/文件上传/JSON 解析/异步蓝图节点。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[HTTP or JSON question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[HTTP or JSON question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE HTTP & JSON — 应用层网络通信
 

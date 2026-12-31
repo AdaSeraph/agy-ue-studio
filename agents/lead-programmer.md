@@ -8,9 +8,8 @@ tools: [read_file, write_file, edit_file, run_command, manage_task]
 
 > **AGY Runtime Adaptation**
 > - Preloaded skills: `tech-debt`
-> - Delegation: originally used `Agent`; in AGY request `invoke_subagent` via coordinator if unavailable
+> - Delegation: use `invoke_subagent` (or request it via coordinator if unavailable)
 > - Skill loading: read the relevant `skills/<name>/SKILL.md` on demand
-> - Source model tier hint: `opus`
 > - Suggested turn budget: `25`
 > - Memory scope: `project`
 
@@ -206,7 +205,7 @@ Workflow commands that reach you. Authority: `studio/docs/workflow-skill-map.md`
 (`/studio-doctor wiring` keeps this section in step with it — edit the map, not
 this table). **Owner**: you are accountable for the command's result and its
 follow-up. **Routed**: the command spawns, gates or briefs you, or hands you its
-output. When one of these runs with you inside it, load it with reading the skill's `SKILL.md`.
+output. When one of these runs with you inside it, load it by reading its `SKILL.md`.
 
 | Command | Role |
 |---|---|

@@ -13,7 +13,7 @@
 >
 > **In this template.** Read with `../property-specifiers.md` (local, curated) and
 > `../quodsoler-5.8/property-specifiers.md` (UE 5.8 enum list). Where they disagree, the engine
-> source decides. Find a name with Grep (`^### `) and read that range.
+> source decides. Find a name with `rg` / `grep_search` (`^### `) and read that range.
 
 
 ## Index

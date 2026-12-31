@@ -3,7 +3,7 @@ name: scope-check
 description: "Scope creep check — current scope versus the original plan. Flags additions, quantifies bloat, recommends cuts. 'Any scope creep?'"
 ---
 
-> **AGY Skill Meta** — Arguments: `[feature-name or sprint-N]` | Portability: `studio` | Source model hint: `haiku` | Source tool scope: `Read, Glob, Grep, Agent, Bash(git log *)`
+> **AGY Skill Meta** — Arguments: `[feature-name or sprint-N]` | Portability: `studio`
 
 # Scope Check
 
@@ -26,8 +26,7 @@ Locate the baseline scope document for the given argument:
 
 If the document is not found, report the missing file and stop. Do not proceed without
 a baseline to compare against. Read a GDD by section: find the headings you need with
-the Grep tool (pattern `^#`, content mode) and Read those ranges with offset and
-limit.
+`rg` / `grep_search` (pattern `^#`) and read those ranges with `view_file` (`StartLine`/`EndLine`).
 
 ---
 

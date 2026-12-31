@@ -3,9 +3,9 @@ name: architecture-decision
 description: "Create an ADR documenting a technical decision: context, alternatives considered, consequences."
 ---
 
-> **AGY Skill Meta** — Arguments: `[title | retrofit <path> | accept <ADR-id>] [--review full|lean|solo]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, Bash(wc -c *), Bash(bash "*/.claude/skills/architecture-decision/../../hooks/yaml-helper.sh" resolve_config *), Bash(bash .claude/scripts/registry.sh *)`
+> **AGY Skill Meta** — Arguments: `[title | retrofit <path> | accept <ADR-id>] [--review full | lean | solo]` | Portability: `studio`
 
-!`bash "${CLAUDE_SKILL_DIR}/../../hooks/yaml-helper.sh" resolve_config --keys review_mode,automation,workflow,docs.density,team.size`
+Run `node cli/agy-ue-studio.mjs config resolve --keys review_mode,automation,workflow,docs.density,team.size` (from the plugin/studio root; if running from another project directory, pass `--project <dir>` or invoke `agy-ue-studio config resolve --keys review_mode,automation,workflow,docs.density,team.size`).
 
 Resolved above — use as-is; `--review` overrides `review_mode`. No block →
 defaults in `studio/docs/config-resolution.md`.
@@ -106,7 +106,7 @@ If there are no remaining priority ADRs and no undesigned GDD systems, offer onl
 
 **Always include this fixed notice in the closing output (do NOT omit it):**
 
-> To validate ADR coverage against your GDDs, open a **fresh Claude Code session**
+> To validate ADR coverage against your GDDs, open a **fresh AGY session**
 > and run `/architecture-review`.
 >
 > **Never run `/architecture-review` in the same session as `/architecture-decision`.**

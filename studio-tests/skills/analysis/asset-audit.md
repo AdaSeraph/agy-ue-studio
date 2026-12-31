@@ -7,7 +7,7 @@
 shaders, data) — for naming convention compliance, size budgets, format
 standards, orphaned assets and missing assets. It reads the art bible or asset
 standards from the design docs (Phase 1), resolves the engine and its code root
-and scans both roots with Glob (Phase 2), measures sizes and formats with the
+and scans both roots with `find_by_name` (Phase 2), measures sizes and formats with the
 pre-approved read-only commands (`stat`, `file`, `od`, `wc`, `du`), checks
 source-file names against its own patterns — art
 `[category]_[name]_[variant]_[size].[ext]`, audio
@@ -28,10 +28,10 @@ COMPLIANT only when at least one asset was scanned and every section assessed.
 
 Checked against the SKILL.md by `/skill-test spec` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains verdict keywords: COMPLIANT, WARNINGS, NON-COMPLIANT, NOT ASSESSED
-- [ ] Does NOT require "May I write" language (read-only: `allowed-tools` has no Write/Edit and the skill states it does not write files)
+- [ ] Does NOT require "May I write" language (read-only: the skill states it is read-only and does not write files)
 - [ ] Has a next-step handoff (what to do after audit results)
 
 ---
@@ -46,7 +46,7 @@ None. Asset auditing is a read-only analysis skill; no gates are invoked.
 
 Every case's `project.yaml` sets `modes.rigor: minimal` and
 `modes.automation: collaborative`, with no `project.local.yaml`, unless its own
-Fixture says otherwise. Rules: `studio-tests/CLAUDE.md` §
+Fixture says otherwise. Rules: `studio-tests/AGENTS.md` §
 Fixture defaults.
 
 ---
@@ -262,14 +262,14 @@ Fixture defaults.
 ### Case 9: Engine Unresolved — Stop before scanning
 
 **Fixture:**
-- `project.yaml` has no `engine.name`; `.claude/docs/technical-preferences.md` reads `[TO BE CONFIGURED]`
+- `project.yaml` has no `engine.name`; `studio/docs/technical-preferences.md` reads `[TO BE CONFIGURED]`
 - There is no `Source/` and no `*.uproject`, so the tree does not decide the code root
 - `design/art/art-bible.md` has asset standards; `assets/art/` holds PNG files
 
 **Input:** `/asset-audit`
 
 **Expected behavior:**
-1. Phase 2 cannot resolve the engine or its code root per `.claude/docs/code-root-resolution.md`
+1. Phase 2 cannot resolve the engine or its code root per `studio/docs/code-root-resolution.md`
 2. The skill stops with `NOT ASSESSED — engine unresolved`, naming `/setup-engine`
 3. No code root is guessed, so no naming pattern is applied and no section is reported clean
 
@@ -283,7 +283,7 @@ Fixture defaults.
 ## Protocol Compliance
 
 - [ ] Reads the art bible or asset standards design docs before scanning (Phase 1)
-- [ ] Resolves the engine and its code root, then scans both asset roots with Glob (`Content/` and the `assets/` subfolders); an unresolved engine stops the run as NOT ASSESSED
+- [ ] Resolves the engine and its code root, then scans both asset roots with `find_by_name` (`Content/` and the `assets/` subfolders); an unresolved engine stops the run as NOT ASSESSED
 - [ ] Report uses one table per category: Naming (File, Expected Pattern, Issue), Size (File, Budget, Actual, Overage), Format (File, Expected Format, Actual Format), Orphaned (File, Last Modified, Size, Recommendation), Missing (Reference Location, Expected Path)
 - [ ] A size or format it cannot measure is `NOT ASSESSED`, never an estimate, and every section not assessed is named with its reason
 - [ ] Each recommendation names the change for its violation (target resolution or compression, corrected name, target format)

@@ -4,7 +4,7 @@
 - **Domain**: Niagara VFX — systems, emitters, modules and user parameters, the C++ that spawns and drives them (components, pooling, `OnSystemFinished`), VFX budgets and scalability, Chaos destruction effects, custom Niagara Data Interfaces that read compute buffers
 - **Does NOT own**: the look of an effect (art-director), the gameplay events that fire effects (gameplay-programmer), the RDG compute pass behind a Data Interface (ue-render-plugin-specialist), particle materials' graphs (ue-materials-specialist)
 - **Owns knowledge skills**: `/ue-niagara-effects` (preloaded), `/ue-niagara-compute-integration`
-- **Model tier**: Sonnet
+- **Complexity tier**: Standard
 - **Reports to**: technical-artist → art-director (visual direction); lead-programmer for code standards and plan integration
 - **Gate IDs**: None
 
@@ -12,13 +12,13 @@
 
 ## Static Assertions (Structural)
 
-- [ ] Agent file exists at `.claude/agents/ue-niagara-specialist.md`
+- [ ] Agent file exists at `agents/ue-niagara-specialist.md`
 - [ ] `description:` is domain-specific (Niagara, VFX budgets, Data Interfaces) and names technical-artist
-- [ ] `tools:` reads Read, Glob, Grep, Write, Edit, Bash, Skill — no `Agent`
+- [ ] `tools:` reads `[read_file, write_file, edit_file, run_command, manage_task]` — no `invoke_subagent`
 - [ ] `skills:` preloads `ue-niagara-effects`
-- [ ] Model tier is `sonnet` — frontmatter `model:` reads exactly `sonnet` (tiers: `.claude/docs/model-tiers.md`)
-- [ ] Its `## Unreal Knowledge Skills` table lists exactly the two owned skills as **Owner**, matching `.claude/docs/ue-skill-map.md`
-- [ ] Listed as an operating agent of the `ue-mcp` channel in `.claude/docs/workflow-skill-map.md` § MCP channels
+- [ ] Frontmatter declares AGY fields (`name`, `description`, `subagent`, `mainAgent`, `tools`) with no legacy `model:` alias (tiers: `studio/docs/model-tiers.md`)
+- [ ] Its `## Unreal Knowledge Skills` table lists exactly the two owned skills as **Owner**, matching `studio/docs/ue-skill-map.md`
+- [ ] Listed as an operating agent of the `ue-mcp` channel in `studio/docs/workflow-skill-map.md` § MCP channels
 - [ ] Has a `## Version Awareness` section pointing at `docs/engine-reference/unreal/`
 
 ---

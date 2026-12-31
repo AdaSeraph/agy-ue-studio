@@ -3,17 +3,17 @@ name: asset-audit
 description: "Audit assets against naming conventions, file size budgets, format standards. Finds orphaned assets, missing references."
 ---
 
-> **AGY Skill Meta** — Arguments: `[category|all]` | Portability: `studio` | Source model hint: `sonnet` | Source tool scope: `Read, Glob, Grep, Agent, Bash(stat *), Bash(file *), Bash(od *), Bash(wc *), Bash(du *)`
+> **AGY Skill Meta** — Arguments: `[category | all]` | Portability: `studio`
 
 # Asset Audit
 
-## Measuring file sizes and formats requires Bash
+## Measuring file sizes and formats requires shell execution (`run_command`)
 
 This skill's report asks for **file sizes against budgets**, **texture dimensions**
 (power-of-two), **audio sample rates**, and **last-modified times** for orphan
-detection. None of those are obtainable from `Read`/`Glob`/`Grep` — they need
+detection. None of those are obtainable from `read_file`/`find_by_name`/`grep_search` — they need
 `stat` or a binary header read, so the read-only measuring commands (`stat`,
-`file`, `od`, `wc`, `du`) are pre-approved above; list files with Glob. Anything
+`file`, `od`, `wc`, `du`) are pre-approved above; list files with `find_by_name` (or `rg --files`). Anything
 else asks first.
 
 **If you cannot take a measurement, the cell is `NOT ASSESSED`, never an
@@ -59,8 +59,7 @@ Read the art bible's Asset Standards section (`design/art/art-bible.md`) and any
 asset standards in the relevant design docs — size budgets and format rules come
 from there. The naming patterns are the ones in Phase 3 below, unless the art
 bible states its own. Read the art bible by section: find the heading with
-the Grep tool (pattern `^#`, content mode) and Read that range with offset
-and limit.
+`rg` / `grep_search` (pattern `^#`) and read that range with `view_file` (`StartLine`/`EndLine`).
 
 If neither states a size budget — or there is no art bible — the Size section is
 `NOT ASSESSED — no size budget set`, and the report names `/art-bible`, whose
@@ -76,7 +75,7 @@ the engine and its code root per `studio/docs/code-root-resolution.md`; that
 code root is the one Phase 3's orphan and missing-asset searches read. If it is
 unresolved, stop: `NOT ASSESSED — engine unresolved`, naming `/setup-engine`.
 
-Scan both roots using Glob:
+Scan both roots using `find_by_name` (or `rg --files`):
 
 - **Editor assets** — `Content/**/*.uasset` and `Content/**/*.umap`
 - **Source assets** — `assets/art/**/*`, `assets/audio/**/*`, `assets/vfx/**/*`,

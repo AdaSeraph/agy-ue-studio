@@ -17,6 +17,7 @@ import json
 import math
 import os
 import sys
+from pathlib import Path
 import unreal
 
 P = PARAMS
@@ -31,8 +32,9 @@ RECIPE = json.load(open(P["recipe_path"], encoding="utf-8"))
 PAIRING = json.load(open(P["pairing_path"], encoding="utf-8"))
 RAW_SPEC = json.load(open(P.get("pack_spec_path") or os.path.join(SYNTH_DIR, f"{SPECIES}-pack-spec.json"), encoding="utf-8"))
 
+_REPO_ROOT = Path(__file__).resolve().parents[4] if "__file__" in globals() else Path(os.environ.get("AGY_UE_STUDIO_ROOT", os.getcwd()))
 for py_root in (
-    r"D:\AnmationBP\Claude-Code-Game-Studios\tools\unreal-plugins\AnimLoco\Content\Python",
+    str(_REPO_ROOT / "tools" / "unreal-plugins" / "AnimLoco" / "Content" / "Python"),
     r"D:\AnmationBP\AnimDistillCleanHub\Plugins\AnimLoco\Content\Python",
 ):
     if py_root not in sys.path:
@@ -373,8 +375,8 @@ def add_quad_ik_nodes(bp_path, graph, start_nid, x, y):
                     "JointTargetLocation": [-15.0, 0.0, 0.0],
                     "bTakeRotationFromEffectorSpace": False,
                     "bAllowStretching": True,
-                    "StartStretchRatio": 0.95,
-                    "MaxStretchScale": 1.15,
+                    "StartStretchRatio": 0.98,
+                    "MaxStretchScale": 1.03,
                 },
                 "reconstruct": True,
             }),
@@ -402,6 +404,113 @@ for aname, src_pkg in sorted(RAW_ANIMS.items()):
         dup = EA.duplicate_asset(src_pkg, dst_pkg)
     if not dup:
         raise RuntimeError(f"Failed duplicating {src_pkg} -> {dst_pkg}")
+    # Eliminate 30 FPS SLERP chord sagitta (-0.48 cm / 29 cm/s Z-dip on midpoints) in fast gait loops via 240 FPS 2-bone IK upsample from clean src_pkg
+    if not IS_AQUATIC and any(tok in aname.lower() for tok in ("dog_gallop_f", "dog_trot_f")) and len(LIMB_STARTS) >= 4 and len(LIMB_ENDS) >= 4:
+        src_seq_clean = unreal.load_asset(src_pkg)
+        if src_seq_clean:
+            dm_s = src_seq_clean.data_model_interface
+            bnames_u = [str(b) for b in dm_s.get_bone_track_names()]
+            L_u = float(src_seq_clean.get_play_length())
+            src_fps_obj = dm_s.get_frame_rate()
+            src_fps_n = max(15.0, float(src_fps_obj.numerator) / max(1.0, float(src_fps_obj.denominator)))
+            n_src = max(2, int(round(L_u * src_fps_n)) + 1)
+            opts_wu = unreal.AnimPoseEvaluationOptions()
+            opts_wu.set_editor_property("extract_root_motion", False)
+            opts_wu.set_editor_property("incorporate_root_motion_into_pose", True)
+            opts_wu.set_editor_property("should_retarget", False)
+            opts_lu = unreal.AnimPoseEvaluationOptions()
+            opts_lu.set_editor_property("extract_root_motion", False)
+            opts_lu.set_editor_property("incorporate_root_motion_into_pose", False)
+            opts_lu.set_editor_property("should_retarget", False)
+            chains_u = []
+            for b1_u, b3_u in zip(LIMB_STARTS[:4], LIMB_ENDS[:4]):
+                b2_u = PARENT_OF.get(b3_u)
+                bp_u = PARENT_OF.get(b1_u)
+                if bp_u and b1_u and b2_u and b3_u:
+                    chains_u.append((bp_u, b1_u, b2_u, b3_u))
+            if chains_u and L_u > 0.01:
+                p_src = {c[3]: [] for c in chains_u}
+                for k_u in range(n_src):
+                    t_ku = min(L_u, k_u * L_u / (n_src - 1))
+                    pw_k = unreal.AnimPoseExtensions.get_anim_pose_at_time(src_seq_clean, t_ku, opts_wu)
+                    for _, _, _, b3_u in chains_u:
+                        vv = unreal.AnimPoseExtensions.get_bone_pose(pw_k, b3_u, unreal.AnimPoseSpaces.WORLD).translation
+                        p_src[b3_u].append((float(vv.x), float(vv.y), float(vv.z)))
+                _vsub = lambda a, b: (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+                _vadd = lambda a, b: (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+                _vmul = lambda a, s: (a[0] * s, a[1] * s, a[2] * s)
+                _vdot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+                _vlen = lambda a: math.sqrt(_vdot(a, a))
+                _vnorm = lambda a: (a[0] / _vlen(a), a[1] / _vlen(a), a[2] / _vlen(a)) if _vlen(a) > 1e-8 else (1.0, 0.0, 0.0)
+                _qinv = lambda q: unreal.Quat(-q.x, -q.y, -q.z, q.w)
+                def _qfrom(u_v, v_v):
+                    u_v, v_v = _vnorm(u_v), _vnorm(v_v)
+                    dd = max(-1.0, min(1.0, _vdot(u_v, v_v)))
+                    if dd > 0.9999999:
+                        return unreal.Quat(0.0, 0.0, 0.0, 1.0)
+                    if dd < -0.9999999:
+                        ax = _vnorm((-u_v[1], u_v[0], 0.0)) if abs(u_v[0]) > 0.1 or abs(u_v[1]) > 0.1 else (0.0, 1.0, 0.0)
+                        return unreal.Quat(ax[0], ax[1], ax[2], 0.0)
+                    cc = (u_v[1] * v_v[2] - u_v[2] * v_v[1], u_v[2] * v_v[0] - u_v[0] * v_v[2], u_v[0] * v_v[1] - u_v[1] * v_v[0])
+                    qq = unreal.Quat(cc[0], cc[1], cc[2], 1.0 + dd)
+                    qq.normalize()
+                    return qq
+                fps_hi = 240
+                n_hi = max(n_src, int(round(L_u * fps_hi)) + 1)
+                tpos = {b: [] for b in bnames_u}
+                trot = {b: [] for b in bnames_u}
+                tscl = {b: [] for b in bnames_u}
+                for f_u in range(n_hi):
+                    t_u = min(L_u, f_u * L_u / (n_hi - 1))
+                    uu = t_u / (L_u / (n_src - 1))
+                    k0 = min(n_src - 2, int(math.floor(uu)))
+                    al = uu - k0
+                    pl_u = unreal.AnimPoseExtensions.get_anim_pose_at_time(src_seq_clean, t_u, opts_lu)
+                    pw_u = unreal.AnimPoseExtensions.get_anim_pose_at_time(src_seq_clean, t_u, opts_wu)
+                    ovr_r = {}
+                    for bp_u, b1_u, b2_u, b3_u in chains_u:
+                        tfp = unreal.AnimPoseExtensions.get_bone_pose(pw_u, bp_u, unreal.AnimPoseSpaces.WORLD)
+                        tf1 = unreal.AnimPoseExtensions.get_bone_pose(pw_u, b1_u, unreal.AnimPoseSpaces.WORLD)
+                        tf2 = unreal.AnimPoseExtensions.get_bone_pose(pw_u, b2_u, unreal.AnimPoseSpaces.WORLD)
+                        tf3 = unreal.AnimPoseExtensions.get_bone_pose(pw_u, b3_u, unreal.AnimPoseSpaces.WORLD)
+                        p1 = (tf1.translation.x, tf1.translation.y, tf1.translation.z)
+                        p2 = (tf2.translation.x, tf2.translation.y, tf2.translation.z)
+                        p3 = (tf3.translation.x, tf3.translation.y, tf3.translation.z)
+                        a0, a1 = p_src[b3_u][k0], p_src[b3_u][k0 + 1]
+                        p3_t = (a0[0] * (1.0 - al) + a1[0] * al, a0[1] * (1.0 - al) + a1[1] * al, a0[2] * (1.0 - al) + a1[2] * al)
+                        l1, l2 = _vlen(_vsub(p2, p1)), _vlen(_vsub(p3, p2))
+                        dv = _vsub(p3_t, p1)
+                        dist = max(abs(l1 - l2) + 1e-4, min(l1 + l2 - 1e-4, _vlen(dv)))
+                        ddir = _vnorm(dv)
+                        v1 = _vsub(p2, p1)
+                        pole = _vsub(v1, _vmul(ddir, _vdot(v1, ddir)))
+                        pdir = _vnorm(pole)
+                        ca = max(-1.0, min(1.0, (l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist)))
+                        sa = math.sqrt(max(0.0, 1.0 - ca * ca))
+                        p2_new = _vadd(p1, _vadd(_vmul(ddir, l1 * ca), _vmul(pdir, l1 * sa)))
+                        q1_w = _qfrom(_vsub(p2, p1), _vsub(p2_new, p1)) * tf1.rotation
+                        q2_w = _qfrom(_vsub(p3, p2), _vsub(p3_t, p2_new)) * tf2.rotation
+                        q3_w = tf3.rotation
+                        ovr_r[b1_u.lower()] = _qinv(tfp.rotation) * q1_w
+                        ovr_r[b2_u.lower()] = _qinv(q1_w) * q2_w
+                        ovr_r[b3_u.lower()] = _qinv(q2_w) * q3_w
+                    for b_u in bnames_u:
+                        ltf = unreal.AnimPoseExtensions.get_bone_pose(pl_u, b_u, unreal.AnimPoseSpaces.LOCAL)
+                        tpos[b_u].append(ltf.translation)
+                        rr = ovr_r.get(b_u.lower(), ltf.rotation)
+                        rr.normalize()
+                        trot[b_u].append(rr)
+                        tscl[b_u].append(ltf.scale3d)
+                ctrl_u = dup.controller
+                ctrl_u.open_bracket("Upsample 240fps sagitta fix")
+                ctrl_u.set_frame_rate(unreal.FrameRate(numerator=fps_hi, denominator=1))
+                ctrl_u.set_number_of_frames(unreal.FrameNumber(value=n_hi - 1))
+                for b_u in bnames_u:
+                    ctrl_u.set_bone_track_keys(b_u, tpos[b_u], trot[b_u], tscl[b_u])
+                ctrl_u.close_bracket()
+                pfr_u = dup.get_editor_property("platform_target_frame_rate")
+                pfr_u.import_text(f"(Default=(Numerator={fps_hi},Denominator=1),PerPlatform=())")
+                dup.modify()
     # Only ALS/ALS-GASP bake full curve + sync markers (and safe for GASP too!)
     if ARCH in ("als", "als-gasp"):
         opts = unreal.AnimPoseEvaluationOptions()
@@ -938,7 +1047,6 @@ VARS = [
     {"name": "bWasInAir", "type": "bool", "default": "false"},
     {"name": "bDoingTraversal", "type": "bool", "default": "false"},
     {"name": "StartTimer", "type": "double", "default": "0.0"},
-    {"name": "PivotTimer", "type": "double", "default": "0.0"},
     {"name": "LandTimer", "type": "double", "default": "0.0"},
     {"name": "IdleDwellTimer", "type": "double", "default": "1.0"},
     {"name": "bCanExitToIdle", "type": "bool", "default": "false"},
@@ -1000,7 +1108,7 @@ if ARCH in ("gasp", "als-gasp"):
         add_r("TurnInPlace",  ["*,5",  "false", "false", "*,*",     "any",   "true",  "false", "false", "false"])
         add_r("Pivots",       ["*,*",  "true",  "false", "*,*",     "any",   "any",   "any",   "true",  "false"])
         add_r("Starts",       ["*,*",  "true",  "false", "1.5,*",   "any",   "any",   "true",  "any",   "false"])
-        add_r("Walk_Loops",   ["*,*",  "true",  "false", "0,1.5",   "any",   "any",   "false", "false", "false"])
+        add_r("Walk_Loops",   ["*,*",  "true",  "false", "0,1.5",   "any",   "any",   "any",   "false", "false"])
         add_r("Trot_Loops",   ["*,*",  "true",  "false", "1.5,2.5", "any",   "any",   "false", "false", "false"])
         add_r("Gallop_Loops", ["*,*",  "true",  "false", "2.5,*",   "any",   "any",   "false", "false", "false"])
         add_r("Stops",        ["20,*", "false", "false", "*,*",     "any",   "any",   "any",   "any",   "false"])
@@ -1719,13 +1827,6 @@ if ev_id:
         n_gt_80 = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Greater_DoubleDouble", 7440, 720, {"B": "80.0"})
         n_and_p1 = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", 7640, 660)
         n_and_p2 = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", 7820, 660)
-        n_g_pvt = add_var_node(ABP_PATH, "EventGraph", "PivotTimer", False, 8000, 740)
-        n_sub_pvt = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Subtract_DoubleDouble", 8140, 740)
-        n_max_pvt = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "FMax", 8280, 740, {"B": "0.0"})
-        n_sel_pvt = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", 8400, 700, {"A": "0.26"})
-        n_s_pvt = add_var_node(ABP_PATH, "EventGraph", "PivotTimer", True, 8240, 0)
-        n_gt_pvt = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Greater_DoubleDouble", 8320, 620, {"B": "0.0"})
-        n_and_bpiv = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", 8440, 620)
         n_s_bpiv = add_var_node(ABP_PATH, "EventGraph", "bIsPivoting", True, 8400, 0)
         n_s_wm = add_var_node(ABP_PATH, "EventGraph", "bWasMoving", True, 8640, 0)
         n_s_wa = add_var_node(ABP_PATH, "EventGraph", "bWasInAir", True, 8860, 0)
@@ -1770,18 +1871,8 @@ if ev_id:
         wire_k2(ABP_PATH, "EventGraph", n_gt_80, "ReturnValue", n_and_p1, "B")
         wire_k2(ABP_PATH, "EventGraph", n_and_p1, "ReturnValue", n_and_p2, "A")
         wire_k2(ABP_PATH, "EventGraph", n_not_a, "ReturnValue", n_and_p2, "B")
-        wire_k2(ABP_PATH, "EventGraph", n_g_pvt, "PivotTimer", n_sub_pvt, "A")
-        wire_k2(ABP_PATH, "EventGraph", n_dt, "Output_Get", n_sub_pvt, "B")
-        wire_k2(ABP_PATH, "EventGraph", n_sub_pvt, "ReturnValue", n_max_pvt, "A")
-        wire_k2(ABP_PATH, "EventGraph", n_max_pvt, "ReturnValue", n_sel_pvt, "B")
-        wire_k2(ABP_PATH, "EventGraph", n_and_p2, "ReturnValue", n_sel_pvt, "bPickA")
-        wire_k2(ABP_PATH, "EventGraph", n_s_bln, "then", n_s_pvt, "execute")
-        wire_k2(ABP_PATH, "EventGraph", n_sel_pvt, "ReturnValue", n_s_pvt, "PivotTimer")
-        wire_k2(ABP_PATH, "EventGraph", n_s_pvt, "Output_Get", n_gt_pvt, "A")
-        wire_k2(ABP_PATH, "EventGraph", n_gt_pvt, "ReturnValue", n_and_bpiv, "A")
-        wire_k2(ABP_PATH, "EventGraph", n_not_a, "ReturnValue", n_and_bpiv, "B")
-        wire_k2(ABP_PATH, "EventGraph", n_s_pvt, "then", n_s_bpiv, "execute")
-        wire_k2(ABP_PATH, "EventGraph", n_and_bpiv, "ReturnValue", n_s_bpiv, "bIsPivoting")
+        wire_k2(ABP_PATH, "EventGraph", n_s_bln, "then", n_s_bpiv, "execute")
+        wire_k2(ABP_PATH, "EventGraph", n_and_p2, "ReturnValue", n_s_bpiv, "bIsPivoting")
         wire_k2(ABP_PATH, "EventGraph", n_s_bpiv, "then", n_s_wm, "execute")
         wire_k2(ABP_PATH, "EventGraph", n_setm, "Output_Get", n_s_wm, "bWasMoving")
         wire_k2(ABP_PATH, "EventGraph", n_s_wm, "then", n_s_wa, "execute")
@@ -1805,7 +1896,7 @@ if ev_id:
                 n_mm_a1 = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", 9720, 220)
                 n_mm_a2 = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", 9840, 260)
                 n_mm_a3 = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", 9900, 300)
-                n_sel_mmb = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", 9960, 220, {"A": "0.09", "B": "0.22"})
+                n_sel_mmb = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", 9960, 220, {"A": "0.09", "B": "0.30"})
                 n_s_mmb = add_var_node(ABP_PATH, "EventGraph", "MMBlendTime", True, 9760, 0)
                 wire_k2(ABP_PATH, "EventGraph", n_s2d, "ReturnValue", n_mm_le165, "A")
                 wire_k2(ABP_PATH, "EventGraph", n_s2d, "ReturnValue", n_mm_sub, "A")
@@ -2031,12 +2122,12 @@ if ev_id:
 
                 n_pw_diff = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Subtract_VectorVector", px + 180, 540)
                 n_pw_dist = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "VSizeXY", px + 340, 540)
-                n_le_leash = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "LessEqual_DoubleDouble", px + 500, 540, {"B": "40.0"})
+                n_le_leash = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "LessEqual_DoubleDouble", px + 500, 540, {"B": "34.0"})
                 n_not_leash = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Not_PreBool", px + 660, 540)
 
                 n_sock_diff = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Subtract_VectorVector", px + 180, 620)
                 n_sock_dist = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "VSizeXY", px + 340, 620)
-                n_sock_ok = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "LessEqual_DoubleDouble", px + 500, 620, {"B": "32.0"})
+                n_sock_ok = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "LessEqual_DoubleDouble", px + 500, 620, {"B": "26.0"})
 
                 n_and_cv_le = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", px + 340, 260)
                 n_stay_lk = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", px + 500, 260)
@@ -2062,7 +2153,7 @@ if ev_id:
                 n_tpw_diff = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Subtract_VectorVector", px + 980, 780)
                 n_tpw_dist = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "VSizeXY", px + 1140, 780)
                 n_dist_a = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "MapRangeClamped", px + 1300, 780, {
-                    "InRangeA": "30.0", "InRangeB": "39.0", "OutRangeA": "1.0", "OutRangeB": "0.0",
+                    "InRangeA": "22.0", "InRangeB": "33.0", "OutRangeA": "1.0", "OutRangeB": "0.0",
                 })
 
                 n_fin_lk = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "BooleanAND", px + 980, 320)
@@ -2070,7 +2161,7 @@ if ev_id:
                 n_lk_a = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", px + 1140, 320, {"B": "0.0"})
                 n_tgt_a = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", px + 1300, 320, {"A": "1.0"})
                 n_a_rising = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Greater_DoubleDouble", px + 1300, 400)
-                n_a_spd = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", px + 1440, 400, {"A": "200.0", "B": "17.0"})
+                n_a_spd = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "SelectFloat", px + 1440, 400, {"A": "200.0", "B": "13.0"})
                 n_interp_a = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "FInterpTo", px + 1460, 320)
                 n_le_t01 = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "LessEqual_DoubleDouble", px + 1460, 480, {"B": "0.01"})
                 n_lt_s04 = add_call(ABP_PATH, "EventGraph", "/Script/Engine.KismetMathLibrary", "Less_DoubleDouble", px + 1600, 480, {"B": "0.04"})

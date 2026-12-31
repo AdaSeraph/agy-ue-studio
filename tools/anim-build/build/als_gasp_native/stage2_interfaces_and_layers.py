@@ -221,9 +221,15 @@ def configure_lbb(bp_path, graph, nid, filters, ms_rot=True, curve_opt="use_max_
 
 # Cleanly recreate layer directory assets (dependents -> whole LAYER_DIR batch delete, with GC flush)
 import gc
-for top_p in (f"{TARGET_ROOT}/BP_DistilledALSGASP", f"{TARGET_ROOT}/ABP_DistilledALSGASP"):
+for top_p in (
+    f"{TARGET_ROOT}/BP_DistilledALSGASP",
+    f"{TARGET_ROOT}/Choosers/CHT_PoseSearchDatabases",
+    f"{TARGET_ROOT}/ABP_DistilledALSGASP",
+):
     if EA.does_asset_exist(top_p):
         EA.delete_asset(top_p)
+        gc.collect()
+        unreal.SystemLibrary.collect_garbage()
 gc.collect()
 unreal.SystemLibrary.collect_garbage()
 if EA.does_directory_exist(LAYER_DIR):

@@ -3,7 +3,7 @@ name: ue-memory-stack
 description: "FMemStack bump allocator for per-frame scratch memory. Triggers on FMemStack, FMemMark, TMemStackAllocator, scratch allocator, per-frame allocation, allocation churn in hot paths. 中文触发：内存栈/临时内存/帧内分配/减少堆分配/热路径内存。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[scratch allocation question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[scratch allocation question]` | Portability: `universal` | Version: `1.0.0`
 
 # FMemStack — 帧内临时内存 / per-frame scratch memory
 

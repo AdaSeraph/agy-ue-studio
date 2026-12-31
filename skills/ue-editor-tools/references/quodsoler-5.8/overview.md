@@ -2,7 +2,7 @@
 >
 > **Engine: UNVERIFIED here.** Upstream states these APIs were verified against the UE 5.8 headers; this template has not re-checked them. Apply only up to the project's engine pin (`docs/engine-reference/unreal/VERSION.md`, else the `.uproject`): below 5.8, treat a 5.8-only API as absent. Confirm an API against the engine source before relying on it. Not in the code-pipeline Loading Table.
 >
-> **In this template.** Agents never hand-write `.uasset` or `.umap` files. The parent `SKILL.md` grew from upstream 1.0 (March 2026); this folder is the upstream 2.0 rewrite for UE 5.8 kept whole, including its "Deprecated — do not use" list. Where the two disagree on an API, the engine source decides. Upstream sibling names are rewritten to the skill that holds them here. Large file: find a heading with Grep (`^#`) and read that range.
+> **In this template.** Agents never hand-write `.uasset` or `.umap` files. The parent `SKILL.md` grew from upstream 1.0 (March 2026); this folder is the upstream 2.0 rewrite for UE 5.8 kept whole, including its "Deprecated — do not use" list. Where the two disagree on an API, the engine source decides. Upstream sibling names are rewritten to the skill that holds them here. Large file: find a heading with `rg` / `grep_search` (`^#`) and read that range.
 
 **Upstream triggers.** Use when extending the Unreal Editor from C++ with detail customizations, editor utility widgets, menus, editor modes, asset definitions or editor subsystems. Also use when the user mentions 'IDetailCustomization', 'IPropertyTypeCustomization', 'CustomizeDetails', 'RegisterCustomClassLayout', 'IDetailLayoutBuilder', 'AddCustomRow', 'IPropertyHandle', 'UToolMenus', 'ExtendMenu', 'FToolMenuEntry', 'UEditorUtilityWidget', 'Blutility', 'UAssetActionUtility', 'UEditorSubsystem', 'UEdMode', 'UAssetDefinition', 'UFactory', 'FScopedTransaction', or 'editor module'. For Slate fundamentals, see ue-ui-umg-slate; for Build.cs wiring, see ue-module-build-system.
 
@@ -14,7 +14,7 @@ Editor extensions live in a module with `"Type": "Editor"` and depend on `Unreal
 
 ## Context
 
-**Project context first.** Read the project's own context file if it has one (`CLAUDE.md` / `AGENTS.md`, plus anything it references); otherwise derive the facts on the spot: `*.uproject` → engine version + enabled plugins, `Source/*/*.Build.cs` → module names + dependencies, `Config/Default*.ini` → subsystem and plugin settings. From it, determine: module names, conventions, enabled plugins, GAS/networking setup. A missing context file is not a blocker.
+**Project context first.** Read the project's own context file if it has one (`AGENTS.md`, plus anything it references); otherwise derive the facts on the spot: `*.uproject` → engine version + enabled plugins, `Source/*/*.Build.cs` → module names + dependencies, `Config/Default*.ini` → subsystem and plugin settings. From it, determine: module names, conventions, enabled plugins, GAS/networking setup. A missing context file is not a blocker.
 
 Identify the area from the request and the codebase. Ask only when two plausible readings would produce different code.
 
@@ -495,5 +495,5 @@ Find or focus an open editor with `IAssetEditorInstance* Instance = GEditor->Get
 - `ue-data-assets-tables` — `UDataAsset`, `UPrimaryDataAsset` and `UDataTable` types that these editors and definitions wrap
 - `ue-testing-debugging` — `UE_LOG` categories and verbosity, automation tests for editor code, Insights profiling
 - `ue-actor-component-architecture` — actor and component classes whose details panels you customize
-- `ue-project-context` — writing and consuming the project's context file (`CLAUDE.md` / `AGENTS.md`)
+- `ue-project-context` — writing and consuming the project's context file (`AGENTS.md`)
 - `/ue-k2node-custom-nodes` (quodsoler-5.8-blueprint-cpp-interop) — exposing C++ to Blueprint: UFUNCTION/UPROPERTY meta keys, latent actions and async nodes

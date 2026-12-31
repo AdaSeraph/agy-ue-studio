@@ -1,4 +1,4 @@
-# CCGS minimal Lyra template — manifest.
+# AGY UE Studio minimal Lyra template — manifest.
 #
 # Read by render-template.sh (what to write, per stage), lyra-source.sh (each file's Lyra
 # counterpart, for version reconciliation) and studio-doctor (manifest <-> files agree).

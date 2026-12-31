@@ -3,7 +3,7 @@ name: ue-cpp-shooter-framework
 description: "C++ third-person shooter framework without GAS: character, weapons, items, enemy BT AI. Triggers on TPS, ADS, crosshair spread, weapon fire, recoil, weapon swap, ammo/reload. 中文触发：第三人称射击/瞄准/准星扩散/后坐力/换弹。Reference only (⊘): weapons are Lyra equipment + GAS (ue-lyra-inventory-equipment)."
 ---
 
-> **AGY Skill Meta** — Arguments: `[shooter system or class question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[shooter system or class question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE5 C++ Third-Person Shooter Framework
 

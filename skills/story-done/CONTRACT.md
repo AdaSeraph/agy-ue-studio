@@ -62,7 +62,7 @@ then `COMPLETE`; see the verdict section of `SKILL.md`.
 - Session state always records the final verdict and the next recommended story path
 
 ## Immutability Rules
-- READS but does NOT modify: `docs/architecture/tr-registry.yaml`, `docs/architecture/adr-NNNN-[slug].md` (Decision + Consequences only), GDD sections, `docs/architecture/control-manifest.md`, source files under the code root `Source/` (Grep only) — and test files in the Automation test module `Source/*Tests/` and `tests/` (existence checked with Glob; never run or edited)
+- READS but does NOT modify: `docs/architecture/tr-registry.yaml`, `docs/architecture/adr-NNNN-[slug].md` (Decision + Consequences only), GDD sections, `docs/architecture/control-manifest.md`, source files under the code root `Source/` (`rg` / `grep_search` only) — and test files in the Automation test module `Source/*Tests/` and `tests/` (existence checked with `find_by_name`; never run or edited)
 - MODIFIES: the story `.md` file (status + completion notes), `production/sprint-status.yaml` (if exists), `production/session-state/active.md` (the `<!-- CHECKPOINT -->` block, overwritten), `docs/tech-debt-register.md` (append a row, and update its `Last updated:` and `Total items:` lines, only with user approval)
 - Does NOT write to the code root or the test module under any circumstances
 
@@ -78,7 +78,7 @@ then `COMPLETE`; see the verdict section of `SKILL.md`.
 ## Downstream Skill Expects
 **Next skill:** `/gate-check` (Production → Polish gate, or end-of-sprint review)
 - It will read: story files in `production/epics/` checking `Status: Complete` and presence of `## Completion Notes`
-- It will read: `Source/*Tests/Private/Unit/` and `Source/*Tests/Private/Integration/` for test file presence and will run the test suite via Bash
+- It will read: `Source/*Tests/Private/Unit/` and `Source/*Tests/Private/Integration/` for test file presence and will run the test suite via `run_command`
 - It assumes: every Complete Logic story whose `testing.strict.logic` gate resolved to BLOCKING (the default) has a corresponding test file that **exists**; under an explicit `testing.strict.logic: false` a Logic story may be Complete with the test gap documented in `## Completion Notes`
   > **Existence, not passing.** `/story-done` checks that the test file exists and runs nothing, so a Complete Logic story may carry a test that fails. `/gate-check` running the suite is the FIRST point at which pass/fail is established, so it must never treat a Complete status as evidence the tests passed — it has to run them. That is also why an unconfigured test runner is `NOT ASSESSED` there rather than a silent skip: with no run, nothing upstream has verified the story either.
 - It assumes: Visual/Feel and UI stories that are Complete have a retained screenshot in `production/qa/evidence/`, and Visual/Feel ones a signed-off evidence doc as well — that gate is BLOCKING by default; only under an explicit `testing.strict.visual`/`.ui: false` may such a story be Complete with the deviation documented in `## Completion Notes`

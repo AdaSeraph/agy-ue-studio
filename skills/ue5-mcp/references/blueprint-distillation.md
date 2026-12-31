@@ -64,7 +64,7 @@ defaults, containers exported flat. `dump_chooser_table` exists to fill this gap
 
 1. **Any pin, editor open, no MCP at all** — install `tools/unreal-plugins/BlueprintDumpTool`
    (`bash tools/mcp/setup-mcp.sh blueprint-dump`),
-   type `DumpAnimBP /Game/…/ABP_X` in the editor console, then `Read`
+   type `DumpAnimBP /Game/…/ABP_X` in the editor console, then read it with `view_file`
    `<project>/Saved/AnimBPDumps/ABP_X_Dump.txt`. Cheapest route; the user can run it.
 2. **Pin ≥ 5.8, Epic channel on** — same plugin, driven by Epic's Python tool:
    `unreal.SystemLibrary.execute_console_command(None, "DumpAnimBP /Game/…/ABP_X")`, then read

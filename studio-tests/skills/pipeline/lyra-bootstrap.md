@@ -4,7 +4,7 @@
 
 `/lyra-bootstrap` writes the Lyra architecture into a blank C++ project (route B of
 `/setup-engine` § 7.5), when the project is created. The code comes from the studio's
-own template, `.claude/skills/lyra-bootstrap/templates/`, so nothing is downloaded. It
+own template, `skills/lyra-bootstrap/templates/`, so nothing is downloaded. It
 writes six stages in compile-dependency order:
 
 - stage 0 — module wiring (Build.cs, `.uproject`, log channels, native tags);
@@ -17,7 +17,7 @@ writes six stages in compile-dependency order:
 - stage 5 — pawn, controller, input and the GAS wiring, then the config fragments.
 
 It resolves the Lyra reference source with `lyra-source.sh` and labels each piece's
-sourcing by `.claude/docs/lyra-source-resolution.md` § Version gap. `lead-programmer`
+sourcing by `studio/docs/lyra-source-resolution.md` § Version gap. `lead-programmer`
 writes one plan that covers all stages and the user approves it once. Each stage is
 rendered with `render-template.sh` and then passes `/ue-build` before the next
 starts. The skill does not write `.uasset` files: it prints an editor checklist,
@@ -33,7 +33,7 @@ pieces that are already present are reported and not rewritten.
 
 Verified automatically by `/skill-test static` — no fixture needed.
 
-- [ ] Has required frontmatter fields: `name`, `description`, `argument-hint`, `user-invocable`, `allowed-tools`
+- [ ] Has required AGY frontmatter fields: `name`, `description` (no legacy vendor keys)
 - [ ] Has ≥2 phase headings
 - [ ] Contains verdict keywords: COMPLETE, INCOMPLETE, NOT ASSESSED
 - [ ] Contains "May I write" collaborative protocol language before creating files

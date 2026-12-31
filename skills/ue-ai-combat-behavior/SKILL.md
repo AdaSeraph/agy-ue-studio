@@ -3,7 +3,7 @@ name: ue-ai-combat-behavior
 description: "Enemy combat AI wiring Behavior Trees to an ability/action system. Triggers on enemy AI, minion, bot, BTTask/BTService/BTDecorator, EnvQueryContext, AIController perception, chase/attack/flee, MonsterData. 中文触发：敌人 AI/怪物行为/行为树攻击/低血逃跑。Fundamentals → ue-ai-navigation."
 ---
 
-> **AGY Skill Meta** — Arguments: `[enemy AI question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.0.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[enemy AI question]` | Portability: `universal` | Version: `1.0.0`
 
 # UE AI Combat Behavior
 

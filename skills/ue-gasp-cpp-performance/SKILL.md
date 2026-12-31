@@ -3,7 +3,7 @@ name: ue-gasp-cpp-performance
 description: "Move GASP / Motion Matching animation off the game thread; rewrite the Blueprint AnimBP as thread-safe C++. Triggers on AnimGameThreadTime, NativeThreadSafeUpdateAnimation, Property Access, hitching with many GASP characters. 中文触发：动画蓝图性能/线程安全动画更新/GASP 卡顿。"
 ---
 
-> **AGY Skill Meta** — Arguments: `[animation performance question]` | Portability: `universal` | Source model hint: `sonnet` | Version: `1.1.0` | Source tool scope: `Read, Glob, Grep`
+> **AGY Skill Meta** — Arguments: `[animation performance question]` | Portability: `universal` | Version: `1.1.0`
 
 # GASP C++ Performance (Thread-Safe Animation)
 

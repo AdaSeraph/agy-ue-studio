@@ -174,54 +174,6 @@ node cli/agy-ue-studio.mjs blueprint-read --help
 
 ---
 
-## GitHub 编译、发布、热更新与全自动推送打包
-
-### 1. CI 编译与验证（`.github/workflows/ci.yml`）
-- 每次 `push` / `PR` 在 **Ubuntu + Windows** 双平台矩阵运行：
-  - JSON 清单与目录校验
-  - `doctor --strict`
-  - `test-cli.mjs` / `test-hooks.mjs` / `test-mcp.mjs`
-  - 全量 Python `py_compile` 检查与 Shell `bash -n` 语法检查
-  - 打包构建 `dist/` 并校验 `SHA256SUMS.txt`、上传 Artifact
-
-### 2. 发布流程（`.github/workflows/release.yml`）
-- 推送 `v*.*.*` 标签或手动触发 `workflow_dispatch`：
-  - 生成 `agy-ue-studio-v<ver>.tar.gz`、`agy-ue-studio-v<ver>.zip`、`manifest.json`、`SHA256SUMS.txt`、`update-feed.json`
-  - 自动创建 GitHub Release 并附带发布说明
-  - 更新 `update-feed` 分支上的 `stable/update-feed.json`
-
-### 3. 热更新流程（`.github/workflows/hot-update.yml` + `scripts/hot-update.mjs`）
-- 推送 `main` 分支后自动刷新滚动 `canary-latest` 预发布与 `update-feed` 分支
-- 客户端执行热更新（**下载临时目录 → SHA-256 校验 → 预检 `doctor --strict` → 备份旧版并保留 `project.local.yaml`/`.mcp.json` → 原子切换 → 失败自动回滚**）：
-
-```bash
-# 检查更新
-node cli/agy-ue-studio.mjs update --check
-node cli/agy-ue-studio.mjs update --check --channel canary
-
-# 执行热更新 / 指定版本 / 回滚
-node cli/agy-ue-studio.mjs update --channel stable
-node cli/agy-ue-studio.mjs update --ref v1.0.0
-node cli/agy-ue-studio.mjs update --rollback
-```
-
-### 4. 全自动推送打包（`scripts/auto-push-package.mjs` + `.github/workflows/auto-package.yml`）
-
-本地一键完成 **目录更新 → 体检 → 全量测试 → 版本递增 → 打包 → 提交 → 打 Tag → 推送**：
-
-```bash
-# 预览流程
-npm run ship -- --bump patch --dry-run
-
-# 全自动执行并推送至 GitHub（触发 CI -> Release -> Hot-Update）
-npm run ship -- --bump patch
-```
-
-Windows PowerShell / Unix 快捷脚本：`scripts/ship.ps1`、`scripts/ship.sh`。
-也可直接在提交信息中包含 **`[release]`** 推送至 `main`，由 GitHub Actions 自动递增版本、打标签并完成打包发布。
-
----
-
 ## 反馈与迭代（Feedback & Issues）
 
 欢迎各位在实际项目中使用 `agy-ue-studio` 后积极反馈体验——无论是 Bug、文档遗漏、工作流改进想法、UE5 / AnimLoco 兼容性问题，还是新功能建议，都欢迎提 Issue 告诉我们，方便作者持续调整和迭代。
